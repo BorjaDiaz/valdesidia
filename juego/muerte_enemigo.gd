@@ -2,6 +2,7 @@ class_name MuerteEnemigo
 extends Node
 ## Muerte común a todos los enemigos: sacudida, caída de lado con un pequeño bote,
 ## un momento quieto en el suelo y el modelo se va borrando poco a poco.
+## Quien muere con la vaca puesta no se desploma: se lo traga ella (ver VacaVolando.tragar).
 ##
 ## Uso: MuerteEnemigo.desplomar(modelo).terminada.connect(queue_free)
 ## Vale para cualquier modelo con la misma estructura (nodos "Raiz" y "Sombra" y el
@@ -33,7 +34,12 @@ static func desplomar(modelo: Node3D) -> MuerteEnemigo:
 	m._lado = 1.0 if randf() < 0.5 else -1.0
 	modelo.set("auto_animar", false)
 	modelo.add_child(m)
-	m._medir()
+	var vaca := VacaVolando.puesta_en(modelo)
+	if vaca:
+		m.set_process(false)       # de esta muerte se encarga la vaca
+		vaca.tragar(modelo, m)
+	else:
+		m._medir()
 	return m
 
 

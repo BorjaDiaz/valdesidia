@@ -17,7 +17,7 @@ const MODELOS := [
 	# Tres juntos, para lo que afecta a varios a la vez
 	["", PAVO, 1.45, 6.0, -9.5], ["", PAVO, 1.45, 7.3, -9.5], ["", PAVO, 1.45, 6.65, -10.6],
 ]
-const REAPARECE := 2.5             ## Segundos desde que caen; el cuerpo tarda 2,5 en borrarse
+const REAPARECE := 4.5             ## Segundos desde que caen; el cuerpo tarda 2,5 en borrarse y la vaca, 4,2 en irse
 const SALIDA := Vector3(0, 0.05, 2)
 const FILA_ARMAS := Vector3(-7.0, 0, 3.4)
 const EN_FILA := 6                 ## Las siguientes van en otra fila, a la derecha

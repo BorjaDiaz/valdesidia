@@ -29,6 +29,7 @@ func _ready() -> void:
 	_efectos["despegar"] = load("res://sonidos/despegar_1.wav")
 	_efectos["encajar"] = _crear(0.045, 420.0, 760.0, 0.25, 0.3)
 	_efectos["gas"] = _crear_gas()
+	_efectos["pedo"] = [_crear_pedo(0.95, 92.0), _crear_pedo(1.15, 78.0)]
 	_efectos["punado"] = load("res://sonidos/punado_1.wav")
 	_efectos["crujido"] = [load("res://sonidos/crujido_1.wav"), load("res://sonidos/crujido_2.wav"), load("res://sonidos/crujido_3.wav")]
 	_efectos["prender"] = load("res://sonidos/prender_1.wav")
@@ -206,6 +207,33 @@ func _crear_gas() -> AudioStreamWAV:
 		banda += f * (randf_range(-1.0, 1.0) - bajo - 0.55 * banda)
 		onda[i] = banda * (0.25 + 0.75 * t) * minf(t * 12.0, 1.0) * minf((n - i) / 200.0, 1.0)
 	return _normalizar(onda, 0.45)
+
+
+## Pedo de vaca: aire que sale a golpes, cada vez más graves y sueltos, por un agujero blando.
+func _crear_pedo(dura: float, tono: float) -> AudioStreamWAV:
+	var n := int(dura * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	var temblor := 1.0
+	var bajo := 0.0
+	var banda := 0.0
+	var bajo2 := 0.0
+	for i in n:
+		var t := float(i) / n
+		fase += tono * lerpf(1.25, 0.55, t * t) * temblor / FRECUENCIA
+		if fase >= 1.0:
+			fase -= 1.0
+			temblor = randf_range(0.78, 1.25)
+		# Cada golpe se abre de repente y se apaga
+		var golpe := exp(-fase * 5.0) * minf(fase * 30.0, 1.0)
+		var aire := golpe * (1.0 + randf_range(-0.55, 0.55)) - 0.18
+		var f := 2.0 * sin(PI * lerpf(620.0, 380.0, t) / FRECUENCIA)
+		bajo += f * banda
+		banda += f * (aire - bajo - 0.5 * banda)
+		bajo2 += 0.25 * (aire - bajo2)
+		onda[i] = tanh(2.0 * (banda + 0.7 * bajo2)) * minf(t * 40.0, 1.0) * minf((1.0 - t) * 5.0, 1.0)
+	return _normalizar(onda, 0.9)
 
 
 ## Un grito con la boca tapada: el mismo, sin agudos.
