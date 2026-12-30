@@ -2,6 +2,8 @@ extends Node
 ## Efectos: muchos generados por código; el balón, el chorrito, el desatascador y las croquetas salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
+var _pasodoble: AudioStreamPlayer
+var _bajada: Tween
 var _efectos := {}
 
 
@@ -80,6 +82,24 @@ func musica(nombre: String, donde: Node3D = null) -> Node:
 	a.connect("finished", a.queue_free)
 	a.call("play")
 	return a
+
+
+## El pasodoble suena mientras quede baile. Si ya estaba sonando, sigue por donde iba, sin perder el compás.
+func pasodoble(segundos: float) -> void:
+	if not is_instance_valid(_pasodoble) or _pasodoble.is_queued_for_deletion():
+		callar_musica()
+		var cinta := _efectos["pasodoble"] as AudioStreamWAV
+		cinta.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		cinta.loop_end = roundi(cinta.get_length() * cinta.mix_rate)
+		_pasodoble = musica("pasodoble") as AudioStreamPlayer
+		Baile.empieza_musica()
+	if _bajada:
+		_bajada.kill()
+	_pasodoble.volume_db = 0.0
+	_bajada = _pasodoble.create_tween()
+	_bajada.tween_interval(segundos - 0.4)
+	_bajada.tween_property(_pasodoble, "volume_db", -40.0, 0.5)
+	_bajada.tween_callback(_pasodoble.queue_free)
 
 
 func callar_musica() -> void:

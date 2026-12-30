@@ -393,9 +393,8 @@ func _poner_musica() -> void:
 	if modos[4] == 1:
 		Radiocasete.plantar(get_parent(), camara.global_position, frente)
 	else:
-		Sonidos.callar_musica()
-		Baile.empieza_musica()
-		Sonidos.musica("pasodoble")
+		Radiocasete.apagar_verbenas(self)
+		Sonidos.pasodoble(Radiocasete.BAILE)
 		OndaMusica.chorro(get_parent(), camara.global_transform * _vista.origen_pelota(camara.fov), frente)
 		Radiocasete.pasodoble(get_parent(), camara.global_position, frente)
 	_temblor = maxf(_temblor, 0.2)

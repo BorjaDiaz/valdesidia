@@ -39,10 +39,14 @@ static func _a_la_vista(padre: Node3D, desde: Vector3, quien: Node3D) -> bool:
 	return padre.get_world_3d().direct_space_state.intersect_ray(rayo).is_empty()
 
 
+static func apagar_verbenas(quien: Node) -> void:
+	for viejo in quien.get_tree().get_nodes_in_group("verbenas"):
+		(viejo as Radiocasete)._apagar()
+
+
 ## Lo planta en el suelo, delante del jugador, y empieza la verbena.
 static func plantar(padre: Node3D, desde: Vector3, frente: Vector3) -> Radiocasete:
-	for viejo in padre.get_tree().get_nodes_in_group("verbenas"):
-		(viejo as Radiocasete)._apagar()
+	apagar_verbenas(padre)
 	var plano := Vector3(frente.x, 0, frente.z).normalized()
 	var espacio := padre.get_world_3d().direct_space_state
 	var hasta := desde + plano * 1.7
