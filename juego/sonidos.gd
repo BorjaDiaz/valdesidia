@@ -101,72 +101,77 @@ func _crear_rotura() -> AudioStreamWAV:
 	return _normalizar(onda, 0.8)
 
 
-## Voces de pavo. Cada nota es [segundos, tono al entrar, en medio y al salir, volumen, ronquera].
+## Voces de pavo. El gluglú de verdad es un grito que sube y un traqueteo muy rápido de la
+## garganta (unas 24 veces por segundo) que se va frenando y bajando de tono.
 func _crear_pavos() -> void:
 	var gluglus := []
 	var graznidos := []
 	var muertes := []
-	for tono: float in [1.0, 0.9, 1.12]:
-		# "Gluglugluglú": sílabas rápidas que suben y caen, con la última más larga
-		var glu := [[0.09, 420.0 * tono, 640.0 * tono, 560.0 * tono, 0.6, 0.1]]
-		var silabas := randi_range(5, 7)
-		for i in silabas:
-			var baja := tono * (1.0 - 0.035 * i)
-			glu.append([0.072, 390.0 * baja, 690.0 * baja, 430.0 * baja, 1.0 - 0.07 * i, 0.15])
-		glu.append([0.16, 430.0 * tono, 520.0 * tono, 300.0 * tono, 0.55, 0.35])
-		gluglus.append(_crear_voz(glu, 0.0, 0.55))
-		# Bolazo: grito que se arquea, cae y acaba ronco
-		graznidos.append(_crear_voz([
-			[0.19, 385.0 * tono, 400.0 * tono, 270.0 * tono, 1.0, 0.2],
-			[0.1, 270.0 * tono, 255.0 * tono, 210.0 * tono, 0.6, 0.75]], 0.8, 0.95))
-		# Muerte: grito más largo, gluglú que se ahoga y golpe del cuerpo contra el suelo
-		var fin := [[0.3, 430.0 * tono, 450.0 * tono, 250.0 * tono, 1.0, 0.3]]
-		for i in 4:
-			var cae := tono * (0.8 - 0.1 * i)
-			fin.append([0.085 + 0.02 * i, 330.0 * cae, 520.0 * cae, 300.0 * cae, 0.6 - 0.12 * i, 0.3 + 0.1 * i])
-		muertes.append(_crear_voz(fin, 0.8, 0.95, 0.46))
+	for tono: float in [1.0, 0.93, 1.08]:
+		gluglus.append(_crear_voz(0.86, tono, [0.0, 550.0, 0.1, 585.0, 0.15, 770.0, 0.23, 690.0, 0.5, 650.0, 0.75, 590.0, 1.0, 530.0],
+			Vector2(25.0, 13.0), Vector2(0.15, 0.95), 0.0, 0.42))
+	for tono: float in [1.0, 1.1]:
+		# Bolazo: el mismo grito, de golpe y cayendo, con un par de sacudidas al final
+		graznidos.append(_crear_voz(0.34, tono, [0.0, 690.0, 0.18, 840.0, 0.5, 720.0, 1.0, 500.0],
+			Vector2(26.0, 18.0), Vector2(0.05, 0.9), 0.8, 0.65))
+		# Muerte: grito largo y gluglú que se queda sin aire
+		muertes.append(_crear_voz(1.0, tono, [0.0, 700.0, 0.08, 860.0, 0.26, 720.0, 0.45, 610.0, 0.75, 470.0, 1.0, 330.0],
+			Vector2(25.0, 7.0), Vector2(0.1, 1.0), 0.8, 0.65, 0.46))
 	_efectos["pavo"] = gluglus
 	_efectos["golpe_pavo"] = graznidos
 	_efectos["muerte_pavo"] = muertes
 
 
-## Garganta de ave: zumbido y aire pasados por dos resonancias. `golpe` añade el impacto
-## del principio y `suelo` (segundos) el del cuerpo al caer.
-func _crear_voz(notas: Array, golpe: float, volumen: float, suelo := -1.0) -> AudioStreamWAV:
+## `curva` son pares [momento de 0 a 1, tono en hercios]. `ritmo` son las sacudidas por
+## segundo y `hondura` cuánto se corta la voz entre ellas (0 a 1), al empezar y al acabar.
+## `golpe` añade el impacto del principio y `suelo` (segundos) el del cuerpo al caer.
+func _crear_voz(duracion: float, tono: float, curva: Array, ritmo: Vector2, hondura: Vector2,
+		golpe: float, volumen: float, suelo := -1.0) -> AudioStreamWAV:
+	var n := int(duracion * FRECUENCIA)
 	var onda := PackedFloat32Array()
+	onda.resize(n + int(0.1 * FRECUENCIA))
+	var tramo := 0
 	var fase := 0.0
-	var b1 := 0.0
-	var a1 := 0.0
-	var b2 := 0.0
-	var a2 := 0.0
-	for nota: Array in notas:
-		var n := int(nota[0] * FRECUENCIA)
-		for i in n:
-			var t := float(i) / n
-			var tono: float = lerpf(lerpf(nota[1], nota[2], minf(t * 2.5, 1.0)), nota[3], smoothstep(0.35, 1.0, t))
-			tono *= 1.0 + randf_range(-0.25, 0.25) * nota[5]
-			fase = fposmod(fase + tono / FRECUENCIA, 1.0)
-			var ronquera: float = nota[5]
-			var fuente := (fase * 2.0 - 1.0) * (1.0 - 0.5 * ronquera) + randf_range(-1.0, 1.0) * (0.12 + 0.6 * ronquera)
-			# La boca se abre y se cierra en cada nota
-			var boca := sin(PI * minf(t * 1.15, 1.0))
-			var f1 := 2.0 * sin(PI * (950.0 + 650.0 * boca) / FRECUENCIA)
-			var f2 := 2.0 * sin(PI * (2100.0 + 700.0 * boca) / FRECUENCIA)
-			b1 += f1 * a1
-			a1 += f1 * (fuente - b1 - 0.3 * a1)
-			b2 += f2 * a2
-			a2 += f2 * (fuente - b2 - 0.35 * a2)
-			var forma := minf(t * 9.0, 1.0) * minf((1.0 - t) * 3.5, 1.0)
-			onda.append((a1 + 0.45 * a2) * forma * nota[4])
-	var pico := 0.001
-	for v in onda:
-		pico = maxf(pico, absf(v))
-	for i in onda.size():
-		onda[i] /= pico
-	# Silencio al final para que quepan los golpes graves
-	var final := PackedFloat32Array()
-	final.resize(int(0.12 * FRECUENCIA))
-	onda.append_array(final)
+	var sacudida := 0.0
+	var desafina := 0.0
+	var fuerza := 1.0
+	var filtro_1 := 0.0
+	var filtro_2 := 0.0
+	var tiembla := 0.0
+	var bajo := 0.0
+	var banda := 0.0
+	for i in n:
+		var t := float(i) / n
+		while tramo < curva.size() - 4 and t > curva[tramo + 2]:
+			tramo += 2
+		var f: float = lerpf(curva[tramo + 1], curva[tramo + 3], smoothstep(curva[tramo], curva[tramo + 2], t)) * tono
+		# Cada sacudida desafina un poco distinto: si no, suena a máquina
+		var antes := floorf(sacudida)
+		sacudida += lerpf(ritmo.x, ritmo.y, t * t) / FRECUENCIA
+		if floorf(sacudida) > antes:
+			desafina = randf_range(-0.07, 0.07)
+			fuerza = randf_range(0.55, 1.0)
+		var onda_garganta := 0.5 - 0.5 * cos(sacudida * TAU)
+		# Entre sacudidas la voz se rompe en ronquera, y solo al final llega a callarse
+		var ronca := smoothstep(0.1, 0.26, t) * (1.0 - onda_garganta)
+		var corte := lerpf(hondura.x, hondura.y, smoothstep(0.1, 1.0, t))
+		tiembla += 0.02 * (randf_range(-1.0, 1.0) - tiembla)
+		f *= 1.0 + desafina * minf(t * 6.0, 1.0) + (0.06 + 0.14 * corte) * (onda_garganta - 0.5) + (0.3 + 1.1 * ronca) * tiembla
+		fase += f * TAU / FRECUENCIA
+		# Lo que más suena es el segundo armónico; el tercero solo destaca en el grito inicial
+		var voz := 0.5 * sin(fase) + sin(fase * 2.0 + 0.6) + lerpf(0.85, 0.22, smoothstep(0.08, 0.25, t)) * sin(fase * 3.0) \
+			+ 0.16 * sin(fase * 4.0) + 0.1 * sin(fase * 5.0)
+		var aire := randf_range(-1.0, 1.0)
+		var fa := 2.0 * sin(PI * (f * 2.4) / FRECUENCIA)
+		bajo += fa * banda
+		banda += fa * (aire - bajo - 0.8 * banda)
+		var forma := minf(i / 500.0, 1.0) * minf((n - i) / 900.0, 1.0) * (1.0 - corte * (1.0 - onda_garganta))
+		# Saturada, como un animal gritando a pleno pulmón
+		var bruto := tanh(1.5 * (voz * (1.0 - 0.85 * ronca) * lerpf(1.0, fuerza, minf(t * 5.0, 1.0)) + (0.6 + 1.5 * ronca) * banda + (0.1 + 0.25 * ronca) * aire) * forma)
+		# Sin los agudos de más, que la hacían sonar a radio mal sintonizada
+		filtro_1 += 0.72 * (bruto - filtro_1)
+		filtro_2 += 0.72 * (filtro_1 - filtro_2)
+		onda[i] = filtro_2
 	if golpe > 0.0:
 		_sumar_golpe(onda, 0.0, golpe)
 	if suelo >= 0.0:
