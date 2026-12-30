@@ -90,7 +90,7 @@ static func suelto() -> Node3D:
 	todo.add_child(c)
 	var v := Vaca.cabeza(false)
 	v.scale = Vector3.ONE * 0.7
-	v.position = BOCA + Vector3(0, 0.06, -0.09)
+	v.position = BOCA + Vector3(0, 0.02, -0.03)
 	c.add_child(v)
 	return todo
 
@@ -156,16 +156,15 @@ func animar(delta: float) -> void:
 	_tubo.rotation = GIRO * (PI / 180.0) + Vector3(0.42 * c, 0, 0.05 * sin(_reloj * 40.0) * c)
 	var f := _fuera * (1.0 - agacha)
 	var bote := f + 0.3 * sin(f * PI)
-	# Cada poco vuelve la cabeza para mirar a quien la lleva
-	var vuelve := smoothstep(0.1, 0.4, sin(_reloj * 1.1))
+	# Mira al frente y solo la mueve un poco
 	_cabezas[0].visible = _cual == 0 and f > 0.03
-	_cabezas[0].position = BOCA + Vector3(0, 0.085 * bote, lerpf(0.25, -0.1, bote))
-	_cabezas[0].rotation = Vector3(0.12 + 0.05 * sin(_reloj * 3.0), 2.45 * vuelve + 0.18 * sin(_reloj * 1.9), 0.06 * sin(_reloj * 2.3))
+	_cabezas[0].position = BOCA + Vector3(0, 0.06 * bote, lerpf(0.25, -0.03, bote))
+	_cabezas[0].rotation = Vector3(0.12 + 0.05 * sin(_reloj * 3.0), 0.3 * sin(_reloj * 1.1), 0.06 * sin(_reloj * 2.3))
 	_cabezas[0].scale = Vector3.ONE * TALLA_CABEZA * lerpf(0.55, 1.0, minf(f * 1.5, 1.0))
-	# En pompa, con el ojete a la vista, meneándolo y con la cola levantada a un lado
+	# El culo apunta al enemigo. Lo menea, con la cola levantada hacia el lado contrario a la cruceta
 	_cabezas[1].visible = _cual == 1 and f > 0.03
-	_cabezas[1].position = BOCA + Vector3(0.022 * sin(_reloj * 5.0), 0.095 * bote, lerpf(0.25, -0.04, bote))
-	_cabezas[1].rotation = Vector3(-0.32, 0.2 * sin(_reloj * 5.0), 0.1 * sin(_reloj * 5.0))
+	_cabezas[1].position = BOCA + Vector3(0.022 * sin(_reloj * 5.0), 0.06 * bote, lerpf(0.25, -0.09, bote))
+	_cabezas[1].rotation = Vector3(0.0, PI + 0.2 * sin(_reloj * 5.0), 0.1 * sin(_reloj * 5.0))
 	_cabezas[1].scale = Vector3.ONE * TALLA_CULO * lerpf(0.55, 1.0, minf(f * 1.5, 1.0))
 	(_cabezas[1].get_node("Cola") as Node3D).scale = Vector3(1, 0.55, 1)
-	(_cabezas[1].get_node("Cola") as Node3D).rotation = Vector3(0, 0, -1.95 + 0.4 * sin(_reloj * 7.5))
+	(_cabezas[1].get_node("Cola") as Node3D).rotation = Vector3(0, 0, -2.2 + 0.4 * sin(_reloj * 7.5))

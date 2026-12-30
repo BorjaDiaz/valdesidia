@@ -91,13 +91,14 @@ static func culo() -> Node3D:
 	return t
 
 
-## Cabeza con el giro en la nuca. Sirve también para asomar por la boca del bazuca.
-static func cabeza(cencerro := true) -> Node3D:
+## Cabeza con el giro en la nuca. Sin cuello ni cencerro es la que asoma por la boca del bazuca.
+static func cabeza(con_cuello := true) -> Node3D:
 	var c := Node3D.new()
 	c.name = "Cabeza"
 	var piel := Desatascador._color(BLANCO)
 	var oscuro := Desatascador._color(NEGRO)
-	Gallina._bulto(c, piel, Vector3(0.12, 0.13, 0.17), Vector3(0, -0.07, 0.09))
+	if con_cuello:
+		Gallina._bulto(c, piel, Vector3(0.12, 0.13, 0.17), Vector3(0, -0.07, 0.09))
 	Gallina._bulto(c, piel, Vector3(0.135, 0.135, 0.15), Vector3(0, 0.02, -0.06))
 	Gallina._bulto(c, Desatascador._color(ROSA), Vector3(0.11, 0.083, 0.1), Vector3(0, -0.055, -0.2))
 	var asta := Desatascador._color(CUERNO)
@@ -112,7 +113,7 @@ static func cabeza(cencerro := true) -> Node3D:
 		Gallina._bulto(c, Croqueta.luz(Color.WHITE), Vector3(0.047, 0.053, 0.034), Vector3(0.057 * lado, 0.07, -0.175))
 		Gallina._bulto(c, Croqueta.luz(Color("15110f")), Vector3(0.015, 0.017, 0.009), Vector3(0.069 * lado, 0.066, -0.206))
 	Gallina._bulto(c, oscuro, Vector3(0.075, 0.085, 0.07), Vector3(0.075, 0.07, -0.105))
-	if not cencerro:
+	if not con_cuello:
 		return c
 	Radiocasete._cilindro(c, Desatascador._color(Color("8a3a22")), 0.128, 0.03, Vector3(0, -0.09, 0.06))
 	Radiocasete._cilindro(c, Desatascador._color(Color("d9a63a")), 0.045, 0.08, Vector3(0, -0.235, 0.0))
