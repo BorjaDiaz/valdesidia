@@ -69,6 +69,7 @@ func reiniciar() -> void:
 	_despierto = false
 	_picor = 0.0
 	_ciego = 0.0
+	Baile.quitar(_modelo)
 	Desatascador.limpiar(self)
 	_asco = maxf(_asco, 0.001)
 	_quitar_asco()
@@ -98,10 +99,14 @@ func recibir_dano(cantidad: int, direccion: Vector3, grito := "golpe_pavo") -> v
 		_morir()
 		return
 	Sonidos.tocar_luego(grito, 0.07 if grito == "dolor_pavo" else 0.0, global_position + Vector3.UP * 0.7, 16.0)
-	_cambiar("hit")
+	if baila():
+		Baile.de(_modelo).encajar()
+	else:
+		_cambiar("hit")
 
 
 func _morir() -> void:
+	Baile.quitar(_modelo)
 	remove_from_group("pavos")
 	if _peste:
 		_peste.emitting = false
@@ -151,6 +156,19 @@ func cegar(segundos: float) -> void:
 	despertar()
 	_ciego = segundos
 	_queja = 0.35
+
+
+## Suena un pasodoble: baila en el sitio y no ataca hasta que se acabe. Se le puede pegar mientras.
+func bailar(segundos: float) -> void:
+	if vida <= 0:
+		return
+	despertar()
+	Baile.poner(_modelo, segundos)
+	_descanso = 0.6
+
+
+func baila() -> bool:
+	return vida > 0 and Baile.de(_modelo) != null
 
 
 func _tenir(color: Color, brillo := Color.BLACK) -> void:
@@ -267,13 +285,18 @@ func _physics_process(delta: float) -> void:
 			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
 			_charla = randf_range(3.0, 7.0)
 		var frente := hacia.normalized()
-		if _ciego > 0.0:
+		if baila():
+			Baile.buscar_pareja(self, delta)
+		elif _ciego > 0.0:
 			if is_on_wall():
 				_lado = -_lado
 			rotation.y += _lado * TAU / VUELTA * delta
 		elif distancia > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(-frente.x, -frente.z), 9.0 * delta)
 		match _estado:
+			_ when baila():
+				if _estado != "walk":
+					_cambiar("walk")
 			"hit":
 				if _modelo.ha_terminado(_reloj, "hit"):
 					_cambiar("walk")

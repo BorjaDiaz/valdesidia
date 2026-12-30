@@ -33,6 +33,10 @@ func _ready() -> void:
 	_efectos["lanzar_ardiendo"] = load("res://sonidos/lanzar_ardiendo_1.wav")
 	_efectos["hurgar"] = load("res://sonidos/hurgar_1.wav")
 	_efectos["estallido"] = [load("res://sonidos/estallido_1.wav"), load("res://sonidos/estallido_2.wav")]
+	_efectos["pasodoble"] = load("res://sonidos/pasodoble_1.wav")
+	_efectos["verbena"] = load("res://sonidos/verbena_1.wav")
+	_efectos["cinta"] = load("res://sonidos/cinta_1.wav")
+	_efectos["tecla"] = load("res://sonidos/tecla_1.wav")
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()
@@ -61,6 +65,26 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 		_soltar(b)
 		b.global_position = donde
 		b.play()
+
+
+## Música, siempre a su tono para no perder el compás. Con `donde`, sale de ese objeto.
+func musica(nombre: String, donde: Node3D = null) -> Node:
+	var a: Node = AudioStreamPlayer3D.new() if donde else AudioStreamPlayer.new()
+	a.set("stream", _efectos[nombre])
+	a.add_to_group("musica")
+	if donde:
+		a.set("unit_size", 12.0)
+		donde.add_child(a)
+	else:
+		add_child(a)
+	a.connect("finished", a.queue_free)
+	a.call("play")
+	return a
+
+
+func callar_musica() -> void:
+	for a in get_tree().get_nodes_in_group("musica"):
+		a.queue_free()
 
 
 func tocar_luego(nombre: String, espera: float, donde: Vector3, alcance := 8.0) -> void:

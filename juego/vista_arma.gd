@@ -68,7 +68,8 @@ var _ensayo := 0.0
 var _patio: PiernaBalon
 var _tubos: LanzaDesatascadores
 var _tupper: ManoTupper
-var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador, 3 tupper)
+var _radio: ManoRadio
+var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador, 3 tupper, 4 radiocasete)
 var _pedida := 0
 var _meada := false                ## Bola que se está viendo
 var _meada_pedida := false
@@ -133,6 +134,10 @@ func _ready() -> void:
 	_tupper.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
 	_tupper.visible = false
 	_tupper.prendida.connect(prendida.emit)
+	_radio = ManoRadio.new()
+	_vm.add_child(_radio)
+	_radio.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
+	_radio.visible = false
 	# La mano de la pelota va aparte: palma arriba y bola suelta encima.
 	_palma = ManoPalma.new()
 	_vm.add_child(_palma)
@@ -249,6 +254,19 @@ func quedan_croquetas(cuantas: int) -> void:
 	_tupper.quedan = cuantas
 
 
+## Le da al play. Devuelve los segundos hasta que suena.
+func poner_musica() -> float:
+	return _radio.disparar()
+
+
+func cambiar_radio(si: bool) -> float:
+	return _radio.cambiar(si)
+
+
+func quedan_pilas(cuantas: int) -> void:
+	_radio.quedan = cuantas
+
+
 func quedan_balones(si: bool) -> void:
 	_patio.quedan = si
 
@@ -276,6 +294,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 			_visible = _pedida
 			_tubos.cancelar()
 			_tupper.cancelar()
+			_radio.cancelar()
 	elif _visible == 0 and _meada != _meada_pedida:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
@@ -291,6 +310,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 	_palma.visible = _visible == 0
 	_tubos.visible = _visible == 2
 	_tupper.visible = _visible == 3
+	_radio.visible = _visible == 4
 	if _visible == 0:
 		_animar_palma(delta, apunta)
 		_gotear()
@@ -303,8 +323,10 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 			_patio.animar(delta)
 		elif _visible == 2:
 			_tubos.animar(delta)
-		else:
+		elif _visible == 3:
 			_tupper.animar(delta)
+		else:
+			_radio.animar(delta)
 
 	_balanceo = lerpf(_balanceo, movimiento, 1.0 - exp(-10.0 * delta))
 	_paso += delta * (7.0 + 3.0 * movimiento)
@@ -448,6 +470,8 @@ func origen_pelota(vision_jugador: float, tubo := 0) -> Vector3:
 		p = _tubos.boca(tubo)
 	elif _visible == 3:
 		p = _tupper.boca()
+	elif _visible == 4:
+		p = _radio.boca()
 	p += _vm.position
 	var ajuste := tan(deg_to_rad(vision_jugador) / 2.0) / tan(deg_to_rad(VISION) / 2.0)
 	return Vector3(p.x * ajuste, p.y * ajuste, p.z)

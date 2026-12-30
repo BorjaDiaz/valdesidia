@@ -29,12 +29,15 @@ const CADENCIA_DESATASCADOR := 0.5
 const CADENCIA_MORREO := 1.7
 const CADENCIA_CROQUETAS := 0.9
 const CADENCIA_ARDIENDO := 1.55
+const CADENCIA_PASODOBLE := 1.9
+const CADENCIA_VERBENA := 1.5
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
 const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"],
-		["Puñado de croquetas", "Croqueta ardiendo"]]
+		["Puñado de croquetas", "Croqueta ardiendo"],
+		["Pasodoble", "Verbena"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -52,12 +55,18 @@ var croquetas := 0:                 ## Puñados que quedan en el tupper
 		croquetas = v
 		if _vista:
 			_vista.quedan_croquetas(v)
+var pilas := 0:                     ## Las que quedan para el radiocasete
+	set(v):
+		pilas = v
+		if _vista:
+			_vista.quedan_pilas(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
 var tiene_tupper := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper
-var modos := [0, 0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_radio := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete
+var modos := [0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -108,6 +117,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(2)
 	elif evento.is_action_pressed("arma_4"):
 		elegir_arma(3)
+	elif evento.is_action_pressed("arma_5"):
+		elegir_arma(4)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -122,12 +133,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return [0, municion, desatascadores, croquetas][arma]
+	return [0, municion, desatascadores, croquetas, pilas][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -162,6 +173,9 @@ func alternar_disparo() -> void:
 		_espera = maxf(_espera, _vista.girar_balon(modos[1] == 1))
 	elif arma == 2:
 		_espera = maxf(_espera, _vista.tumbar_tubos(modos[2] == 1))
+	elif arma == 4:
+		_espera = maxf(_espera, _vista.cambiar_radio(modos[4] == 1))
+		Sonidos.tocar("tecla")
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -189,6 +203,13 @@ func coger_croquetas(cuantas: int) -> void:
 	tiene_tupper = true
 	croquetas += cuantas
 	elegir_arma(3)
+	cambio.emit()
+
+
+func coger_radio(cuantas: int) -> void:
+	tiene_radio = true
+	pilas += cuantas
+	elegir_arma(4)
 	cambio.emit()
 
 
@@ -281,6 +302,11 @@ func _disparar() -> void:
 		_espera = CADENCIA_ARDIENDO if modos[3] == 1 else CADENCIA_CROQUETAS
 		_pelota_en = _vista.lanzar_croquetas()
 		disparo.emit()
+	elif arma == 4 and pilas > 0:
+		_espera = CADENCIA_VERBENA if modos[4] == 1 else CADENCIA_PASODOBLE
+		_pelota_en = _vista.poner_musica()
+		Sonidos.tocar("tecla")
+		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
 		_pelota_en = _vista.patear()
@@ -361,6 +387,23 @@ func _soltar_croquetas() -> void:
 	cambio.emit()
 
 
+## El Pasodoble hace bailar a los de delante. La Verbena deja el radiocasete en el suelo.
+func _poner_musica() -> void:
+	var frente := -camara.global_basis.z
+	if modos[4] == 1:
+		Radiocasete.plantar(get_parent(), camara.global_position, frente)
+	else:
+		Sonidos.callar_musica()
+		Baile.empieza_musica()
+		Sonidos.musica("pasodoble")
+		OndaMusica.chorro(get_parent(), camara.global_transform * _vista.origen_pelota(camara.fov), frente)
+		Radiocasete.pasodoble(get_parent(), camara.global_position, frente)
+	_temblor = maxf(_temblor, 0.2)
+	if not municion_infinita:
+		pilas -= 1
+	cambio.emit()
+
+
 func temblar(cuanto: float) -> void:
 	_temblor = maxf(_temblor, cuanto)
 
@@ -368,6 +411,9 @@ func temblar(cuanto: float) -> void:
 func _soltar_pelota() -> void:
 	if arma == 3:
 		_soltar_croquetas()
+		return
+	if arma == 4:
+		_poner_musica()
 		return
 	if arma == 1:
 		_chutar()

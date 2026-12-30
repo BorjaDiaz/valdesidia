@@ -1,6 +1,6 @@
 class_name IconoArma
 extends Control
-## Dibujo del arma actual: 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper.
+## Dibujo del arma actual: 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete.
 
 var arma := 0:
 	set(v):
@@ -49,6 +49,13 @@ func _draw() -> void:
 			_croqueta(Vector2(74, 38), 0.95)
 			_croqueta(Vector2(58, 18), 0.95)
 		return
+	if arma == 4:
+		_radio(Vector2(58, 34))
+		if modo == 1:
+			for r: float in [31.0, 39.0]:
+				draw_arc(Vector2(58, 34), r, PI * 1.12, PI * 1.88, 16, Color.BLACK, 7.0)
+				draw_arc(Vector2(58, 34), r, PI * 1.12, PI * 1.88, 16, Color("ffd21c"), 3.5)
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -74,6 +81,16 @@ func _croqueta(c: Vector2, t: float) -> void:
 		draw_circle(a, (f[1] as float) * t, Color(f[0] as String))
 		draw_circle(b, (f[1] as float) * t, Color(f[0] as String))
 	draw_line(a + Vector2(1, -4) * t, b + Vector2(-3, -4) * t, Color("e8ae5c"), 3.5 * t)
+
+
+func _radio(c: Vector2) -> void:
+	draw_rect(Rect2(c + Vector2(-20, -21), Vector2(40, 12)), Color.BLACK, false, 5.0)
+	draw_rect(Rect2(c + Vector2(-30, -15), Vector2(60, 34)), Color.BLACK)
+	draw_rect(Rect2(c + Vector2(-27, -12), Vector2(54, 28)), Color("eab420"))
+	for lado: float in [-1.0, 1.0]:
+		draw_circle(c + Vector2(16 * lado, 3), 10.5, Color("24262c"))
+		draw_circle(c + Vector2(16 * lado, 3), 4.0, Color("cfd3d8"))
+	draw_rect(Rect2(c + Vector2(-5, -8), Vector2(10, 8)), Color("f3efe2"))
 
 
 ## Desatascador de pie, con la goma abajo.

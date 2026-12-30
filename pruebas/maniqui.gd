@@ -41,6 +41,7 @@ func recibir_dano(cantidad: int, _direccion: Vector3, grito := "golpe_pavo") -> 
 		Sonidos.tocar_luego(grito, 0.07 if grito == "dolor_pavo" else 0.0, global_position + Vector3.UP * 0.7, 16.0)
 		_encajar()
 		return
+	Baile.quitar(modelo)
 	remove_from_group("pavos")
 	collision_layer = 0
 	Sonidos.tocar("romper", global_position + Vector3.UP * 0.7)
@@ -66,7 +67,19 @@ func cegar(segundos: float) -> void:
 		_ciego = segundos
 
 
+func bailar(segundos: float) -> void:
+	if vida > 0:
+		Baile.poner(modelo, segundos)
+
+
+func baila() -> bool:
+	return vida > 0 and Baile.de(modelo) != null
+
+
 func _encajar() -> void:
+	if baila():
+		Baile.de(modelo).encajar()
+		return
 	_golpe = true
 	_reloj = 0.0
 	modelo.set("_reloj", 0.0)
@@ -106,7 +119,9 @@ func _physics_process(delta: float) -> void:
 				Sonidos.tocar("arcada", global_position + Vector3.UP * alto, 10.0)
 				_encajar()
 		var plano := Vector3.ZERO
-		if _ciego > 0.0:
+		if baila():
+			Baile.buscar_pareja(self, delta)
+		elif _ciego > 0.0:
 			_ciego -= delta
 			if not _golpe:
 				modelo.call("play", "walk" if _ciego > 0.0 else "idle")

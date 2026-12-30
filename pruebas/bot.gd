@@ -6,6 +6,7 @@ extends Node
 ##   -- rebote   juega con el balón que rebota
 ##   -- desatascador, -- morreo   juega con el desatascador desde el principio
 ##   -- tupper, -- ardiendo   juega con las croquetas desde el principio
+##   -- pasodoble, -- verbena   los pone a bailar y los remata con bolas de nieve
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -19,6 +20,7 @@ const LIMITE := 240.0
 var _nivel: Node3D
 var _j: Jugador
 var _i := 0
+var _bailones := {}                ## Los que han bailado alguna vez
 var _t := 0.0
 var _quieto := false
 var _fotos := false
@@ -81,6 +83,24 @@ func _physics_process(delta: float) -> void:
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
 		if p._ve_al_jugador() and (presa == null or p.global_position.distance_to(_j.global_position) < presa.global_position.distance_to(_j.global_position)):
 			presa = p
+	var espera_baile := false
+	if "pasodoble" in OS.get_cmdline_user_args() or "verbena" in OS.get_cmdline_user_args():
+		_j.tiene_radio = true
+		_j.pilas = maxi(_j.pilas, 3)
+		if presa and not presa.baila():
+			_j.elegir_arma(4)
+			espera_baile = presa.global_position.distance_to(_j.global_position) > Radiocasete.ALCANCE - 0.5
+			if "verbena" in OS.get_cmdline_user_args() and _j.arma == 4 and _j.modos[4] == 0:
+				_j.alternar_disparo()
+			if "verbena" in OS.get_cmdline_user_args():
+				espera_baile = presa.global_position.distance_to(_j.global_position) > Radiocasete.RADIO
+		elif _j._pelota_en < 0.0:
+			_j.elegir_arma(0)
+	elif _j.arma == 4:
+		_j.elegir_arma(0)              # bailando no se mueren: para rematar hace falta otra arma
+	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
+		if p.baila():
+			_bailones[p] = true
 	var meta := Vector3(RUTA[_i].x, 0, RUTA[_i].y)
 	var falta := meta - _j.global_position
 	falta.y = 0
@@ -95,7 +115,7 @@ func _physics_process(delta: float) -> void:
 	var objetivo := atan2(-dir.x, -dir.z)
 	_j.rotation.y = rotate_toward(_j.rotation.y, objetivo, 5.0 * delta)
 	_j.camara.rotation.x = lerpf(_j.camara.rotation.x, atan2(dir.y, Vector2(dir.x, dir.z).length()), 0.2)
-	_pulsar("disparar", (presa != null or tapado) and not _quieto and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
+	_pulsar("disparar", (presa != null or tapado) and not _quieto and not espera_baile and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
 	# Con enemigos cerca retrocede mientras dispara; si no, sigue la ruta.
 	var plano := falta.normalized()
 	if presa and not _quieto:
@@ -121,6 +141,9 @@ func _eje(menos: String, mas: String, v: float) -> void:
 
 
 func _salir(bien: bool) -> void:
+	if "pasodoble" in OS.get_cmdline_user_args() or "verbena" in OS.get_cmdline_user_args():
+		print("han bailado %d" % _bailones.size())
+		bien = bien and _bailones.size() >= 5
 	print("%s t=%.1f z=%.1f pavos=%d carteles=%d caidas=%d paciencia=%d municion=%d ruta=%d" % [
 		"BIEN" if bien else "MAL", _t, _max_z, _nivel._pavos_muertos, _nivel._carteles, _nivel._caidas, _j.paciencia, _j.municion, _i])
 	get_tree().quit(0 if bien else 1)

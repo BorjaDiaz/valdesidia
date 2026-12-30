@@ -19,7 +19,7 @@ const MODELOS := [
 ]
 const REAPARECE := 2.5             ## Segundos desde que caen; el cuerpo tarda 2,5 en borrarse
 const SALIDA := Vector3(0, 0.05, 2)
-const FILA_ARMAS := Vector3(-7.0, 0, 0.5)
+const FILA_ARMAS := Vector3(-7.0, 0, 2.0)
 
 var _jugador: Jugador
 var _ui: Interfaz
@@ -41,6 +41,8 @@ func _ready() -> void:
 	_jugador.tiene_desatascador = true
 	_jugador.croquetas = 8
 	_jugador.tiene_tupper = true
+	_jugador.pilas = 1
+	_jugador.tiene_radio = true
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -168,6 +170,10 @@ func _muestra(arma: int) -> MeshInstance3D:
 			malla.add_child(d)
 		3:
 			malla.add_child(ManoTupper.suelto())
+		4:
+			var r := Radiocasete.dibujar()
+			r.scale = Vector3.ONE * 1.5
+			malla.add_child(r)
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3
