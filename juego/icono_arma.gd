@@ -1,6 +1,6 @@
 class_name IconoArma
 extends Control
-## Dibujo del arma actual: 0 = bola de nieve, 1 = balón, 2 = desatascador.
+## Dibujo del arma actual: 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper.
 
 var arma := 0:
 	set(v):
@@ -36,6 +36,19 @@ func _draw() -> void:
 		else:
 			_ventosa(Vector2(62, 28), 1.0)
 		return
+	if arma == 3:
+		if modo == 1:
+			for f: Array in [["1b1b20", 1.18], ["f2611a", 1.0], ["ffd83a", 0.58]]:
+				var fuego := PackedVector2Array()
+				for p: Vector2 in [Vector2(-22, 2), Vector2(-17, -16), Vector2(-9, -7), Vector2(0, -27), Vector2(9, -8), Vector2(18, -17), Vector2(22, 2), Vector2(0, 12)]:
+					fuego.append(Vector2(60, 32) + p * (f[1] as float))
+				draw_colored_polygon(fuego, Color(f[0] as String))
+			_croqueta(Vector2(60, 38), 1.15)
+		else:
+			_croqueta(Vector2(42, 38), 0.95)
+			_croqueta(Vector2(74, 38), 0.95)
+			_croqueta(Vector2(58, 18), 0.95)
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -51,6 +64,16 @@ func _draw() -> void:
 		var camino := PackedVector2Array([Vector2(2, 14), Vector2(11, 48), Vector2(20, 14), Vector2(33, 40)])
 		draw_polyline(camino, Color.BLACK, 8.0)
 		draw_polyline(camino, Color("ffd21c"), 4.0)
+
+
+func _croqueta(c: Vector2, t: float) -> void:
+	var a := c + Vector2(-9, 3) * t
+	var b := c + Vector2(9, -3) * t
+	for f: Array in [["000000", 12.0], ["c4802f", 9.0]]:
+		draw_line(a, b, Color(f[0] as String), (f[1] as float) * 2.0 * t)
+		draw_circle(a, (f[1] as float) * t, Color(f[0] as String))
+		draw_circle(b, (f[1] as float) * t, Color(f[0] as String))
+	draw_line(a + Vector2(1, -4) * t, b + Vector2(-3, -4) * t, Color("e8ae5c"), 3.5 * t)
 
 
 ## Desatascador de pie, con la goma abajo.

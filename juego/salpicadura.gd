@@ -12,7 +12,10 @@ const GRAVEDAD := 12.0
 static var _forma: SphereMesh
 static var _nieve: StandardMaterial3D
 static var _amarilla: StandardMaterial3D
+static var _bechamel: StandardMaterial3D
+static var _migas: StandardMaterial3D
 
+var croqueta := false              ## Migas y bechamel en vez de nieve. Se pone antes de reventar()
 var _material: StandardMaterial3D
 var _vida_mancha := VIDA_MANCHA
 
@@ -36,7 +39,11 @@ func reventar(punto: Vector3, normal: Vector3, con_mancha: bool, meada := false)
 		_nieve.albedo_color = Color("eef3f8")
 		_amarilla = _nieve.duplicate()
 		_amarilla.albedo_color = Color("f4d72c")
-	_material = _amarilla if meada else _nieve
+		_bechamel = _nieve.duplicate()
+		_bechamel.albedo_color = Color("f7ecd0")
+		_migas = _nieve.duplicate()
+		_migas.albedo_color = Croqueta.COLOR
+	_material = _bechamel if croqueta else (_amarilla if meada else _nieve)
 	if meada:
 		_vida_mancha = VIDA_MEADA
 	global_position = punto + normal * 0.03
@@ -45,17 +52,21 @@ func reventar(punto: Vector3, normal: Vector3, con_mancha: bool, meada := false)
 	_golpe = _pieza(self, Vector3.ONE * 0.1)
 	var cuantos := TROZOS_MEADA if meada else TROZOS
 	for i in cuantos:
+		if croqueta:
+			_material = _bechamel if i % 3 == 0 else _migas
 		var a := TAU * (i + randf()) / cuantos
 		var fuera := (lado * cos(a) + alto * sin(a)) * randf_range(0.8, 2.4)
 		_velocidades.append(fuera + normal * randf_range(0.8, 2.6) + Vector3.UP * randf_range(0.8, 2.2))
-		_tamanos.append(Vector3(randf_range(0.6, 1.2), randf_range(0.6, 1.2), randf_range(0.6, 1.2)) * randf_range(0.045, 0.095) * (0.62 if meada else 1.0))
+		_tamanos.append(Vector3(randf_range(0.6, 1.2), randf_range(0.6, 1.2), randf_range(0.6, 1.2)) * randf_range(0.045, 0.095) * (0.62 if meada or croqueta else 1.0))
 		_trozos.append(_pieza(self, _tamanos[i]))
+	if croqueta:
+		_material = _bechamel
 	if con_mancha:
 		# Varios pegotes aplastados contra la superficie
 		_mancha = Node3D.new()
 		add_child(_mancha)
 		_mancha.basis = Basis(lado, normal, lado.cross(normal))
-		for i in 5:
+		for i in (2 if croqueta else 5):
 			var p := _pieza(_mancha, Vector3(randf_range(0.07, 0.13), 0.02, randf_range(0.07, 0.13)) * (1.5 if i == 0 else 1.0))
 			if i > 0:
 				var d := Vector2.from_angle(randf() * TAU) * randf_range(0.1, 0.22)

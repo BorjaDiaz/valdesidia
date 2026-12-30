@@ -5,6 +5,7 @@ extends Node
 ##   -- meada    juega con el disparo secundario
 ##   -- rebote   juega con el balón que rebota
 ##   -- desatascador, -- morreo   juega con el desatascador desde el principio
+##   -- tupper, -- ardiendo   juega con las croquetas desde el principio
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -69,6 +70,12 @@ func _physics_process(delta: float) -> void:
 		_j.desatascadores = maxi(_j.desatascadores, 3)
 		_j.elegir_arma(2)
 		if "morreo" in OS.get_cmdline_user_args() and _j.arma == 2 and _j.modos[2] == 0:
+			_j.alternar_disparo()
+	if "tupper" in OS.get_cmdline_user_args() or "ardiendo" in OS.get_cmdline_user_args():
+		_j.tiene_tupper = true
+		_j.croquetas = maxi(_j.croquetas, 3)
+		_j.elegir_arma(3)
+		if "ardiendo" in OS.get_cmdline_user_args() and _j.arma == 3 and _j.modos[3] == 0:
 			_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):

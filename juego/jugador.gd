@@ -27,11 +27,14 @@ const CADENCIA_BALON := 0.6
 const CADENCIA_LOCO := 1.2
 const CADENCIA_DESATASCADOR := 0.5
 const CADENCIA_MORREO := 1.7
+const CADENCIA_CROQUETAS := 0.9
+const CADENCIA_ARDIENDO := 1.55
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
-const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"]]
+const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"],
+		["Puñado de croquetas", "Croqueta ardiendo"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -44,11 +47,17 @@ var desatascadores := 0:
 		desatascadores = v
 		if _vista:
 			_vista.quedan_desatascadores(v)
+var croquetas := 0:                 ## Puñados que quedan en el tupper
+	set(v):
+		croquetas = v
+		if _vista:
+			_vista.quedan_croquetas(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador
-var modos := [0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_tupper := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper
+var modos := [0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -82,6 +91,7 @@ func _ready() -> void:
 	add_child(_vista)
 	_vista.meando.connect(Sonidos.mear)
 	_vista.cargado.connect(func() -> void: Sonidos.tocar("encajar"))
+	_vista.prendida.connect(func() -> void: Sonidos.tocar("prender"))
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -96,6 +106,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(1)
 	elif evento.is_action_pressed("arma_3"):
 		elegir_arma(2)
+	elif evento.is_action_pressed("arma_4"):
+		elegir_arma(3)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -110,12 +122,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return desatascadores if arma == 2 else municion
+	return [0, municion, desatascadores, croquetas][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -148,8 +160,10 @@ func alternar_disparo() -> void:
 		_espera = maxf(_espera, _vista.mojar(modos[0] == 1))
 	elif arma == 1:
 		_espera = maxf(_espera, _vista.girar_balon(modos[1] == 1))
-	else:
+	elif arma == 2:
 		_espera = maxf(_espera, _vista.tumbar_tubos(modos[2] == 1))
+	else:
+		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 	modo_cambiado.emit(MODOS[arma][modos[arma]])
 	cambio.emit()
 
@@ -167,6 +181,13 @@ func coger_desatascadores(cuantos: int) -> void:
 	tiene_desatascador = true
 	desatascadores += cuantos
 	elegir_arma(2)
+	cambio.emit()
+
+
+func coger_croquetas(cuantas: int) -> void:
+	tiene_tupper = true
+	croquetas += cuantas
+	elegir_arma(3)
 	cambio.emit()
 
 
@@ -255,6 +276,10 @@ func _disparar() -> void:
 		if modos[2] == 1:
 			Sonidos.tocar("gas")
 		disparo.emit()
+	elif arma == 3 and croquetas > 0:
+		_espera = CADENCIA_ARDIENDO if modos[3] == 1 else CADENCIA_CROQUETAS
+		_pelota_en = _vista.lanzar_croquetas()
+		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
 		_pelota_en = _vista.patear()
@@ -307,7 +332,40 @@ func _desatascar() -> void:
 	cambio.emit()
 
 
+## Un puñado abierto, con una siempre a la cruceta, o una sola ardiendo por el aire.
+func _soltar_croquetas() -> void:
+	var ardiendo: bool = modos[3] == 1
+	var tanda := {}
+	var mano := camara.global_transform * _vista.origen_pelota(camara.fov)
+	for i in (1 if ardiendo else Croqueta.PUNADO):
+		var c := Croqueta.new()
+		c.ardiendo = ardiendo
+		c.dueno = self
+		c.tanda = tanda
+		get_parent().add_child(c)
+		var frente := -camara.global_basis.z
+		if i > 0:
+			var a := TAU * (i + randf_range(-0.3, 0.3)) / (Croqueta.PUNADO - 1)
+			var abre := deg_to_rad(Croqueta.ABIERTO) * randf_range(0.45, 1.0)
+			frente = (frente + (camara.global_basis.x * cos(a) + camara.global_basis.y * sin(a) * 0.7) * tan(abre)).normalized()
+		c.global_position = camara.global_position
+		c.velocidad = frente * Croqueta.VELOCIDAD_ARDIENDO + Vector3.UP * 2.2 if ardiendo else frente * Croqueta.VELOCIDAD * randf_range(0.88, 1.08) + Vector3.UP * 0.6
+		c.dibujar_desde(mano)
+	_temblor = maxf(_temblor, 0.2)
+	Sonidos.tocar("lanzar_ardiendo" if ardiendo else "punado")
+	if not municion_infinita:
+		croquetas -= 1
+	cambio.emit()
+
+
+func temblar(cuanto: float) -> void:
+	_temblor = maxf(_temblor, cuanto)
+
+
 func _soltar_pelota() -> void:
+	if arma == 3:
+		_soltar_croquetas()
+		return
 	if arma == 1:
 		_chutar()
 		return

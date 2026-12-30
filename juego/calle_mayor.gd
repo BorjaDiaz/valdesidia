@@ -16,7 +16,7 @@ const PAVOS := [
 const OBJETOS := [
 	["croqueta", 3.8, -30.0], ["balon", -8.5, -47.0], ["croqueta", -7.5, -45.2],
 	["balones", 3.8, -56.0], ["croqueta", -3.8, -70.0], ["balones", 0.0, -72.0],
-	["desatascador", -2.2, -67.0],
+	["desatascador", -2.2, -67.0], ["tupper", 0.0, -75.5],
 ]
 ## Obstáculos: [centro, tamaño, color]
 const OBSTACULOS := [
@@ -48,6 +48,7 @@ var _tiempo := 0.0
 var _caidas := 0
 var _pavos_muertos := 0
 var _presentada := false
+var _quemada := false
 var _carteles := 0
 var _acabado := false
 
@@ -120,6 +121,9 @@ func _al_cambiar_modo(nombre: String) -> void:
 	if nombre == "Bola meada" and not _presentada:
 		_presentada = true
 		_ui.decir(["Paquito: Es limonada."])
+	elif nombre == "Croqueta ardiendo" and not _quemada:
+		_quemada = true
+		_ui.decir(["Paquito: Por fuera quema.", "Paquito: Por dentro sigue congelada."])
 
 
 func _al_recoger(tipo: String) -> void:
@@ -128,6 +132,8 @@ func _al_recoger(tipo: String) -> void:
 		_ui.decir(["Paquito: Un balón de los duros.", "Paquito: Este dejó sin hijos al profesor de gimnasia."])
 	elif tipo == "desatascador":
 		_ui.decir(["Paquito: El desatascador del bar Manolo.", "Paquito: Está sin estrenar. Eso explica el baño."])
+	elif tipo == "tupper":
+		_ui.decir(["Paquito: Croquetas de la boda de mi prima.", "Paquito: Ya se ha divorciado dos veces."])
 
 
 func _al_caer() -> void:
@@ -140,6 +146,8 @@ func _al_caer() -> void:
 		_jugador.municion = maxi(_jugador.municion, 5)
 	if _jugador.tiene_desatascador:
 		_jugador.desatascadores = maxi(_jugador.desatascadores, 6)
+	if _jugador.tiene_tupper:
+		_jugador.croquetas = maxi(_jugador.croquetas, 4)
 	_jugador.reaparecer(_control)
 
 

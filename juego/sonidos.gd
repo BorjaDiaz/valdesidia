@@ -23,6 +23,11 @@ func _ready() -> void:
 	_efectos["despegar"] = load("res://sonidos/despegar_1.wav")
 	_efectos["encajar"] = _crear(0.045, 420.0, 760.0, 0.25, 0.3)
 	_efectos["gas"] = _crear_gas()
+	_efectos["punado"] = _crear_soplido()
+	_efectos["crujido"] = [_crear_crujido(), _crear_crujido(), _crear_crujido()]
+	_efectos["prender"] = _crear_prender()
+	_efectos["lanzar_ardiendo"] = _crear_prender()
+	_efectos["estallido"] = _crear_estallido()
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()
@@ -33,6 +38,8 @@ func _ready() -> void:
 
 ## `alcance` es la distancia a la que empieza a oírse más flojo.
 func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
+	if nombre == "":
+		return
 	var sonido: AudioStream = _efectos[nombre].pick_random() if _efectos[nombre] is Array else _efectos[nombre]
 	var tono := randf_range(0.92, 1.08)
 	if donde == Vector3.INF:
@@ -128,6 +135,52 @@ func _crear_gas() -> AudioStreamWAV:
 		banda += f * (randf_range(-1.0, 1.0) - bajo - 0.55 * banda)
 		onda[i] = banda * (0.25 + 0.75 * t) * minf(t * 12.0, 1.0) * minf((n - i) / 200.0, 1.0)
 	return _normalizar(onda, 0.45)
+
+
+## Rebozado que se parte: unos cuantos chasquidos cortos y desiguales.
+func _crear_crujido() -> AudioStreamWAV:
+	var onda := PackedFloat32Array()
+	onda.resize(int(0.17 * FRECUENCIA))
+	for k in 9:
+		var desde := int(randf_range(0.0, 0.09) * FRECUENCIA) if k > 0 else 0
+		var fuerza := randf_range(0.4, 1.0)
+		var suave := 0.0
+		for i in mini(int(0.03 * FRECUENCIA), onda.size() - desde):
+			var ruido := randf_range(-1.0, 1.0)
+			suave += 0.35 * (ruido - suave)
+			onda[desde + i] += (ruido - suave * 0.6) * fuerza * exp(-i * 0.011)
+	return _normalizar(onda, 0.6)
+
+
+## Fogonazo: bocanada grave que sube y se apaga, con algún chasquido.
+func _crear_prender() -> AudioStreamWAV:
+	var n := int(0.5 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var a := 0.0
+	var b := 0.0
+	for i in n:
+		var t := float(i) / n
+		a += lerpf(0.3, 0.06, t) * (randf_range(-1.0, 1.0) - a)
+		b += 0.4 * (a - b)
+		onda[i] = b * minf(t * 10.0, 1.0) * (1.0 - t) * (1.0 - t)
+		if randf() < 0.0012:
+			onda[i] += randf_range(-0.25, 0.25) * (1.0 - t)
+	return _normalizar(onda, 0.5)
+
+
+func _crear_estallido() -> AudioStreamWAV:
+	var n := int(1.0 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	var suave := 0.0
+	for i in n:
+		var s := float(i) / FRECUENCIA
+		fase += (42.0 + 130.0 * exp(-s * 16.0)) * TAU / FRECUENCIA
+		suave += lerpf(0.55, 0.05, minf(s * 3.0, 1.0)) * (randf_range(-1.0, 1.0) - suave)
+		onda[i] = tanh(2.4 * (1.2 * sin(fase) * exp(-s * 6.0) + 1.8 * suave * exp(-s * 5.0))) * minf((n - i) / 900.0, 1.0)
+	return _normalizar(onda, 0.95)
 
 
 ## Un grito con la boca tapada: el mismo, sin agudos.
