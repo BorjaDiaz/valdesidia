@@ -112,21 +112,18 @@ func _radio(c: Vector2) -> void:
 
 
 func _vaca(c: Vector2) -> void:
+	var negro := Color("2b2832")
+	for borde: Array in [[Color.BLACK, 3.0], [Color.WHITE, 0.0]]:
+		var g: float = borde[1]
+		for lado: float in [-1.0, 1.0]:
+			draw_line(c + Vector2(8 * lado, -14), c + Vector2(12 * lado, -28 - g * 0.5), borde[0] if g > 0.0 else Color("f7f3e6"), 4.0 + g * 2.0)
+			draw_line(c + Vector2(12 * lado, -9), c + Vector2((26 + g) * lado, -9), borde[0] if g > 0.0 else negro, 8.0 + g * 2.0)
+		draw_circle(c + Vector2(0, -5), 15.0 + g, borde[0] if g > 0.0 else negro)
+		draw_circle(c + Vector2(0, 11), 11.0 + g, borde[0] if g > 0.0 else Color("f08fb4"))
 	for lado: float in [-1.0, 1.0]:
-		var asta := PackedVector2Array([c + Vector2(9 * lado, -14), c + Vector2(17 * lado, -17), c + Vector2(19 * lado, -26)])
-		draw_polyline(asta, Color.BLACK, 9.5)
-		draw_polyline(asta, Color("e9dcc0"), 5.0)
-		draw_line(c + Vector2(13 * lado, -5), c + Vector2(25 * lado, -2), Color.BLACK, 11.0)
-		draw_line(c + Vector2(13 * lado, -5), c + Vector2(24 * lado, -2), Color("4a4550"), 6.0)
-	for b: Array in [[Color.BLACK, 3.0], [Color("f3efe6"), 0.0]]:
-		draw_circle(c + Vector2(0, -5), 15.0 + b[1], b[0])
-		draw_circle(c + Vector2(0, 8), 12.0 + b[1], b[0])
-	draw_circle(c + Vector2(7, -8), 8.0, Color("2d2a31"))
-	draw_circle(c + Vector2(0, 10), 10.5, Color("eea39a"))
-	for lado: float in [-1.0, 1.0]:
-		draw_circle(c + Vector2(4 * lado, 9), 1.9, Color.BLACK)
-		draw_circle(c + Vector2(6.5 * lado, -6), 5.0, Color.WHITE)
-		draw_circle(c + Vector2(7.5 * lado, -5.5), 2.1, Color.BLACK)
+		draw_circle(c + Vector2(4.5 * lado, 11), 2.0, Color("7a2f4c"))
+		draw_circle(c + Vector2(6.2 * lado, -7), 6.3, Color.WHITE)
+		draw_circle(c + Vector2(5.5 * lado, -6 - lado), 2.1, Color.BLACK)
 
 
 func _culo(c: Vector2) -> void:
@@ -135,8 +132,8 @@ func _culo(c: Vector2) -> void:
 			draw_circle(c + Vector2(10 * lado, 0), 16.0 + b[1], b[0])
 	draw_circle(c + Vector2(17, -7), 7.0, Color("2d2a31"))
 	draw_circle(c + Vector2(-19, 6), 5.5, Color("2d2a31"))
-	draw_circle(c, 8.5, Color("eea39a"))
-	draw_circle(c, 3.6, Color("7a3434"))
+	draw_circle(c, 8.5, Color("f08fb4"))
+	draw_circle(c, 3.6, Color("7a2f4c"))
 	var cola := PackedVector2Array([c + Vector2(0, -12), c + Vector2(6, -23), c + Vector2(18, -25)])
 	draw_polyline(cola, Color.BLACK, 9.0)
 	draw_polyline(cola, Color("f3efe6"), 4.5)

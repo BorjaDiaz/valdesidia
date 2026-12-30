@@ -27,9 +27,9 @@ func _ready() -> void:
 	_vaca.position.y = -0.62 * TALLA
 	_dibujo.add_child(_vaca)
 	_llama = Croqueta.llama()
-	_llama.position = Vector3(0, 0.02, 0.42)
+	_llama.position = Vector3(0, 0.0, 0.5)
 	_llama.rotation.x = PI / 2.0
-	_llama.scale = Vector3(2.6, 3.6, 2.6)
+	_llama.scale = Vector3(1.3, 2.4, 1.3)
 	_dibujo.add_child(_llama)
 
 
@@ -54,9 +54,9 @@ func _physics_process(delta: float) -> void:
 	Croqueta.avivar(_llama, _reloj)
 	_dibujo.rotation.z = 0.35 * sin(_reloj * 9.0)
 	_humo -= delta
-	if _humo <= 0.0 and _reloj > 0.08:
-		_humo = 0.035
-		Polvareda.soltar(get_parent(), global_position - velocidad.normalized() * 0.7, ["e9e4da", "b9b2a8", "ffb347"], 2, 0.13, Vector3.ZERO, 0.6)
+	if _humo <= 0.0 and _reloj > 0.12:
+		_humo = 0.05
+		Polvareda.soltar(get_parent(), global_position - velocidad.normalized() * 0.8 + Vector3.DOWN * 0.25, ["e9e4da", "b9b2a8", "ffb347"], 1, 0.055, Vector3.ZERO, 0.3)
 	var paso := velocidad * delta
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _bola
