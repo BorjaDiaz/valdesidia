@@ -35,13 +35,16 @@ const CADENCIA_PASODOBLE := 1.9
 const CADENCIA_VERBENA := 1.5
 const CADENCIA_HUEVO := 0.42
 const CADENCIA_PUNTERIA := 1.2
+const CADENCIA_MISIL := 1.4
+const CADENCIA_DE_CULO := 1.2
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
 const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"],
 		["Puñado de croquetas", "Croqueta ardiendo"],
-		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"]]
+		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"],
+		["Vacazuca", "De culo"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -69,14 +72,20 @@ var huevos := 0:                    ## Los que le quedan por poner a la gallina
 		huevos = v
 		if _vista:
 			_vista.quedan_huevos(v)
+var vacas := 0:                     ## Vacas que quedan para el bazuca
+	set(v):
+		vacas = v
+		if _vista:
+			_vista.quedan_vacas(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
 var tiene_tupper := false
 var tiene_radio := false
 var tiene_gallina := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina
-var modos := [0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_bazuca := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas
+var modos := [0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -131,6 +140,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(4)
 	elif evento.is_action_pressed("arma_6"):
 		elegir_arma(5)
+	elif evento.is_action_pressed("arma_7"):
+		elegir_arma(6)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -145,12 +156,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return [0, municion, desatascadores, croquetas, pilas, huevos][arma]
+	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -191,6 +202,9 @@ func alternar_disparo() -> void:
 	elif arma == 5:
 		_espera = maxf(_espera, ManoGallina.ACERCAR)
 		Sonidos.tocar("cloqueo")
+	elif arma == 6:
+		_espera = maxf(_espera, _vista.cambiar_vaca(modos[6] == 1))
+		Sonidos.tocar_luego("mugido", 0.2, Vector3.INF)
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -232,6 +246,13 @@ func coger_gallina(cuantos: int) -> void:
 	tiene_gallina = true
 	huevos += cuantos
 	elegir_arma(5)
+	cambio.emit()
+
+
+func coger_bazuca(cuantas: int) -> void:
+	tiene_bazuca = true
+	vacas += cuantas
+	elegir_arma(6)
 	cambio.emit()
 
 
@@ -333,6 +354,10 @@ func _disparar() -> void:
 	elif arma == 5 and huevos > 0:
 		_espera = CADENCIA_PUNTERIA if modos[5] == 1 else CADENCIA_HUEVO
 		_pelota_en = _vista.poner_huevo()
+		disparo.emit()
+	elif arma == 6 and vacas > 0:
+		_espera = CADENCIA_DE_CULO if modos[6] == 1 else CADENCIA_MISIL
+		_pelota_en = _vista.disparar_vaca()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
@@ -447,6 +472,34 @@ func _poner_huevo() -> void:
 	cambio.emit()
 
 
+## Bazucazo: la vaca misil sale de cabeza y explota; la otra sale de culo.
+func _soltar_vaca() -> void:
+	var frente := -camara.global_basis.z
+	var boca := camara.global_transform * _vista.origen_pelota(camara.fov)
+	if modos[6] == 1:
+		var v := VacaVolando.new()
+		get_parent().add_child(v)
+		v.global_position = camara.global_position
+		v.rotation.y = rotation.y
+		v.velocidad = frente * VacaVolando.VELOCIDAD + Vector3.UP * 1.2
+		v.dibujar_desde(boca)
+		Sonidos.tocar_luego("mugido", 0.1, Vector3.INF)
+	else:
+		var m := VacaMisil.new()
+		m.dueno = self
+		get_parent().add_child(m)
+		m.global_position = camara.global_position
+		m.soltar(frente)
+		m.dibujar_desde(boca)
+	Polvareda.soltar(get_parent(), boca + frente * 0.35, ["f4efe4", "cfc6b8", "ffd27a"], 9, 0.11, frente * 1.4, 0.4)
+	Sonidos.tocar("bazucazo")
+	_temblor = maxf(_temblor, 0.6)
+	velocity -= Vector3(frente.x, 0, frente.z) * 3.5
+	if not municion_infinita:
+		vacas -= 1
+	cambio.emit()
+
+
 ## Con el francotirador siempre mira por la cola, menos cuando corre.
 func _por_la_cola() -> bool:
 	return arma == 5 and modos[5] == 1 and vivo
@@ -462,6 +515,9 @@ func _soltar_pelota() -> void:
 		return
 	if arma == 4:
 		_poner_musica()
+		return
+	if arma == 6:
+		_soltar_vaca()
 		return
 	if arma == 5:
 		_poner_huevo()

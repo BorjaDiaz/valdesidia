@@ -1,5 +1,5 @@
 extends Node
-## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas y la gallina salen de grabaciones libres (ver README).
+## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina y las vacas salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
 var _pasodoble: AudioStreamPlayer
@@ -44,6 +44,13 @@ func _ready() -> void:
 	_efectos["cloqueo"] = [load("res://sonidos/cloqueo_1.wav"), load("res://sonidos/cloqueo_2.wav"), load("res://sonidos/cloqueo_3.wav")]
 	_efectos["grito_gallina"] = [load("res://sonidos/grito_gallina_1.wav"), load("res://sonidos/grito_gallina_2.wav")]
 	_efectos["huevo"] = [load("res://sonidos/huevo_1.wav"), load("res://sonidos/huevo_2.wav"), load("res://sonidos/huevo_3.wav")]
+	_efectos["mugido"] = [load("res://sonidos/mugido_1.wav"), load("res://sonidos/mugido_2.wav"), load("res://sonidos/mugido_3.wav")]
+	_efectos["bazucazo"] = [load("res://sonidos/bazucazo_1.wav"), load("res://sonidos/bazucazo_2.wav")]
+	_efectos["vaca_misil"] = load("res://sonidos/vaca_misil_1.wav")
+	_efectos["estallido_vaca"] = [load("res://sonidos/estallido_vaca_1.wav"), load("res://sonidos/estallido_vaca_2.wav")]
+	_efectos["encasquetar"] = [load("res://sonidos/encasquetar_1.wav"), load("res://sonidos/encasquetar_2.wav")]
+	_efectos["golpe_vaca"] = [load("res://sonidos/patadon_1.wav"), load("res://sonidos/patadon_2.wav")]
+	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()
@@ -72,6 +79,16 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 		_soltar(b)
 		b.global_position = donde
 		b.play()
+
+
+## Suena pegado a algo que se mueve y se corta con él.
+func seguir(nombre: String, quien: Node3D, alcance := 8.0) -> AudioStreamPlayer3D:
+	var a := AudioStreamPlayer3D.new()
+	a.stream = _efectos[nombre]
+	a.unit_size = alcance
+	quien.add_child(a)
+	a.play()
+	return a
 
 
 ## Música, siempre a su tono para no perder el compás. Con `donde`, sale de ese objeto.

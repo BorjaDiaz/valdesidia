@@ -64,6 +64,12 @@ func _draw() -> void:
 				for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 					draw_line(Vector2(58, 32) + d * 20, Vector2(58, 32) + d * 33, b[0], b[1])
 		return
+	if arma == 6:
+		if modo == 1:
+			_culo(Vector2(58, 34))
+		else:
+			_vaca(Vector2(58, 34))
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -103,6 +109,38 @@ func _radio(c: Vector2) -> void:
 		draw_rect(Rect2(c + Vector2(-13 + 7 * i, -16), Vector2(5, 5)), Color("d5d9de"))
 	draw_rect(Rect2(c + Vector2(-6, -7), Vector2(12, 7)), Color("c9d8b4"))
 	draw_rect(Rect2(c + Vector2(-7, 5), Vector2(14, 6)), Color("17181b"))
+
+
+func _vaca(c: Vector2) -> void:
+	for lado: float in [-1.0, 1.0]:
+		var asta := PackedVector2Array([c + Vector2(9 * lado, -14), c + Vector2(17 * lado, -17), c + Vector2(19 * lado, -26)])
+		draw_polyline(asta, Color.BLACK, 9.5)
+		draw_polyline(asta, Color("e9dcc0"), 5.0)
+		draw_line(c + Vector2(13 * lado, -5), c + Vector2(25 * lado, -2), Color.BLACK, 11.0)
+		draw_line(c + Vector2(13 * lado, -5), c + Vector2(24 * lado, -2), Color("4a4550"), 6.0)
+	for b: Array in [[Color.BLACK, 3.0], [Color("f3efe6"), 0.0]]:
+		draw_circle(c + Vector2(0, -5), 15.0 + b[1], b[0])
+		draw_circle(c + Vector2(0, 8), 12.0 + b[1], b[0])
+	draw_circle(c + Vector2(7, -8), 8.0, Color("2d2a31"))
+	draw_circle(c + Vector2(0, 10), 10.5, Color("eea39a"))
+	for lado: float in [-1.0, 1.0]:
+		draw_circle(c + Vector2(4 * lado, 9), 1.9, Color.BLACK)
+		draw_circle(c + Vector2(6.5 * lado, -6), 5.0, Color.WHITE)
+		draw_circle(c + Vector2(7.5 * lado, -5.5), 2.1, Color.BLACK)
+
+
+func _culo(c: Vector2) -> void:
+	for b: Array in [[Color.BLACK, 3.0], [Color("f3efe6"), 0.0]]:
+		for lado: float in [-1.0, 1.0]:
+			draw_circle(c + Vector2(10 * lado, 0), 16.0 + b[1], b[0])
+	draw_circle(c + Vector2(17, -7), 7.0, Color("2d2a31"))
+	draw_circle(c + Vector2(-19, 6), 5.5, Color("2d2a31"))
+	draw_circle(c, 8.5, Color("eea39a"))
+	draw_circle(c, 3.6, Color("7a3434"))
+	var cola := PackedVector2Array([c + Vector2(0, -12), c + Vector2(6, -23), c + Vector2(18, -25)])
+	draw_polyline(cola, Color.BLACK, 9.0)
+	draw_polyline(cola, Color("f3efe6"), 4.5)
+	draw_circle(c + Vector2(21, -23), 5.5, Color("2d2a31"))
 
 
 func _huevo_frito(c: Vector2) -> void:

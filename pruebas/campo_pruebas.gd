@@ -20,6 +20,7 @@ const MODELOS := [
 const REAPARECE := 2.5             ## Segundos desde que caen; el cuerpo tarda 2,5 en borrarse
 const SALIDA := Vector3(0, 0.05, 2)
 const FILA_ARMAS := Vector3(-7.0, 0, 3.4)
+const EN_FILA := 6                 ## Las siguientes van en otra fila, a la derecha
 
 var _jugador: Jugador
 var _ui: Interfaz
@@ -45,6 +46,8 @@ func _ready() -> void:
 	_jugador.tiene_radio = true
 	_jugador.huevos = 12
 	_jugador.tiene_gallina = true
+	_jugador.vacas = 6
+	_jugador.tiene_bazuca = true
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -129,6 +132,8 @@ func _poner(m: Array) -> void:
 # ---------------------------------------------------------------------------
 func _puesto(arma: int) -> void:
 	var sitio := FILA_ARMAS + Vector3(0, 0, -2.0 * arma)
+	if arma >= EN_FILA:
+		sitio = Vector3(-FILA_ARMAS.x, 0, -2.0 * (arma - EN_FILA))
 	_caja(sitio + Vector3(0, 0.3, 0), Vector3(0.7, 0.6, 0.7), "8b8179")
 	var muestra := _muestra(arma)
 	muestra.position = sitio + Vector3(0, 0.88, 0)
@@ -178,6 +183,8 @@ func _muestra(arma: int) -> MeshInstance3D:
 			malla.add_child(r)
 		5:
 			malla.add_child(Gallina.suelta())
+		6:
+			malla.add_child(BazucaVacas.suelto())
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3

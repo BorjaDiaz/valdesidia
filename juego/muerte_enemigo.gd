@@ -42,6 +42,8 @@ func _medir() -> void:
 	var al_modelo := _raiz.global_transform.affine_inverse()
 	var mayor := 0.0
 	for malla: MeshInstance3D in _raiz.find_children("*", "MeshInstance3D", true, false):
+		if malla.is_in_group("clavados"):
+			continue                # lo que lleve encima no cuenta
 		var caja := (al_modelo * malla.global_transform) * malla.get_aabb()
 		if caja.get_volume() > mayor and malla.name != &"Abanico":
 			mayor = caja.get_volume()

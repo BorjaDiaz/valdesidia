@@ -1,6 +1,7 @@
 class_name Estallido
 extends Node3D
 ## La croqueta ardiendo revienta: fogonazo, humo y bechamel por las paredes.
+## La vaca misil también, con más radio y leche en vez de bechamel.
 ## Quita más cuanto más cerca, no atraviesa paredes y al que sobrevive le escuece.
 
 const RADIO := 3.0
@@ -10,6 +11,8 @@ const ESCOZOR := 1.6
 const VIDA := 0.75
 const VIDA_BECHAMEL := 4.0
 
+var vaca := false                  ## Se pone antes de estallar()
+var _mas := 1.0
 var _reloj := 0.0
 var _bolas: Array[MeshInstance3D] = []
 var _hacia: Array[Vector3] = []
@@ -21,7 +24,8 @@ var _foco: OmniLight3D
 
 func estallar(punto: Vector3, dueno: Jugador) -> void:
 	global_position = punto
-	Sonidos.tocar("estallido", punto, 18.0)
+	_mas = 1.35 if vaca else 1.0
+	Sonidos.tocar("estallido_vaca" if vaca else "estallido", punto, 18.0)
 	_dibujar()
 	_pringar()
 	_danar()
@@ -32,7 +36,7 @@ func estallar(punto: Vector3, dueno: Jugador) -> void:
 func _danar() -> void:
 	var espacio := get_world_3d().direct_space_state
 	var bola := SphereShape3D.new()
-	bola.radius = RADIO
+	bola.radius = RADIO * _mas
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = bola
 	q.transform.origin = global_position
@@ -50,7 +54,7 @@ func _danar() -> void:
 			continue
 		var pies := quien.global_position
 		var lejos := maxf(Geometry3D.get_closest_point_to_segment(global_position, pies + Vector3.UP * 0.4, pies + Vector3.UP * 1.1).distance_to(global_position) - 0.42, 0.0)
-		var quita := 3 if lejos < DE_LLENO else (2 if lejos < CERCA else 1)
+		var quita := 3 if lejos < DE_LLENO * _mas else (2 if lejos < CERCA * _mas else 1)
 		var rumbo := pecho - global_position
 		rumbo.y = 0.0
 		quien.call("recibir_dano", quita, rumbo.normalized() * 1.6)
@@ -59,7 +63,7 @@ func _danar() -> void:
 
 
 func _dibujar() -> void:
-	var colores := [Color("5a5450"), Color("f26a1a"), Color("f7ecd0")]
+	var colores := [Color("5a5450"), Color("f26a1a"), Color("fffdf6") if vaca else Color("f7ecd0")]
 	for i in 34:
 		var tipo := 0 if i < 8 else (1 if i < 18 else 2)
 		var m := MeshInstance3D.new()
@@ -70,8 +74,8 @@ func _dibujar() -> void:
 		var d := Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1)).normalized()
 		_bolas.append(m)
 		_tipo.append(tipo)
-		_hacia.append(d * [randf_range(1.8, 3.4), randf_range(3.0, 6.0), randf_range(3.5, 7.0)][tipo])
-		_talla.append([randf_range(0.4, 0.65), randf_range(0.6, 1.05), randf_range(0.07, 0.15)][tipo])
+		_hacia.append(d * _mas * [randf_range(1.8, 3.4), randf_range(3.0, 6.0), randf_range(3.5, 7.0)][tipo])
+		_talla.append(_mas * [randf_range(0.4, 0.65), randf_range(0.6, 1.05), randf_range(0.07, 0.15)][tipo])
 	_foco = OmniLight3D.new()
 	_foco.light_color = Color("ffa040")
 	_foco.omni_range = 7.0
@@ -106,7 +110,7 @@ func _pringar() -> void:
 		for k in 3:
 			var p := MeshInstance3D.new()
 			p.mesh = _bolita()
-			p.material_override = Croqueta.luz(Color("f7ecd0"))
+			p.material_override = Croqueta.luz(Color("fffdf6") if vaca else Color("f7ecd0"))
 			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var t := randf_range(0.09, 0.17) * (1.5 if k == 0 else 0.8)
 			p.scale = Vector3(t, 0.02, t * randf_range(0.8, 1.2))
