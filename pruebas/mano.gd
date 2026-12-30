@@ -21,7 +21,7 @@ func _ready() -> void:
 	await _foto("3_cae")
 	await _hasta(func() -> bool: return v._ciclo > 0.2 and v._ciclo < 0.3)
 	_j._disparar()
-	for paso: Array in [["4_empuje", 0.06], ["5_suelta", 0.11], ["6_retroceso", 0.19], ["7_forma", 0.28]]:
+	for paso: Array in [["4a_sube", 0.06], ["4b_atras", 0.11], ["4c_hombro", 0.14], ["4d_latigazo", 0.185], ["5_suelta", 0.215], ["6_cruza", 0.25], ["6b_abajo", 0.28], ["7_vuelve", 0.335], ["7b_casa", 0.38]]:
 		await _hasta(func() -> bool: return v._lanzando >= paso[1])
 		await _foto(paso[0])
 	_j._disparar()

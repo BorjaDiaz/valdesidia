@@ -165,9 +165,9 @@ func _physics_process(delta: float) -> void:
 
 func _disparar() -> void:
 	if arma == 0:
-		_espera = CADENCIA_PELOTA
-		_pelota_en = 0.09           # coincide con el golpe de brazo del modelo
+		_espera = maxf(CADENCIA_PELOTA, _vista.throw_time)
 		_vista.lanzar()
+		_pelota_en = _vista.tiempo_suelta()     # sale en el latigazo del brazo
 		disparo.emit()
 	elif municion > 0:
 		_espera = CADENCIA_TRABUCO

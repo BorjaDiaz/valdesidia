@@ -1,80 +1,118 @@
 @tool
 class_name ManoPalma
 extends Node3D
-## Mano derecha abierta con la palma hacia arriba, vista desde los ojos de Paquito.
+## Manopla derecha de una pieza (bloque y pulgar), vista desde los ojos de Paquito.
 ##
-## Ejes propios: +Y sale de la palma, -Z es la punta de los dedos y +X el lado del pulgar
-## (en una mano derecha con la palma arriba, el pulgar queda a la derecha).
+## Ejes propios, con el origen en el centro de la palma: +Y sale de la palma,
+## -Z es la punta de los dedos y +X el lado del pulgar. El brazo sale hacia +Z.
+## La muñeca se dobla aparte: ver `doblar()`.
 ## Usa los mismos materiales de guante, ribete y manga que el modelo.
 
 ## Altura de la palma sobre el origen: ahí se apoya la bola.
 const ALTURA_PALMA := 0.034
-## Hacia dónde sale el antebrazo desde la muñeca: atrás, abajo y a la derecha.
-const ANTEBRAZO := Vector3(0.86, -0.3, 0.42)
+const MUNECA := Vector3(0.0, -0.014, 0.095)
+const LADOS := 10
+
+var _manopla: Node3D
 
 
 func construir(guante: Material, ribete: Material, manga: Material) -> void:
-	# Palma aplanada, con las dos almohadillas del talón un poco más altas
-	_bola(guante, Vector3(0, 0, 0.0), Vector3(0.112, 0.04, 0.108))
-	_bola(guante, Vector3(0.062, 0.012, 0.045), Vector3(0.05, 0.04, 0.062))
-	_bola(guante, Vector3(-0.058, 0.01, 0.05), Vector3(0.05, 0.036, 0.058))
-	# Meñique a la izquierda, índice a la derecha: [x, giro hacia fuera, largo]
-	for d: Array in [[-0.079, 0.3, 0.86], [-0.029, 0.1, 1.0], [0.024, -0.06, 1.04], [0.075, -0.22, 0.95]]:
-		var hacia := Vector3(-sin(d[1]), 0.0, -cos(d[1]))
-		var base: Vector3 = Vector3(d[0], 0.0, -0.072)
-		var nudillo: Vector3 = base + (hacia + Vector3.UP * 0.28).normalized() * 0.075 * d[2]
-		var punta: Vector3 = nudillo + (hacia * 0.62 + Vector3.UP).normalized() * 0.052 * d[2]
-		_dedo(guante, base, nudillo, 0.031)
-		_dedo(guante, nudillo, punta, 0.029)
-	# Pulgar: nace junto a la muñeca, se abre a la derecha y se curva hacia arriba
-	var raiz := Vector3(0.082, 0.0, 0.035)
-	var medio := raiz + Vector3(0.055, 0.022, -0.04)
-	_dedo(guante, raiz, medio, 0.036)
-	_dedo(guante, medio, medio + Vector3(0.006, 0.042, -0.032), 0.032)
-	# Muñeca, puño blanco y manga
-	var eje := ANTEBRAZO.normalized()
-	var muneca := Vector3(0.03, -0.006, 0.07)
-	_tubo(guante, muneca, muneca + eje * 0.08, 0.07, 0.074)
-	_tubo(ribete, muneca + eje * 0.055, muneca + eje * 0.135, 0.104, 0.112)
-	_tubo(manga, muneca + eje * 0.125, muneca + eje * 0.75, 0.1, 0.15)
+	_manopla = Node3D.new()
+	_manopla.position = MUNECA
+	add_child(_manopla)
+	# Bloque de la mano: [centro, medio ancho, medio grosor]. Se curva para acunar la bola.
+	_tubo(_manopla, guante, [
+		[Vector3(0, -0.014, 0.13), 0.052, 0.042],
+		[Vector3(0, -0.015, 0.09), 0.064, 0.05],
+		[Vector3(0, -0.017, 0.05), 0.094, 0.055],
+		[Vector3(-0.004, -0.018, 0.01), 0.112, 0.054],
+		[Vector3(-0.008, -0.008, -0.06), 0.118, 0.046],
+		[Vector3(-0.008, 0.02, -0.115), 0.11, 0.04],
+		[Vector3(-0.008, 0.058, -0.148), 0.088, 0.03],
+		[Vector3(-0.008, 0.076, -0.156), 0.05, 0.014],
+	])
+	# Pulgar, abierto a la derecha
+	_tubo(_manopla, guante, [
+		[Vector3(0.05, -0.012, 0.03), 0.046, 0.044],
+		[Vector3(0.12, 0.0, -0.012), 0.045, 0.04],
+		[Vector3(0.172, 0.022, -0.066), 0.037, 0.034],
+		[Vector3(0.19, 0.038, -0.1), 0.02, 0.018],
+	])
+	# Puño acanalado y manga
+	_tubo(self, ribete, [
+		[Vector3(0, -0.014, 0.1), 0.082, 0.07],
+		[Vector3(0.004, -0.016, 0.18), 0.094, 0.082],
+		[Vector3(0.006, -0.017, 0.2), 0.086, 0.074],
+	], 0.1)
+	_tubo(self, manga, [
+		[Vector3(0.006, -0.017, 0.185), 0.072, 0.062],
+		[Vector3(0.012, -0.02, 0.24), 0.112, 0.1],
+		[Vector3(0.07, -0.05, 0.85), 0.15, 0.135],
+	])
 
 
-func _bola(m: Material, centro: Vector3, radios: Vector3) -> void:
-	var e := SphereMesh.new()
-	e.radius = 1.0
-	e.height = 2.0
-	e.radial_segments = 12
-	e.rings = 6
-	_poner(m, e, Transform3D(Basis.from_scale(radios), centro))
+## Dobla la muñeca hacia la palma, en radianes. El brazo no se mueve.
+func doblar(angulo: float) -> void:
+	_manopla.rotation.x = angulo
 
 
-func _dedo(m: Material, a: Vector3, b: Vector3, radio: float) -> void:
-	var c := CapsuleMesh.new()
-	c.radius = radio
-	c.height = a.distance_to(b) + radio * 2.0
-	c.radial_segments = 8
-	c.rings = 2
-	_poner(m, c, _entre(a, b))
+## Punto de la palma (en ejes de la mano) en el espacio del padre, con la muñeca doblada.
+func punto(p: Vector3) -> Vector3:
+	return transform * (_manopla.transform * (p - MUNECA))
 
 
-func _tubo(m: Material, a: Vector3, b: Vector3, radio_a: float, radio_b: float) -> void:
-	var c := CylinderMesh.new()
-	c.top_radius = radio_b
-	c.bottom_radius = radio_a
-	c.height = a.distance_to(b)
-	c.radial_segments = 10
-	_poner(m, c, _entre(a, b))
-
-
-## Coloca el eje Y de una pieza a lo largo del segmento a-b.
-func _entre(a: Vector3, b: Vector3) -> Transform3D:
-	return Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())), (a + b) / 2.0)
-
-
-func _poner(m: Material, forma: Mesh, donde: Transform3D) -> void:
+## Tubo de pocos lados que pasa por varias secciones. `canal` hunde un lado de cada dos.
+func _tubo(padre: Node3D, m: Material, secciones: Array, canal := 0.0) -> void:
+	var lados := LADOS * 3 if canal > 0.0 else LADOS
+	var anillos: Array[PackedVector3Array] = []
+	for i in secciones.size():
+		var antes: Vector3 = secciones[maxi(i - 1, 0)][0]
+		var luego: Vector3 = secciones[mini(i + 1, secciones.size() - 1)][0]
+		var eje := (luego - antes).normalized()
+		var derecha := eje.cross(Vector3.UP).normalized()
+		if derecha.x < 0.0:
+			derecha = -derecha
+		var arriba := eje.cross(derecha).normalized()
+		if arriba.y < 0.0:
+			arriba = -arriba
+		var anillo := PackedVector3Array()
+		for k in lados:
+			var a := TAU * k / lados
+			var hondo := 1.0 - (canal if k % 2 == 1 else 0.0)
+			# Un poco más cuadrado que una elipse
+			var cx := signf(cos(a)) * pow(absf(cos(a)), 0.8) * hondo
+			var cy := signf(sin(a)) * pow(absf(sin(a)), 0.8) * hondo
+			anillo.append(secciones[i][0] + derecha * cx * secciones[i][1] + arriba * cy * secciones[i][2])
+		anillos.append(anillo)
+	var hacia_z: bool = secciones[-1][0].z > secciones[0][0].z
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in anillos.size() - 1:
+		for k in lados:
+			var n := (k + 1) % lados
+			var u0 := 2.0 * k / lados
+			var u1 := 2.0 * (k + 1) / lados
+			_cara(st, [anillos[i][k], anillos[i + 1][k], anillos[i + 1][n]],
+				[Vector2(u0, i * 0.4), Vector2(u0, i * 0.4 + 0.4), Vector2(u1, i * 0.4 + 0.4)], hacia_z)
+			_cara(st, [anillos[i][k], anillos[i + 1][n], anillos[i][n]],
+				[Vector2(u0, i * 0.4), Vector2(u1, i * 0.4 + 0.4), Vector2(u1, i * 0.4)], hacia_z)
+	for extremo: int in [0, anillos.size() - 1]:
+		var centro: Vector3 = secciones[extremo][0]
+		for k in lados:
+			var n := (k + 1) % lados
+			_cara(st, [centro, anillos[extremo][n], anillos[extremo][k]],
+				[Vector2(0.5, 0.5), Vector2(0.6, 0.5), Vector2(0.5, 0.6)], hacia_z == (extremo != 0))
+	st.generate_normals()
 	var malla := MeshInstance3D.new()
-	malla.mesh = forma
+	malla.mesh = st.commit()
 	malla.material_override = m
-	malla.transform = donde
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(malla)
+	if padre == _manopla:
+		malla.position = -MUNECA
+	padre.add_child(malla)
+
+
+func _cara(st: SurfaceTool, puntos: Array, uvs: Array, al_reves: bool) -> void:
+	for i: int in ([0, 2, 1] if not al_reves else [0, 1, 2]):
+		st.set_uv(uvs[i])
+		st.add_vertex(puntos[i])
