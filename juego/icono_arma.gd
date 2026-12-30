@@ -70,6 +70,12 @@ func _draw() -> void:
 		else:
 			_vaca(Vector2(58, 34))
 		return
+	if arma == 7:
+		if modo == 1:
+			_cojin(Vector2(58, 38))
+		else:
+			_lata(Vector2(58, 34))
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -109,6 +115,30 @@ func _radio(c: Vector2) -> void:
 		draw_rect(Rect2(c + Vector2(-13 + 7 * i, -16), Vector2(5, 5)), Color("d5d9de"))
 	draw_rect(Rect2(c + Vector2(-6, -7), Vector2(12, 7)), Color("c9d8b4"))
 	draw_rect(Rect2(c + Vector2(-7, 5), Vector2(14, 6)), Color("17181b"))
+
+
+func _lata(c: Vector2) -> void:
+	for b: Array in [[Color.BLACK, 3.0], [Color("c62f2b"), 0.0]]:
+		var g: float = b[1]
+		draw_rect(Rect2(c + Vector2(-15 - g, -18 - g), Vector2(30 + g * 2, 38 + g * 2)), b[0])
+	draw_rect(Rect2(c + Vector2(-15, -5), Vector2(30, 13)), Color("f3e3b8"))
+	for y: float in [-20.0, 17.0]:
+		draw_rect(Rect2(c + Vector2(-17, y), Vector2(34, 4)), Color("b9bec6"))
+	for k: Array in [[-7, 1], [1, 3], [8, 0]]:
+		draw_circle(c + Vector2(k[0], k[1]), 3.2, Color("8a4a1c"))
+	for k: Array in [[-6, -27, 6.0], [5, -31, 7.5]]:
+		draw_circle(c + Vector2(k[0], k[1]), k[2] + 2.5, Color.BLACK)
+		draw_circle(c + Vector2(k[0], k[1]), k[2], Color("a8c93f"))
+
+
+func _cojin(c: Vector2) -> void:
+	for b: Array in [[Color.BLACK, 3.0], [Color("d9486a"), 0.0]]:
+		var g: float = b[1]
+		draw_line(c + Vector2(0, -14), c + Vector2(0, -27), b[0], 9.0 + g * 2.0)
+		draw_line(c + Vector2(0, -27 - g), c + Vector2(0, -31 - g * 0.3), b[0], 17.0 + g * 2.0)
+		draw_circle(c, 19.0 + g, b[0])
+	draw_arc(c, 13.0, 0, TAU, 24, Color("a92f50"), 3.0)
+	draw_circle(c + Vector2(-6, -6), 3.0, Color("f7a3c8"))
 
 
 func _vaca(c: Vector2) -> void:

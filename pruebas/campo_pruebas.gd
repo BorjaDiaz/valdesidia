@@ -48,6 +48,8 @@ func _ready() -> void:
 	_jugador.tiene_gallina = true
 	_jugador.vacas = 6
 	_jugador.tiene_bazuca = true
+	_jugador.fabadas = 8
+	_jugador.tiene_fabada = true
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -185,6 +187,8 @@ func _muestra(arma: int) -> MeshInstance3D:
 			malla.add_child(Gallina.suelta())
 		6:
 			malla.add_child(BazucaVacas.suelto())
+		7:
+			malla.add_child(Fabada.suelto())
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3

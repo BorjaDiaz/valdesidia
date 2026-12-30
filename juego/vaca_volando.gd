@@ -296,7 +296,7 @@ func _tragar(delta: float) -> void:
 			if _paso < 6:
 				_paso = 6
 				gordura = 0.0
-				Sonidos.tocar("pedo", global_position + Vector3.UP, 18.0)
+				Sonidos.tocar("pedorron", global_position + Vector3.UP, 18.0)
 				Polvareda.soltar(get_parent(), global_position + global_basis.z * 0.9 + Vector3.UP * 0.5, GAS, 16, 0.24, global_basis.z * 1.5)
 			_sube += (6.0 + 26.0 * (t - PEDO)) * delta
 			gordura = 0.0

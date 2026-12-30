@@ -37,6 +37,8 @@ const CADENCIA_HUEVO := 0.42
 const CADENCIA_PUNTERIA := 1.2
 const CADENCIA_MISIL := 1.4
 const CADENCIA_DE_CULO := 1.2
+const CADENCIA_FABADA := 0.95
+const CADENCIA_COJIN := 0.95
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
@@ -44,7 +46,7 @@ const ABANICO := 4.0               ## Grados que se abren los dos desatascadores
 const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"],
 		["Puñado de croquetas", "Croqueta ardiendo"],
 		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"],
-		["Vacazuca", "De culo"]]
+		["Vacazuca", "De culo"], ["Fabada", "Cojín tirapedos"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -77,6 +79,11 @@ var vacas := 0:                     ## Vacas que quedan para el bazuca
 		vacas = v
 		if _vista:
 			_vista.quedan_vacas(v)
+var fabadas := 0:                   ## Latas o cojines que quedan
+	set(v):
+		fabadas = v
+		if _vista:
+			_vista.quedan_fabadas(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
@@ -84,8 +91,9 @@ var tiene_tupper := false
 var tiene_radio := false
 var tiene_gallina := false
 var tiene_bazuca := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas
-var modos := [0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_fabada := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas, 7 = fabada
+var modos := [0, 0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -142,6 +150,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(5)
 	elif evento.is_action_pressed("arma_7"):
 		elegir_arma(6)
+	elif evento.is_action_pressed("arma_8"):
+		elegir_arma(7)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -156,12 +166,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca) or (cual == 7 and tiene_fabada)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas][arma]
+	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas, fabadas][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -205,6 +215,9 @@ func alternar_disparo() -> void:
 	elif arma == 6:
 		_espera = maxf(_espera, _vista.cambiar_vaca(modos[6] == 1))
 		Sonidos.tocar_luego("mugido", 0.2, Vector3.INF)
+	elif arma == 7:
+		_espera = maxf(_espera, _vista.cambiar_fabada(modos[7] == 1))
+		Sonidos.tocar_luego("pedito", 0.35, Vector3.INF)
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -253,6 +266,13 @@ func coger_bazuca(cuantas: int) -> void:
 	tiene_bazuca = true
 	vacas += cuantas
 	elegir_arma(6)
+	cambio.emit()
+
+
+func coger_fabadas(cuantas: int) -> void:
+	tiene_fabada = true
+	fabadas += cuantas
+	elegir_arma(7)
 	cambio.emit()
 
 
@@ -358,6 +378,10 @@ func _disparar() -> void:
 	elif arma == 6 and vacas > 0:
 		_espera = CADENCIA_DE_CULO if modos[6] == 1 else CADENCIA_MISIL
 		_pelota_en = _vista.disparar_vaca()
+		disparo.emit()
+	elif arma == 7 and fabadas > 0:
+		_espera = CADENCIA_COJIN if modos[7] == 1 else CADENCIA_FABADA
+		_pelota_en = _vista.lanzar_fabada()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
@@ -500,6 +524,31 @@ func _soltar_vaca() -> void:
 	cambio.emit()
 
 
+## La lata bota y revienta al rato; el cojín se pega donde caiga.
+func _soltar_fabada() -> void:
+	var frente := -camara.global_basis.z
+	var mano := camara.global_transform * _vista.origen_pelota(camara.fov)
+	if modos[7] == 1:
+		var c := CojinPedos.new()
+		c.dueno = self
+		get_parent().add_child(c)
+		c.global_position = camara.global_position
+		c.velocidad = frente * CojinPedos.RAPIDO + Vector3.UP * 1.2
+		c.apuntar()
+		c.dibujar_desde(mano)
+	else:
+		var l := LataFabada.new()
+		l.dueno = self
+		get_parent().add_child(l)
+		l.global_position = camara.global_position
+		l.velocidad = frente * LataFabada.VELOCIDAD + Vector3.UP * LataFabada.SUBE
+		l.dibujar_desde(mano)
+	Sonidos.tocar("lanzar")
+	if not municion_infinita:
+		fabadas -= 1
+	cambio.emit()
+
+
 ## Con el francotirador siempre mira por la cola, menos cuando corre.
 func _por_la_cola() -> bool:
 	return arma == 5 and modos[5] == 1 and vivo
@@ -518,6 +567,9 @@ func _soltar_pelota() -> void:
 		return
 	if arma == 6:
 		_soltar_vaca()
+		return
+	if arma == 7:
+		_soltar_fabada()
 		return
 	if arma == 5:
 		_poner_huevo()

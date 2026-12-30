@@ -9,6 +9,7 @@ extends Node
 ##   -- pasodoble, -- verbena   los pone a bailar y los remata con bolas de nieve
 ##   -- gallina, -- francotirador   juega con la gallina desde el principio
 ##   -- misil, -- deculo   juega con el bazuca de vacas desde el principio
+##   -- fabada, -- cojin   juega con los pedos desde el principio
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -92,6 +93,12 @@ func _physics_process(delta: float) -> void:
 		_j.vacas = maxi(_j.vacas, 3)
 		_j.elegir_arma(6)
 		if "deculo" in OS.get_cmdline_user_args() and _j.arma == 6 and _j.modos[6] == 0:
+			_j.alternar_disparo()
+	if "fabada" in OS.get_cmdline_user_args() or "cojin" in OS.get_cmdline_user_args():
+		_j.tiene_fabada = true
+		_j.fabadas = maxi(_j.fabadas, 3)
+		_j.elegir_arma(7)
+		if "cojin" in OS.get_cmdline_user_args() and _j.arma == 7 and _j.modos[7] == 0:
 			_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
