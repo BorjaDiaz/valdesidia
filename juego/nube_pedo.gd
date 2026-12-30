@@ -1,6 +1,6 @@
 class_name NubePedo
 extends Node3D
-## El pedo de la lata y del cojín: un reventón que quita vida al momento y una nube verde que se
+## El pedo de la lata y del abuelo: un reventón que quita vida al momento y una nube verde que se
 ## queda. Al que sigue dentro le dan arcadas y le va quitando corazones. A Paquito no le hace nada.
 
 const RADIO := 2.3

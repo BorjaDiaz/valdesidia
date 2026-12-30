@@ -38,7 +38,7 @@ const CADENCIA_PUNTERIA := 1.2
 const CADENCIA_MISIL := 1.4
 const CADENCIA_DE_CULO := 1.2
 const CADENCIA_FABADA := 0.95
-const CADENCIA_COJIN := 0.95
+const CADENCIA_ABUELO := 0.95
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
@@ -46,7 +46,7 @@ const ABANICO := 4.0               ## Grados que se abren los dos desatascadores
 const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"],
 		["Puñado de croquetas", "Croqueta ardiendo"],
 		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"],
-		["Vacazuca", "De culo"], ["Fabada", "Cojín tirapedos"]]
+		["Vacazuca", "De culo"], ["Fabada", "Abuelo de la siesta"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -79,7 +79,7 @@ var vacas := 0:                     ## Vacas que quedan para el bazuca
 		vacas = v
 		if _vista:
 			_vista.quedan_vacas(v)
-var fabadas := 0:                   ## Latas o cojines que quedan
+var fabadas := 0:                   ## Latas o abuelos que quedan
 	set(v):
 		fabadas = v
 		if _vista:
@@ -380,7 +380,7 @@ func _disparar() -> void:
 		_pelota_en = _vista.disparar_vaca()
 		disparo.emit()
 	elif arma == 7 and fabadas > 0:
-		_espera = CADENCIA_COJIN if modos[7] == 1 else CADENCIA_FABADA
+		_espera = CADENCIA_ABUELO if modos[7] == 1 else CADENCIA_FABADA
 		_pelota_en = _vista.lanzar_fabada()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
@@ -524,16 +524,16 @@ func _soltar_vaca() -> void:
 	cambio.emit()
 
 
-## La lata bota y revienta al rato; el cojín se pega donde caiga.
+## La lata bota y revienta al rato; el abuelo se queda sentado donde caiga.
 func _soltar_fabada() -> void:
 	var frente := -camara.global_basis.z
 	var mano := camara.global_transform * _vista.origen_pelota(camara.fov)
 	if modos[7] == 1:
-		var c := CojinPedos.new()
+		var c := AbueloSiesta.new()
 		c.dueno = self
 		get_parent().add_child(c)
 		c.global_position = camara.global_position
-		c.velocidad = frente * CojinPedos.RAPIDO + Vector3.UP * 1.2
+		c.velocidad = frente * AbueloSiesta.RAPIDO + Vector3.UP * 1.2
 		c.apuntar()
 		c.dibujar_desde(mano)
 	else:

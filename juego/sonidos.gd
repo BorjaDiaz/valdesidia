@@ -1,5 +1,5 @@
 extends Node
-## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas y los pedos salen de grabaciones libres (ver README).
+## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos y el abuelo salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
 var _pasodoble: AudioStreamPlayer
@@ -52,7 +52,9 @@ func _ready() -> void:
 	_efectos["golpe_vaca"] = [load("res://sonidos/patadon_1.wav"), load("res://sonidos/patadon_2.wav")]
 	_efectos["pedorron"] = [load("res://sonidos/pedorron_1.wav"), load("res://sonidos/pedorron_2.wav"), load("res://sonidos/pedorron_3.wav")]
 	_efectos["pedito"] = [load("res://sonidos/pedito_1.wav"), load("res://sonidos/pedito_2.wav"), load("res://sonidos/pedito_3.wav")]
-	_efectos["hinchar"] = load("res://sonidos/hinchar_1.wav")
+	_efectos["ronquido"] = [load("res://sonidos/ronquido_1.wav"), load("res://sonidos/ronquido_2.wav"), load("res://sonidos/ronquido_3.wav")]
+	_efectos["queja"] = [load("res://sonidos/queja_1.wav"), load("res://sonidos/queja_2.wav")]
+	_efectos["apreton"] = [load("res://sonidos/apreton_1.wav"), load("res://sonidos/apreton_2.wav")]
 	_efectos["lata"] = [load("res://sonidos/lata_1.wav"), load("res://sonidos/lata_2.wav"), load("res://sonidos/lata_3.wav")]
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
@@ -88,7 +90,7 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 ## Suena pegado a algo que se mueve y se corta con él.
 func seguir(nombre: String, quien: Node3D, alcance := 8.0) -> AudioStreamPlayer3D:
 	var a := AudioStreamPlayer3D.new()
-	a.stream = _efectos[nombre]
+	a.stream = _efectos[nombre].pick_random() if _efectos[nombre] is Array else _efectos[nombre]
 	a.unit_size = alcance
 	quien.add_child(a)
 	a.play()

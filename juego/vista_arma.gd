@@ -314,7 +314,7 @@ func quedan_vacas(cuantas: int) -> void:
 	_bazuca.quedan = cuantas
 
 
-## Lanza la lata o el cojín. Devuelve los segundos hasta que sale de la mano.
+## Lanza la lata o al abuelo. Devuelve los segundos hasta que sale de la mano.
 func lanzar_fabada() -> float:
 	return _fabada.lanzar()
 

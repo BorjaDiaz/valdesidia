@@ -1,7 +1,7 @@
 @tool
 class_name ManoFabada
 extends Node3D
-## El arma en primera persona: la lata de fabada sobre la manopla, soltando gas, o el cojín tirapedos
+## El arma en primera persona: la lata de fabada sobre la manopla, soltando gas, o el abuelo de la siesta
 ## con el secundario. La lanza por encima del hombro, baja la mano y sube con otra.
 
 const SITIO := Vector3(0.24, -0.215, -0.68)
@@ -15,11 +15,11 @@ const ABAJO := 0.44
 const BURBUJAS := 5
 
 var quedan := 0
-var cojin := false
-var _pide_cojin := false
+var con_abuelo := false
+var _pide_abuelo := false
 var _mano: ManoPalma
 var _lata: Node3D
-var _cojin: Node3D
+var _abuelo: Node3D
 var _burbujas: Array[MeshInstance3D] = []
 var _t := -1.0                     ## Segundos desde que empezó a lanzar o a cambiar, o -1
 var _reloj := 0.0
@@ -37,8 +37,8 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 	_mano.construir(propios[0], propios[1], propios[2])
 	_lata = Fabada.lata()
 	add_child(_lata)
-	_cojin = Fabada.cojin()
-	add_child(_cojin)
+	_abuelo = Abuelo.dibujar()
+	add_child(_abuelo)
 	for i in BURBUJAS:
 		var b := Gallina._bulto(self, Croqueta.luz(Color(Fabada.GAS[i % 3])), Vector3.ONE * 0.01, Vector3.ZERO)
 		_burbujas.append(b)
@@ -54,7 +54,7 @@ func lanzar() -> float:
 
 ## Baja la mano y sube con lo otro. Devuelve lo que tarda.
 func cambiar(si: bool) -> float:
-	_pide_cojin = si
+	_pide_abuelo = si
 	_desde = _mano.transform
 	_t = SIGUE
 	return LANZAR - SIGUE
@@ -62,7 +62,7 @@ func cambiar(si: bool) -> float:
 
 func cancelar() -> void:
 	_t = -1.0
-	cojin = _pide_cojin
+	con_abuelo = _pide_abuelo
 
 
 func boca() -> Vector3:
@@ -93,21 +93,21 @@ func animar(delta: float) -> void:
 			doblez = 0.85
 		elif _t < ABAJO:
 			var k := (_t - SIGUE) / (ABAJO - SIGUE)
-			var cambia := cojin != _pide_cojin
+			var cambia := con_abuelo != _pide_abuelo
 			con = con and cambia
 			_mano.transform = (_desde if cambia else golpe).interpolate_with(fuera, k * k)
 			doblez = 0.0 if cambia else 0.85
 		elif _t < LANZAR:
-			cojin = _pide_cojin
+			con_abuelo = _pide_abuelo
 			_mano.transform = recoge.interpolate_with(casa, ease((_t - ABAJO) / (LANZAR - ABAJO), 0.35))
 		else:
 			_t = -1.0
 	if _t < 0.0:
-		cojin = _pide_cojin
+		con_abuelo = _pide_abuelo
 		_mano.transform = casa
 	_mano.doblar(doblez)
-	_lata.visible = con and not cojin
-	_cojin.visible = con and cojin
+	_lata.visible = con and not con_abuelo
+	_abuelo.visible = con and con_abuelo
 	var palma := _mano.punto(Vector3(-0.012, ManoPalma.ALTURA_PALMA, -0.05))
 	var tumba := _mano.basis.get_rotation_quaternion() * Quaternion.from_euler(GIRO * (PI / 180.0)).inverse()
 	if _lata.visible:
@@ -117,11 +117,11 @@ func animar(delta: float) -> void:
 		_lata.scale = Vector3(0.92 + 0.06 * hipo, 0.92 - 0.04 * hipo, 0.92 + 0.06 * hipo)
 		_lata.position = palma + _lata.basis.y.normalized() * 0.08
 		(_lata.get_node("Tapa") as Node3D).rotation.x = -0.85 - 0.45 * hipo
-	elif _cojin.visible:
-		_cojin.basis = Basis(tumba) * Basis.from_euler(Vector3(-0.62, -0.1, 0.12 * sin(_reloj * 2.1)))
-		_cojin.scale = Vector3.ONE * 0.68
-		_cojin.position = palma + Vector3(0, 0.05, 0.0)
-		Fabada.hinchar(_cojin, 0.12 + 0.1 * sin(_reloj * 3.2), _reloj)
+	elif _abuelo.visible:
+		_abuelo.basis = Basis(tumba) * Basis.from_euler(Vector3(0.12, -0.5, 0.03 * sin(_reloj * 2.1))) * Basis.from_scale(Vector3.ONE * 0.42)
+		# Dormido en la palma, de cara a Paquito
+		Abuelo.dormir(_abuelo, fmod(_reloj / 2.8, 1.0))
+		_abuelo.position = palma + _abuelo.basis.y * 0.15
 	for i in BURBUJAS:
 		var k := fmod(_reloj * 0.75 + float(i) / BURBUJAS, 1.0)
 		var b := _burbujas[i]

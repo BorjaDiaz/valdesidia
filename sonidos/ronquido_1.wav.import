@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b4lm8qj8ti8t5"
-path="res://.godot/imported/hinchar_1.wav-61abef0d7cbb18e01c838d4ae9c32a69.sample"
+uid="uid://bj0fjr70nwcxj"
+path="res://.godot/imported/ronquido_1.wav-77d23bf2c8d7408b6bed04b8324a1093.sample"
 
 [deps]
 
-source_file="res://sonidos/hinchar_1.wav"
-dest_files=["res://.godot/imported/hinchar_1.wav-61abef0d7cbb18e01c838d4ae9c32a69.sample"]
+source_file="res://sonidos/ronquido_1.wav"
+dest_files=["res://.godot/imported/ronquido_1.wav-77d23bf2c8d7408b6bed04b8324a1093.sample"]
 
 [params]
 

@@ -72,7 +72,7 @@ func _draw() -> void:
 		return
 	if arma == 7:
 		if modo == 1:
-			_cojin(Vector2(58, 38))
+			_abuelo(Vector2(58, 38))
 		else:
 			_lata(Vector2(58, 34))
 		return
@@ -131,14 +131,21 @@ func _lata(c: Vector2) -> void:
 		draw_circle(c + Vector2(k[0], k[1]), k[2], Color("a8c93f"))
 
 
-func _cojin(c: Vector2) -> void:
-	for b: Array in [[Color.BLACK, 3.0], [Color("d9486a"), 0.0]]:
+func _abuelo(c: Vector2) -> void:
+	for b: Array in [[Color.BLACK, 3.0], [Color("eab08a"), 0.0]]:
 		var g: float = b[1]
-		draw_line(c + Vector2(0, -14), c + Vector2(0, -27), b[0], 9.0 + g * 2.0)
-		draw_line(c + Vector2(0, -27 - g), c + Vector2(0, -31 - g * 0.3), b[0], 17.0 + g * 2.0)
-		draw_circle(c, 19.0 + g, b[0])
-	draw_arc(c, 13.0, 0, TAU, 24, Color("a92f50"), 3.0)
-	draw_circle(c + Vector2(-6, -6), 3.0, Color("f7a3c8"))
+		for lado: float in [-1.0, 1.0]:
+			draw_circle(c + Vector2(19 * lado, 2), 5.0 + g, b[0])
+		draw_circle(c, 18.0 + g, b[0])
+	for b: Array in [[Color.BLACK, 3.0], [Color("2d2c36"), 0.0]]:
+		var g: float = b[1]
+		draw_line(c + Vector2(-17, -13), c + Vector2(17, -17), b[0], 11.0 + g * 2.0)
+		draw_circle(c + Vector2(-17, -13), 5.5 + g, b[0])
+		draw_circle(c + Vector2(17, -17), 5.5 + g, b[0])
+	for lado: float in [-1.0, 1.0]:
+		draw_line(c + Vector2(4 * lado, -2), c + Vector2(12 * lado, -2), Color("4a2a20"), 2.5)
+		draw_line(c + Vector2(0, 8), c + Vector2(13 * lado, 12), Color("f4f2ec"), 6.0)
+	draw_circle(c + Vector2(0, 3), 5.5, Color("d98f6c"))
 
 
 func _vaca(c: Vector2) -> void:

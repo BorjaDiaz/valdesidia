@@ -141,9 +141,9 @@ func _al_cambiar_modo(nombre: String) -> void:
 	elif nombre == "De culo" and not _de_culo:
 		_de_culo = true
 		_ui.decir(["Paquito: Así va la gente al Ayuntamiento."])
-	elif nombre == "Cojín tirapedos" and not _sentado:
+	elif nombre == "Abuelo de la siesta" and not _sentado:
 		_sentado = true
-		_ui.decir(["Paquito: Esto en un pleno ni se nota."])
+		_ui.decir(["Paquito: Este es mi abuelo.", "Paquito: Come fabada y vota lo mismo desde el 77."])
 
 
 func _al_recoger(tipo: String) -> void:
