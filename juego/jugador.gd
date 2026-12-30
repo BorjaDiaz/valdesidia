@@ -6,6 +6,7 @@ signal cambio
 signal herido
 signal caido
 signal disparo
+signal modo_cambiado(nombre: String)
 
 const ANDAR := 6.0
 const CORRER := 9.0
@@ -27,16 +28,22 @@ const GARBANZOS := 9
 const DISPERSION := 0.085
 const ALCANCE_TRABUCO := 22.0
 
+## Disparos de cada arma: el normal y, si tiene, el secundario.
+## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
+const MODOS := [["Bola de nieve", "Bola meada"], ["Trabuco"]]
+
 var paciencia := 100
 var municion := 0
 var tiene_trabuco := false
 var arma := 0                       ## 0 = pelota, 1 = trabuco
+var modos := [0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
 var _vista: VistaArma
 var _espera := 0.0
 var _pelota_en := -1.0
+var _lanza_meada := false
 var _coyote := 0.0
 var _quiere_saltar := 0.0
 var _temblor := 0.0
@@ -61,6 +68,7 @@ func _ready() -> void:
 	camara.make_current()
 	_vista = preload("res://juego/vista_arma.tscn").instantiate()
 	add_child(_vista)
+	_vista.meando.connect(func(primera: bool) -> void: Sonidos.tocar("mear" if primera else "chorro"))
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -75,6 +83,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(1)
 	elif evento.is_action_pressed("arma_anterior") or evento.is_action_pressed("arma_siguiente"):
 		elegir_arma(1 - arma)
+	elif evento.is_action_pressed("alternar_disparo"):
+		alternar_disparo()
 
 
 func girar(horizontal: float, vertical: float) -> void:
@@ -89,6 +99,20 @@ func elegir_arma(cual: int) -> void:
 	_pelota_en = -1.0
 	_espera = maxf(_espera, 0.2)
 	_vista.cambiar(arma)
+	cambio.emit()
+
+
+## Cambia entre el disparo normal y el secundario del arma que se lleva.
+func alternar_disparo() -> void:
+	if _pelota_en >= 0.0:
+		return                      # con la bola en el aire no se cambia de idea
+	if MODOS[arma].size() < 2:
+		Sonidos.tocar("sin_balas")
+		return
+	modos[arma] = (modos[arma] + 1) % MODOS[arma].size()
+	if arma == 0:
+		_espera = maxf(_espera, _vista.mojar(modos[0] == 1))
+	modo_cambiado.emit(MODOS[arma][modos[arma]])
 	cambio.emit()
 
 
@@ -165,7 +189,8 @@ func _physics_process(delta: float) -> void:
 
 func _disparar() -> void:
 	if arma == 0:
-		_espera = maxf(CADENCIA_PELOTA, _vista.throw_time)
+		_lanza_meada = modos[0] == 1
+		_espera = maxf(CADENCIA_PELOTA, _vista.tiempo_lanzamiento())
 		_vista.lanzar()
 		_pelota_en = _vista.tiempo_suelta()     # sale en el latigazo del brazo
 		disparo.emit()
@@ -183,6 +208,7 @@ func _disparar() -> void:
 
 func _soltar_pelota() -> void:
 	var p := Pelota.new()
+	p.meada = _lanza_meada
 	get_parent().add_child(p)
 	var frente := -camara.global_basis.z
 	p.global_position = camara.global_position + frente * 0.45

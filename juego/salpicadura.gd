@@ -3,12 +3,18 @@ extends Node3D
 ## Bola de nieve rota: un golpe blanco, trozos que saltan y una mancha en la pared.
 
 const TROZOS := 8
+const TROZOS_MEADA := 22           ## Más y más pequeños: salpica
 const VIDA_TROZO := 0.6
 const VIDA_MANCHA := 1.6
+const VIDA_MEADA := 5.0
 const GRAVEDAD := 12.0
 
 static var _forma: SphereMesh
 static var _nieve: StandardMaterial3D
+static var _amarilla: StandardMaterial3D
+
+var _material: StandardMaterial3D
+var _vida_mancha := VIDA_MANCHA
 
 var _reloj := 0.0
 var _golpe: MeshInstance3D
@@ -18,7 +24,7 @@ var _velocidades: Array[Vector3] = []
 var _tamanos: Array[Vector3] = []
 
 
-func reventar(punto: Vector3, normal: Vector3, con_mancha: bool) -> void:
+func reventar(punto: Vector3, normal: Vector3, con_mancha: bool, meada := false) -> void:
 	if _forma == null:
 		_forma = SphereMesh.new()
 		_forma.radius = 1.0
@@ -28,15 +34,21 @@ func reventar(punto: Vector3, normal: Vector3, con_mancha: bool) -> void:
 		_nieve = StandardMaterial3D.new()
 		_nieve.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED      # blanca también a la sombra
 		_nieve.albedo_color = Color("eef3f8")
+		_amarilla = _nieve.duplicate()
+		_amarilla.albedo_color = Color("f4d72c")
+	_material = _amarilla if meada else _nieve
+	if meada:
+		_vida_mancha = VIDA_MEADA
 	global_position = punto + normal * 0.03
 	var lado := normal.cross(Vector3.RIGHT if absf(normal.y) > 0.9 else Vector3.UP).normalized()
 	var alto := lado.cross(normal)
 	_golpe = _pieza(self, Vector3.ONE * 0.1)
-	for i in TROZOS:
-		var a := TAU * (i + randf()) / TROZOS
+	var cuantos := TROZOS_MEADA if meada else TROZOS
+	for i in cuantos:
+		var a := TAU * (i + randf()) / cuantos
 		var fuera := (lado * cos(a) + alto * sin(a)) * randf_range(0.8, 2.4)
 		_velocidades.append(fuera + normal * randf_range(0.8, 2.6) + Vector3.UP * randf_range(0.8, 2.2))
-		_tamanos.append(Vector3(randf_range(0.6, 1.2), randf_range(0.6, 1.2), randf_range(0.6, 1.2)) * randf_range(0.045, 0.095))
+		_tamanos.append(Vector3(randf_range(0.6, 1.2), randf_range(0.6, 1.2), randf_range(0.6, 1.2)) * randf_range(0.045, 0.095) * (0.62 if meada else 1.0))
 		_trozos.append(_pieza(self, _tamanos[i]))
 	if con_mancha:
 		# Varios pegotes aplastados contra la superficie
@@ -53,7 +65,7 @@ func reventar(punto: Vector3, normal: Vector3, con_mancha: bool) -> void:
 func _pieza(padre: Node3D, tam: Vector3) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = _forma
-	m.material_override = _nieve
+	m.material_override = _material
 	m.scale = tam
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	padre.add_child(m)
@@ -73,7 +85,7 @@ func _process(delta: float) -> void:
 		_trozos[i].scale = _tamanos[i] * maxf(1.0 - k * k, 0.01)
 		_trozos[i].visible = k < 1.0
 	if _mancha:
-		var f := clampf((_reloj - VIDA_MANCHA * 0.6) / (VIDA_MANCHA * 0.4), 0.0, 0.99)
+		var f := clampf((_reloj - _vida_mancha * 0.6) / (_vida_mancha * 0.4), 0.0, 0.99)
 		_mancha.scale = Vector3.ONE * (1.0 - f)
-	if _reloj > (VIDA_MANCHA if _mancha else VIDA_TROZO):
+	if _reloj > (_vida_mancha if _mancha else VIDA_TROZO):
 		queue_free()

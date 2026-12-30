@@ -2,6 +2,7 @@ extends Node
 ## Juega solo de la parada al bar para comprobar que el nivel se puede terminar.
 ## Uso: godot --headless --path . res://pruebas/bot.tscn
 ##   -- quieto   no dispara, para comprobar que los pavos hacen daño y se reaparece
+##   -- meada    juega con el disparo secundario
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -31,6 +32,8 @@ func _ready() -> void:
 	_nivel = load("res://juego/calle_mayor.tscn").instantiate()
 	add_child(_nivel)
 	_j = _nivel._jugador
+	if "meada" in OS.get_cmdline_user_args():
+		_j.alternar_disparo()
 
 
 func _physics_process(delta: float) -> void:

@@ -8,6 +8,13 @@ var arma := 0:
 		queue_redraw()
 
 
+## Disparo elegido: 0 = normal, 1 = secundario.
+var modo := 0:
+	set(v):
+		modo = v
+		queue_redraw()
+
+
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(92, 56)
@@ -17,9 +24,9 @@ func _draw() -> void:
 	if arma == 0:
 		var c := Vector2(62, 28)
 		draw_circle(c, 25.0, Color.BLACK)
-		draw_circle(c, 22.0, Color("c9ced6"))
-		draw_circle(c + Vector2(-2, -2), 19.0, Color("eef0f2"))
-		draw_circle(c + Vector2(-7, -8), 7.0, Color.WHITE)
+		draw_circle(c, 22.0, Color("c79a12") if modo == 1 else Color("c9ced6"))
+		draw_circle(c + Vector2(-2, -2), 19.0, Color("f4d72c") if modo == 1 else Color("eef0f2"))
+		draw_circle(c + Vector2(-7, -8), 7.0, Color("fff3a0") if modo == 1 else Color.WHITE)
 		return
 	var piezas := [
 		[PackedVector2Array([Vector2(62, 22), Vector2(88, 34), Vector2(84, 48), Vector2(58, 34)]), Color("8a4a22")],

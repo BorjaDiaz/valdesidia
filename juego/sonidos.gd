@@ -9,6 +9,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_efectos["lanzar"] = _crear_soplido()
 	_efectos["romper"] = _crear_rotura()
+	_efectos["mear"] = _crear_chorro(true)
+	_efectos["chorro"] = _crear_chorro(false)
+	_efectos["chof"] = _crear(0.18, 560.0, 150.0, 0.35, 0.5, 34.0)
 	_efectos["trabuco"] = _crear(0.4, 140.0, 35.0, 0.75, 0.9)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
@@ -82,6 +85,44 @@ func _crear_soplido() -> AudioStreamWAV:
 	return _normalizar(onda, 0.6)
 
 
+## Chorrito sobre la nieve: goteo rápido con borboteo. Con `cremallera`, se oye antes bajarla.
+func _crear_chorro(cremallera: bool) -> AudioStreamWAV:
+	var antes := int(0.17 * FRECUENCIA) if cremallera else 0
+	var n := int(0.62 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(antes + n)
+	var bajo := 0.0
+	var banda := 0.0
+	var diente := 0.0
+	for i in antes:
+		var t := float(i) / antes
+		diente = fposmod(diente + lerpf(95.0, 190.0, t) / FRECUENCIA, 1.0)
+		var f := 2.0 * sin(PI * lerpf(1300.0, 3000.0, t) / FRECUENCIA)
+		bajo += f * banda
+		banda += f * (randf_range(-1.0, 1.0) * exp(-diente * 5.0) - bajo - 0.4 * banda)
+		onda[i] = 1.5 * banda * minf(t * 8.0, 1.0) * minf((1.0 - t) * 8.0, 1.0)
+	var gota := 0.0
+	var tono := 1300.0
+	var fase := 0.0
+	var falta := 0
+	for i in n:
+		var t := float(i) / n
+		falta -= 1
+		if falta <= 0:
+			falta = randi_range(130, 420)
+			gota = randf_range(0.3, 1.0)
+			tono = randf_range(1000.0, 1700.0) if randf() < 0.65 else randf_range(1900.0, 3400.0)
+		gota *= 0.988
+		tono *= 1.00012
+		fase += tono * TAU / FRECUENCIA
+		var ruido := randf_range(-1.0, 1.0)
+		var f := 2.0 * sin(PI * 1900.0 / FRECUENCIA)
+		bajo += f * banda
+		banda += f * (ruido - bajo - 0.9 * banda)
+		onda[antes + i] = (sin(fase) * gota + 0.28 * banda) * minf(t * 10.0, 1.0) * minf((1.0 - t) * 4.0, 1.0)
+	return _normalizar(onda, 0.45)
+
+
 ## Bola de nieve que revienta: chasquido corto, golpe grave que cae y nieve desmoronándose.
 func _crear_rotura() -> AudioStreamWAV:
 	var n := int(0.24 * FRECUENCIA)
@@ -117,6 +158,8 @@ func _crear_pavos() -> void:
 		# Muerte: grito largo y gluglú que se queda sin aire
 		muertes.append(_crear_voz(1.0, tono, [0.0, 700.0, 0.08, 860.0, 0.26, 720.0, 0.45, 610.0, 0.75, 470.0, 1.0, 330.0],
 			Vector2(25.0, 7.0), Vector2(0.1, 1.0), 0.8, 0.65, 0.46))
+	_efectos["arcada"] = _crear_voz(0.5, 1.0, [0.0, 330.0, 0.25, 470.0, 0.6, 380.0, 1.0, 240.0],
+		Vector2(17.0, 11.0), Vector2(0.7, 0.9), 0.0, 0.5)
 	_efectos["pavo"] = gluglus
 	_efectos["golpe_pavo"] = graznidos
 	_efectos["muerte_pavo"] = muertes

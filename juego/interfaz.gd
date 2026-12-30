@@ -12,6 +12,8 @@ var _cara: Cara
 var _vida: Label
 var _icono: IconoArma
 var _municion: Label
+var _modo: Label
+var _modo_resta := 0.0
 var _puntos: Label
 var _aviso: HBoxContainer
 var _inicial: Label
@@ -64,6 +66,17 @@ func _ready() -> void:
 	derecha.add_child(_icono)
 	_municion = _texto_hud(50)
 	derecha.add_child(_municion)
+
+	# Encima del arma: nombre del disparo, solo un momento al cambiarlo
+	_modo = _texto_hud(22)
+	add_child(_modo)
+	_modo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_modo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_modo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_modo.offset_left = -MARGEN
+	_modo.offset_right = -MARGEN
+	_modo.offset_top = -MARGEN - 76.0
+	_modo.offset_bottom = -MARGEN - 76.0
 
 	# Arriba a la derecha: puntos
 	_puntos = _texto_hud(56, "0")
@@ -193,7 +206,7 @@ func _notification(que: int) -> void:
 func alternar_pausa() -> void:
 	var abrir := not _panel.visible
 	_titulo.text = "Pausa"
-	_texto.text = "WASD moverse · Espacio saltar · Mayús correr\nClic izquierdo disparar · Clic derecho apuntar\n1 y 2 o la rueda para cambiar de arma"
+	_texto.text = "WASD moverse · Espacio saltar · Mayús correr\nClic izquierdo disparar · Clic derecho apuntar\n1 y 2 o la rueda para cambiar de arma\nQ para alternar el disparo"
 	_mostrar_panel(abrir)
 
 
@@ -219,8 +232,15 @@ func actualizar(j: Jugador) -> void:
 	_cara.paciencia = j.paciencia
 	_vida.text = str(j.paciencia)
 	_icono.arma = j.arma
+	_icono.modo = j.modos[j.arma]
 	_municion.visible = j.arma == 1        # la pelota es infinita
 	_municion.text = str(j.municion)
+
+
+## Nombre del disparo recién elegido, o un aviso corto sobre el arma.
+func modo(texto: String, segundos := 1.6) -> void:
+	_modo.text = texto
+	_modo_resta = segundos
 
 
 func sumar(puntos: int) -> void:
@@ -259,6 +279,8 @@ func _process(delta: float) -> void:
 	_rojo.color.a = move_toward(_rojo.color.a, 0.0, delta * 1.2)
 	if get_tree().paused:
 		return
+	_modo_resta -= delta
+	_modo.modulate.a = clampf(_modo_resta * 3.0, 0.0, 1.0)
 	_aviso_resta -= delta
 	if _aviso_resta <= 0.0:
 		_aviso.visible = not _avisos.is_empty()

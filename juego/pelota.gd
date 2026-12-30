@@ -1,9 +1,17 @@
 class_name Pelota
 extends RigidBody3D
 ## Bola de nieve: vuela con algo de caída y se deshace con lo primero que toca.
+## La meada, además, salpica y da asco a los enemigos que estén cerca.
 
 const DANO := 1
+const DANO_MEADA := 2             ## Pega más, pero tarda casi el triple en estar lista
 const RADIO := 0.12
+const COLOR := Color("eceae0")
+const COLOR_MEADA := Color("f2d21f")
+const SALPICA := 2.3               ## Metros a los que llega el asco
+const ASCO := 5.0                  ## Segundos que dura
+
+var meada := false                 ## Se decide antes de añadirla a la escena
 var _malla: MeshInstance3D
 var _rumbo := Vector3.FORWARD
 var _rota := false
@@ -30,12 +38,14 @@ func _init() -> void:
 	esfera.rings = 5
 	_malla.mesh = esfera
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("eceae0")
+	m.albedo_color = COLOR
 	_malla.material_override = m
 	add_child(_malla)
 
 
 func _ready() -> void:
+	if meada:
+		(_malla.material_override as StandardMaterial3D).albedo_color = COLOR_MEADA
 	get_tree().create_timer(3.0, false).timeout.connect(queue_free)
 
 
@@ -54,10 +64,15 @@ func _romper(contra: Object, punto: Vector3, normal: Vector3) -> void:
 	var s := Salpicadura.new()
 	get_parent().add_child(s)
 	# En lo que se mueve o se cae no queda mancha: se quedaría flotando.
-	s.reventar(punto, normal, not es_diana)
+	s.reventar(punto, normal, not es_diana, meada)
 	Sonidos.tocar("romper", punto)
 	if es_diana:
-		contra.call("recibir_dano", DANO, _rumbo)
+		contra.call("recibir_dano", DANO_MEADA if meada else DANO, _rumbo)
+	if meada:
+		Sonidos.tocar("chof", punto)
+		for e: Node3D in get_tree().get_nodes_in_group("enemigos"):
+			if e.has_method("asquear") and (e.global_position + Vector3.UP * 0.7).distance_to(punto) < SALPICA:
+				e.call("asquear", ASCO)
 	queue_free()
 
 

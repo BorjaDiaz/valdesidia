@@ -46,6 +46,7 @@ var _control := Vector3(0, 0.1, 3.0)
 var _tiempo := 0.0
 var _caidas := 0
 var _pavos_muertos := 0
+var _presentada := false
 var _carteles := 0
 var _acabado := false
 
@@ -69,8 +70,10 @@ func _ready() -> void:
 	_jugador.herido.connect(_ui.herida)
 	_jugador.disparo.connect(_ui.disparo)
 	_jugador.caido.connect(_al_caer)
+	_jugador.modo_cambiado.connect(_al_cambiar_modo)
 	_ui.repetir.connect(_repetir)
 	_ui.actualizar(_jugador)
+	_ui.modo("Q: cambiar disparo", 8.0)
 	for p: Array in PAVOS:
 		var e := EnemigoPavo.new()
 		e.objetivo = _jugador
@@ -109,6 +112,13 @@ func _al_morir_pavo() -> void:
 	# Parón brevísimo para que el golpe se note.
 	Engine.time_scale = 0.08
 	get_tree().create_timer(0.05, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+
+
+func _al_cambiar_modo(nombre: String) -> void:
+	_ui.modo(nombre)
+	if nombre == "Bola meada" and not _presentada:
+		_presentada = true
+		_ui.decir(["Paquito: Es limonada."])
 
 
 func _al_recoger(tipo: String) -> void:

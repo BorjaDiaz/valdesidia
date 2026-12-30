@@ -7,6 +7,9 @@ extends CanvasLayer
 ## Para ajustarla a ojo: abre juego/vista_arma.tscn, elige el nodo VistaArma y cambia
 ## los valores en el Inspector. La mano se mueve en el propio editor (vista 2D).
 
+## La mano está abajo preparando otra bola meada. `primera` al cambiar de disparo.
+signal meando(primera: bool)
+
 @export_group("Bola sobre la palma")
 ## Altura del saltito en reposo, en metros.
 @export_range(0.0, 0.2, 0.005) var toss_height := 0.055
@@ -46,6 +49,7 @@ const ABAJO := 0.77                ## Fuera por debajo; aquí coge otra bola
 
 const BAJAR := 0.1                 ## Segundos en esconder el arma vieja
 const SUBIR := 0.14                ## Segundos en sacar la nueva
+const MEAR := 0.7                  ## Segundos con la mano fuera de la vista, preparando la bola
 
 var _personaje: PersonajeInvierno64
 var _vm: Node3D
@@ -61,6 +65,13 @@ var _ensayo := 0.0
 var _trabuco: Node3D
 var _visible := 0                  ## Arma que se está viendo (0 pelota, 1 trabuco)
 var _pedida := 0
+var _meada := false                ## Bola que se está viendo
+var _meada_pedida := false
+var _abajo := 0.0
+var _preparada := true             ## Falsa mientras falte mear la siguiente bola
+var _mat_nieve: Material
+var _mat_meada: StandardMaterial3D
+var _gota: MeshInstance3D
 var _bajada := 0.0                 ## 0 = en su sitio, 1 = escondida
 var _estado := "idle"
 var _reloj := 0.0
@@ -116,8 +127,23 @@ func _ready() -> void:
 	esfera.radial_segments = 12
 	esfera.rings = 7
 	_bola.mesh = esfera
-	_bola.material_override = _material("Bola")
+	_mat_nieve = _material("Bola")
+	_mat_meada = _mat_nieve.duplicate()
+	_mat_meada.albedo_color = Color(1.0, 0.88, 0.2)
+	_mat_meada.emission_enabled = true
+	_mat_meada.emission = Color(0.2, 0.15, 0.0)
+	_bola.material_override = _mat_nieve
 	_vm.add_child(_bola)
+	_gota = MeshInstance3D.new()
+	var lagrima := SphereMesh.new()
+	lagrima.radius = 0.011
+	lagrima.height = 0.032
+	lagrima.radial_segments = 6
+	lagrima.rings = 3
+	_gota.mesh = lagrima
+	_gota.material_override = _mat_meada
+	_gota.visible = false
+	_vm.add_child(_gota)
 
 
 func _material(pieza: String) -> Material:
@@ -194,9 +220,23 @@ func cambiar(arma: int) -> void:
 	_pedida = arma
 
 
+## Baja la mano y la saca con la otra bola. Devuelve lo que tarda.
+func mojar(si: bool) -> float:
+	_meada_pedida = si
+	_abajo = 0.0
+	return BAJAR + SUBIR + (MEAR if si else 0.05)
+
+
 func lanzar() -> void:
 	_desde = _palma.transform
 	_lanzando = 0.0
+	_preparada = not _meada
+	_abajo = 0.0
+
+
+## Segundos hasta poder lanzar otra vez.
+func tiempo_lanzamiento() -> float:
+	return throw_time + (MEAR if _meada else 0.0)
 
 
 ## Segundos entre pulsar y que la pelota salga de la mano.
@@ -225,6 +265,15 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
 			_visible = _pedida
+	elif _visible == 0 and _meada != _meada_pedida:
+		_bajada = minf(_bajada + delta / BAJAR, 1.0)
+		if _bajada >= 1.0:
+			if _abajo == 0.0 and _meada_pedida:
+				meando.emit(true)
+			_abajo += delta
+			if _abajo >= (MEAR if _meada_pedida else 0.05):
+				_meada = _meada_pedida
+				_bola.material_override = _mat_meada if _meada else _mat_nieve
 	else:
 		_bajada = maxf(_bajada - delta / SUBIR, 0.0)
 	_mano.visible = _visible == 1
@@ -233,8 +282,10 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 	_palma.visible = _visible == 0
 	if _visible == 0:
 		_animar_palma(delta, apunta)
+		_gotear()
 	else:
 		_bola.visible = false
+		_gota.visible = false
 		_lanzando = -1.0
 		_ciclo = 0.0
 
@@ -253,10 +304,26 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 	_vm.rotation = Vector3(0.16 * r - 0.5 * _bajada, 0, sin(_reloj * 63.0) * 0.03 * _sacudida)
 
 
+## La bola meada gotea: cada poco se descuelga una gota entre los dedos.
+func _gotear() -> void:
+	var t := fmod(Time.get_ticks_msec() / 1000.0, 0.9) - 0.35
+	_gota.visible = _meada and (_lanzando < 0.0) and t > -0.25
+	var cae := maxf(t, 0.0)
+	_gota.position = _palma.punto(Vector3(-0.1, 0.0, -0.05)) + Vector3.DOWN * (0.02 + 2.2 * cae * cae)
+	_gota.scale = Vector3.ONE * clampf((t + 0.25) * 4.0, 0.01, 1.0)
+
+
 ## Reposo ("palm_toss"): apoyo, impulso, salto y caída con un ligero aplastamiento.
 func _animar_palma(delta: float, apunta: bool) -> void:
 	if _lanzando >= 0.0:
 		_lanzando += delta
+		# Con la meada, la mano se queda abajo lo que tarda en preparar la siguiente
+		if not _preparada and _lanzando >= throw_time * ABAJO:
+			if _abajo == 0.0:
+				meando.emit(false)
+			_abajo += delta
+			_lanzando = throw_time * ABAJO
+			_preparada = _abajo >= MEAR
 		if _lanzando < throw_time:
 			_animar_lanzamiento(_lanzando / throw_time, delta)
 			return

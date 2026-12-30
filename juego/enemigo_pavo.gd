@@ -9,6 +9,8 @@ const VISTA := 17.0
 const ALCANCE := 1.7
 const DANO := 12
 const GRAVEDAD := 22.0
+const LENTO_ASCO := 0.35           ## Velocidad que le queda con el asco
+const ARCADAS := 1.4               ## Segundos entre arcada y arcada
 
 var objetivo: Jugador
 var vida := 3
@@ -24,12 +26,16 @@ var _atasco := 0.0
 var _empuje := Vector3.ZERO
 var _origen := Transform3D()
 var _charla := 0.0
+var _asco := 0.0
+var _arcada := 0.0
+var _peste: CPUParticles3D
 
 
 func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
 	add_to_group("pavos")
+	add_to_group("enemigos")
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
 	capsula.radius = 0.45
@@ -52,6 +58,7 @@ func reiniciar() -> void:
 	velocity = Vector3.ZERO
 	_empuje = Vector3.ZERO
 	_despierto = false
+	_quitar_asco()
 	vida = 3
 	_cambiar("idle")
 
@@ -83,6 +90,9 @@ func recibir_dano(cantidad: int, direccion: Vector3) -> void:
 
 func _morir() -> void:
 	remove_from_group("pavos")
+	remove_from_group("enemigos")
+	if _peste:
+		_peste.emitting = false
 	collision_layer = 0
 	collision_mask = 1
 	Sonidos.tocar("muerte_pavo", global_position + Vector3.UP * 0.7, 16.0)
@@ -90,6 +100,78 @@ func _morir() -> void:
 	_modelo._estallido(Vector2(0.09, 0.24), 16, [_modelo.color_cuerpo, _modelo.color_pecho, _modelo.color_cola, _modelo.color_crema], 1.4, 3.0, Vector3(0, -3.0, 0), 1.6)
 	MuerteEnemigo.desplomar(_modelo).terminada.connect(queue_free)
 	muerto.emit()
+
+
+## Le cae encima una bola meada: se queda amarillo, casi no anda, no pica y le dan arcadas.
+func asquear(segundos: float) -> void:
+	if vida <= 0:
+		return
+	despertar()
+	if _asco <= 0.0:
+		_tenir(Color(1.0, 0.86, 0.25))
+		if _peste == null:
+			_peste = _crear_peste()
+		_peste.emitting = true
+	_asco = segundos
+	_arcada = 0.45
+	if _estado == "peck":
+		_cambiar("walk")
+
+
+func _quitar_asco() -> void:
+	if _asco > 0.0:
+		_tenir(Color.WHITE)
+		_peste.emitting = false
+	_asco = 0.0
+
+
+## Tiñe solo a este pavo, con copias de sus materiales. Con blanco recupera los suyos.
+func _tenir(color: Color) -> void:
+	var copias := {}
+	for malla: MeshInstance3D in _modelo.get_node("Raiz").find_children("*", "MeshInstance3D", true, false):
+		malla.material_override = null
+		if color == Color.WHITE:
+			continue
+		var original := malla.get_active_material(0) as BaseMaterial3D
+		if not copias.has(original):
+			copias[original] = original.duplicate()
+			# Aclara además de teñir: el plumaje es tan oscuro que el amarillo no se vería
+			copias[original].albedo_color = color
+			copias[original].emission_enabled = true
+			copias[original].emission = Color(0.34, 0.27, 0.0)
+		malla.material_override = copias[original]
+
+
+func _crear_peste() -> CPUParticles3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("c9c91f")
+	var bola := SphereMesh.new()
+	bola.radius = 0.05
+	bola.height = 0.1
+	bola.radial_segments = 6
+	bola.rings = 3
+	bola.material = m
+	var encoge := Curve.new()
+	encoge.add_point(Vector2(0, 0.4))
+	encoge.add_point(Vector2(0.4, 1))
+	encoge.add_point(Vector2(1, 0))
+	var p := CPUParticles3D.new()
+	p.mesh = bola
+	p.amount = 9
+	p.lifetime = 1.1
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.4
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 0.9
+	p.scale_amount_curve = encoge
+	p.position.y = 1.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	return p
 
 
 func _cambiar(estado: String) -> void:
@@ -126,7 +208,18 @@ func _physics_process(delta: float) -> void:
 		if _ve_al_jugador():
 			despertar()
 	elif objetivo.vivo:
-		_charla -= delta
+		if _asco > 0.0:
+			_asco -= delta
+			_arcada -= delta
+			if _asco <= 0.0:
+				_asco = 0.001
+				_quitar_asco()
+			elif _arcada <= 0.0:
+				_arcada = ARCADAS
+				Sonidos.tocar("arcada", global_position + Vector3.UP * 0.9, 10.0)
+				_cambiar("hit")
+		else:
+			_charla -= delta
 		if _charla <= 0.0:
 			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
 			_charla = randf_range(3.0, 7.0)
@@ -149,10 +242,10 @@ func _physics_process(delta: float) -> void:
 				if _estado != "walk":
 					_cambiar("walk")
 				if distancia < ALCANCE and absf(altura) < 1.4:
-					if _descanso <= 0.0:
+					if _descanso <= 0.0 and _asco <= 0.0:
 						_cambiar("peck")
 				else:
-					plano = _rodear(frente, delta) * velocidad
+					plano = _rodear(frente, delta) * velocidad * (LENTO_ASCO if _asco > 0.0 else 1.0)
 	elif _estado != "idle":
 		_cambiar("idle")
 	_empuje = _empuje.move_toward(Vector3.ZERO, 16.0 * delta)

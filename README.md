@@ -14,6 +14,7 @@ Hace falta Godot 4.8. Importa `project.godot` y pulsa F5. El recorrido va de la 
 | Disparar / apuntar | Clic izquierdo / derecho | Gatillo derecho / izquierdo |
 | Saltar / correr | Espacio / Mayús | A / pulsar stick izquierdo |
 | Cambiar de arma | 1, 2 o rueda | LB y RB |
+| Alternar disparo normal y secundario | Q | Y |
 | Pausa | Esc | Start |
 
 La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; la mano y sus animaciones, en el nodo `VistaArma` de `juego/vista_arma.tscn`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
