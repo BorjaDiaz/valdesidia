@@ -1,5 +1,5 @@
 extends Node
-## Efectos provisionales generados por código, sin archivos de audio.
+## Efectos: casi todos generados por código; el bote y el chorrito son grabaciones CC0.
 
 const FRECUENCIA := 22050
 var _efectos := {}
@@ -15,7 +15,7 @@ func _ready() -> void:
 	# Balón: [golpe grave, timbre del cuero, chasquido, duración, volumen]
 	_efectos["chut"] = _crear_balonazo(105.0, 330.0, 0.5, 0.2, 0.85)
 	_efectos["chut_fuerte"] = _crear_balonazo(75.0, 210.0, 0.7, 0.24, 0.9)
-	_efectos["bote"] = _crear_balonazo(150.0, 440.0, 0.25, 0.22, 0.6)
+	_efectos["bote"] = [load("res://sonidos/bote_1.wav"), load("res://sonidos/bote_2.wav"), load("res://sonidos/bote_3.wav")]
 	_efectos["plas"] = [_crear_plas(1.0, 0.0), _crear_plas(1.07, 0.0), _crear_plas(0.94, 0.0)]
 	_efectos["plas_fuerte"] = [_crear_plas(0.9, 1.0), _crear_plas(0.84, 1.0), _crear_plas(0.96, 1.0)]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
