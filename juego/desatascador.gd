@@ -15,6 +15,10 @@ const DE_FRENTE := 0.45            ## Cuánto hay que dar por delante en la cabe
 const NO_ES_CARA := [&"Gorro", &"Vuelta"]
 const PEGADO := 4.0                ## Segundos que aguanta en una pared o en un cuerpo
 const RADIO := 0.09
+const CUELLO := 0.125              ## Dónde dobla el palo
+const MENEO := 0.75                ## Cuánto se va el palo a cada lado al clavarse, en radianes
+const MENEO_RITMO := 6.5           ## Vaivenes por segundo
+const MENEO_FRENO := 3.2           ## Más alto, se para antes
 const VIDA := 3.0
 
 var morreo := false                ## Se decide antes de añadirlo a la escena
@@ -24,6 +28,7 @@ var _estado := "vuela"             ## vuela, pegado o cae
 var _reloj := 0.0
 var _aguanta := PEGADO
 var _tapa_cara := false
+var _clavado := 0.0                ## Segundos desde que se clavó
 var _bola := SphereShape3D.new()
 
 
@@ -41,9 +46,14 @@ static func dibujar() -> Node3D:
 	_cono(todo, goma, 0.135, 0.125, 0.035, 0.017)
 	_cono(todo, goma, 0.125, 0.085, 0.06, 0.065)
 	_cono(todo, goma, 0.085, 0.036, 0.035, 0.112)
-	_cono(todo, goma, 0.036, 0.034, 0.05, 0.154)
 	_cono(todo, _color(Color("4d0b0b")), 0.112, 0.112, 0.006, -0.001)
-	_cono(todo, _color(Color("c99a58")), 0.02, 0.02, 0.33, 0.34)
+	# El palo va aparte, con el giro en el cuello de la goma, para que pueda menearse
+	var palo := Node3D.new()
+	palo.name = "Palo"
+	palo.position.z = CUELLO
+	todo.add_child(palo)
+	_cono(palo, goma, 0.037, 0.034, 0.06, 0.149 - CUELLO)
+	_cono(palo, _color(Color("c99a58")), 0.02, 0.02, 0.33, 0.34 - CUELLO)
 	return todo
 
 
@@ -90,6 +100,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				_volar(delta)
 		"pegado":
+			_clavado += delta
+			_menear()
 			if _reloj > _aguanta:
 				_soltarse()
 		"cae":
@@ -188,7 +200,6 @@ func _pegar_a_enemigo(golpe: Dictionary) -> void:
 		reparent(pieza)
 	if en_cara:
 		quien.call("cegar", CIEGO)
-	_temblar()
 	quien.call("recibir_dano", DANO_MORREO if morreo else DANO, rumbo)
 
 
@@ -210,7 +221,6 @@ func _pegar_a_pared(contra: Node3D, punto: Vector3, normal: Vector3) -> void:
 	look_at(global_position - normal, Vector3.UP if absf(normal.y) < 0.99 else Vector3.RIGHT)
 	if contra:
 		reparent(contra)
-	_temblar()
 	if contra and contra.has_method("recibir_dano"):
 		contra.call("recibir_dano", DANO_MORREO if morreo else DANO, rumbo)
 
@@ -247,14 +257,13 @@ func _a_la_cara(cabeza: Node3D) -> void:
 	transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 1.7), Vector3(0, caja.get_center().y, caja.position.z + 0.09))
 
 
-## El palo vibra al clavarse.
-func _temblar() -> void:
-	_dibujo.rotation = Vector3.ZERO
-	var t := create_tween()
-	for i in 6:
-		var a := 0.2 * (1.0 - i / 6.0) * (1.0 if i % 2 == 0 else -1.0)
-		t.tween_property(_dibujo, "rotation", Vector3(a, a * 0.4, 0), 0.045)
-	t.tween_property(_dibujo, "rotation", Vector3.ZERO, 0.05)
+## El palo se va de lado a lado, cada vez menos. La goma casi no se mueve.
+func _menear() -> void:
+	var fuerza := MENEO * exp(-MENEO_FRENO * _clavado)
+	var giro := sin(_clavado * MENEO_RITMO * TAU) * fuerza
+	var palo := _dibujo.get_node("Palo") as Node3D
+	palo.rotation = Vector3(0.18 * fuerza * sin(_clavado * MENEO_RITMO * 1.3 * TAU), giro, 0)
+	_dibujo.rotation.y = giro * 0.12
 
 
 func _soltarse() -> void:
