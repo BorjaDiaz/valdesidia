@@ -9,7 +9,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_efectos["lanzar"] = _crear_soplido()
 	_efectos["romper"] = _crear_rotura()
-	_efectos["mear"] = [_crear_meada(), _crear_meada(), _crear_meada()]
+	_efectos["cremallera"] = [_crear_cremallera(), _crear_cremallera(), _crear_cremallera()]
+	_efectos["chorro"] = [load("res://sonidos/chorro_1.wav"), load("res://sonidos/chorro_2.wav"), load("res://sonidos/chorro_3.wav")]
 	_efectos["chof"] = _crear(0.18, 560.0, 150.0, 0.35, 0.5, 34.0)
 	_efectos["trabuco"] = _crear(0.4, 140.0, 35.0, 0.75, 0.9)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
@@ -37,6 +38,13 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 		_soltar(b)
 		b.global_position = donde
 		b.play()
+
+
+## Se baja la cremallera y mea.
+func mear() -> void:
+	tocar("cremallera")
+	await get_tree().create_timer(0.44, false).timeout
+	tocar("chorro")
 
 
 func _soltar(nodo: Node) -> void:
@@ -84,13 +92,11 @@ func _crear_soplido() -> AudioStreamWAV:
 	return _normalizar(onda, 0.6)
 
 
-## Bajar la cremallera y mear en la nieve, en un solo sonido.
-func _crear_meada() -> AudioStreamWAV:
+## Cremallera de pantalón.
+func _crear_cremallera() -> AudioStreamWAV:
 	const CREMALLERA := 0.42
-	const CHORRO := 0.76
-	const HUECO := 0.02
 	var onda := PackedFloat32Array()
-	onda.resize(int((CREMALLERA + HUECO + CHORRO + 0.04) * FRECUENCIA))
+	onda.resize(int((CREMALLERA + 0.01) * FRECUENCIA))
 
 	# Dientes: los primeros se oyen sueltos y luego se aceleran hasta el tope. Cada uno es un
 	# clic metálico distinto con un golpecito grave en la tela.
@@ -123,36 +129,6 @@ func _crear_meada() -> AudioStreamWAV:
 		onda[j] = lima
 	_nivelar(onda, 0, n, 0.062)
 
-	# Chorro: siseo continuo de agua y salpicaduras de ruido encima, cada una con un color
-	# distinto. Nada de notas: en cuanto una gota tiene tono, suena a burbuja.
-	var desde := n + int(HUECO * FRECUENCIA)
-	var m := int(CHORRO * FRECUENCIA)
-	var alto := 0.0
-	var bajo := 0.0
-	var grave := 0.0
-	var presion := 1.0
-	var va := 1.0
-	for j in m:
-		var t := float(j) / m
-		if j % 500 == 0:
-			va = randf_range(0.7, 1.2)
-		presion += 0.004 * (va - presion)
-		var ruido := randf_range(-1.0, 1.0) * presion * minf(t * 14.0, 1.0) * (1.0 - smoothstep(0.66, 0.84, t))
-		alto += 0.75 * (ruido - alto)
-		bajo += 0.4 * (alto - bajo)
-		grave += 0.12 * (alto - grave)
-		onda[desde + j] += 0.11 * (ruido - alto) + 0.05 * (alto - bajo) + 0.022 * (bajo - grave) + 0.045 * grave
-	i = 0
-	while i < m * 0.8:
-		var t := float(i) / m
-		var fuerza := (0.05 + 1.3 * pow(randf(), 5.0)) * minf(0.3 + t * 8.0, 1.0) * (1.0 - smoothstep(0.62, 0.86, t))
-		_sumar_gota(onda, desde + i, fuerza)
-		i += int(randf_range(0.001, 0.008) * FRECUENCIA)
-	# Las últimas, sueltas
-	for k in 3:
-		for r in 3:
-			_sumar_gota(onda, desde + int(m * (0.82 + k * 0.06 + r * 0.004)), 0.16 - k * 0.035)
-	_nivelar(onda, desde, onda.size(), 0.045)
 	var pico := 0.0
 	for v in onda:
 		pico = maxf(pico, absf(v))
@@ -167,19 +143,6 @@ func _nivelar(onda: PackedFloat32Array, desde: int, hasta: int, medio: float) ->
 	var por := medio / sqrt(maxf(suma / (hasta - desde), 0.000001))
 	for i in range(desde, hasta):
 		onda[i] *= por
-
-
-## Salpicadura de una gota: ruido muy corto, más sordo o más agudo según la gota.
-func _sumar_gota(onda: PackedFloat32Array, donde: int, fuerza: float) -> void:
-	var dura := randf_range(0.0012, 0.004)
-	var brillo := randf_range(0.55, 1.0) if randf() < 0.7 else randf_range(0.15, 0.4)
-	var paso := 0.0
-	var fondo := 0.0
-	for i in mini(int(dura * 5.0 * FRECUENCIA), onda.size() - donde):
-		var t := float(i) / FRECUENCIA
-		paso += brillo * (randf_range(-1.0, 1.0) - paso)
-		fondo += (0.6 if brillo > 0.5 else 0.12) * (paso - fondo)
-		onda[donde + i] += (paso - fondo) * fuerza / sqrt(brillo) * minf(t / 0.0004, 1.0) * exp(-t / dura)
 
 
 ## Clic de un diente de metal: chasquido seco con dos tintineos que cambian en cada diente.

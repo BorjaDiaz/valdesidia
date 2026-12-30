@@ -29,3 +29,7 @@ La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`
 ## Estado
 
 Prototipo de la calle Mayor en cajas grises, para comprobar si moverse y disparar divierte.
+
+## Sonidos
+
+Todo se genera por código salvo `sonidos/chorro_*.wav`, recortes de [Liquid flowing over the soil](https://bigsoundbank.com/liquid-flowing-over-the-soil-s0563.html), de Joseph Sardin (CC0).
