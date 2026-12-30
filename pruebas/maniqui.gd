@@ -31,13 +31,13 @@ func _ready() -> void:
 	modelo.call("play", "idle")
 
 
-func recibir_dano(cantidad: int, _direccion: Vector3) -> void:
+func recibir_dano(cantidad: int, _direccion: Vector3, grito := "golpe_pavo") -> void:
 	if vida <= 0:
 		return
 	vida -= cantidad
 	golpeado.emit()
 	if vida > 0:
-		Sonidos.tocar("golpe_pavo", global_position + Vector3.UP * 0.7, 16.0)
+		Sonidos.tocar_luego(grito, 0.07 if grito == "dolor_pavo" else 0.0, global_position + Vector3.UP * 0.7, 16.0)
 		_encajar()
 		return
 	remove_from_group("pavos")

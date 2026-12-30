@@ -21,7 +21,7 @@ var loco := false                  ## Se decide antes de añadirlo a la escena
 var dueno: Jugador
 var _malla: MeshInstance3D
 var _reloj := 0.0
-var _antes := Vector3.ZERO
+var _antes: Array[Vector3] = []
 var _botes := 0
 var _ultimo_bote := -1.0
 var _rumbo := Vector3.ZERO         ## El loco va recto: la física no le quita velocidad
@@ -108,8 +108,17 @@ func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
 	var suelto := loco and _botes < BOTES_LOCO and not _gastado
 	if suelto and _rumbo == Vector3.ZERO:
 		_rumbo = fisica.linear_velocity
-	var golpe := _rumbo if suelto else _antes
-	_antes = fisica.linear_velocity
+	# La física frena el balón un paso antes de avisar del choque: cuenta lo más rápido
+	# que iba en los tres últimos pasos, o el golpe parecería flojo y no haría daño
+	var golpe := _rumbo
+	if not suelto:
+		golpe = Vector3.ZERO
+		for v in _antes:
+			if v.length() > golpe.length():
+				golpe = v
+	_antes.append(fisica.linear_velocity)
+	if _antes.size() > 3:
+		_antes.pop_front()
 	if suelto:
 		_pausa -= fisica.step
 		fisica.linear_velocity = _rumbo if _pausa <= 0.0 else Vector3.ZERO
@@ -120,6 +129,7 @@ func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
 		if golpe.dot(normal) > -1.0 or _reloj - _ultimo_bote < 0.03:
 			continue                # sigue rozando lo mismo
 		_ultimo_bote = _reloj
+		_antes.clear()
 		var contra := fisica.get_contact_collider_object(i)
 		if suelto:
 			_rumbo = _rebotar(contra, normal, golpe) * VELOCIDAD_LOCO
@@ -155,9 +165,11 @@ func _chocar(contra: Object, punto: Vector3, golpe: Vector3) -> void:
 		if _gastado or golpe.length() < PELIGRO:
 			return
 		_gastado = not loco or _botes >= BOTES_LOCO      # el normal solo da a uno
-		Sonidos.tocar("plas", punto, 14.0)
-		contra.call("recibir_dano", DANO_LOCO if loco else DANO, golpe.normalized())
-		if contra.has_method("escocer"):
+		Sonidos.tocar("plas_fuerte" if loco else "plas", punto, 26.0)
+		if not contra.has_method("escocer"):
+			contra.call("recibir_dano", DANO_LOCO if loco else DANO, golpe.normalized())
+		else:
+			contra.call("recibir_dano", DANO_LOCO if loco else DANO, golpe.normalized(), "dolor_pavo")
 			contra.call("escocer", PICOR)
 	elif golpe.length() > 2.5:
 		Sonidos.tocar("bote", punto, clampf(golpe.length() * 0.4, 2.0, 10.0))

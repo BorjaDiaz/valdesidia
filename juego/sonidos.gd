@@ -16,7 +16,8 @@ func _ready() -> void:
 	_efectos["chut"] = _crear_balonazo(105.0, 330.0, 0.5, 0.2, 0.85)
 	_efectos["chut_fuerte"] = _crear_balonazo(75.0, 210.0, 0.7, 0.24, 0.9)
 	_efectos["bote"] = _crear_balonazo(150.0, 440.0, 0.25, 0.22, 0.6)
-	_efectos["plas"] = _crear_balonazo(190.0, 520.0, 2.6, 0.26, 0.95)
+	_efectos["plas"] = [_crear_plas(1.0, 0.0), _crear_plas(1.07, 0.0), _crear_plas(0.94, 0.0)]
+	_efectos["plas_fuerte"] = [_crear_plas(0.9, 1.0), _crear_plas(0.84, 1.0), _crear_plas(0.96, 1.0)]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()
@@ -42,6 +43,12 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 		_soltar(b)
 		b.global_position = donde
 		b.play()
+
+
+func tocar_luego(nombre: String, espera: float, donde: Vector3, alcance := 8.0) -> void:
+	if espera > 0.0:
+		await get_tree().create_timer(espera, false).timeout
+	tocar(nombre, donde, alcance)
 
 
 ## Se baja la cremallera y mea.
@@ -91,6 +98,35 @@ func _crear_balonazo(grave: float, timbre: float, chasquido: float, duracion: fl
 		onda[i] += piel[i] * 0.22
 	_sumar_resonancia(onda, piel, 0, 1500.0, 1150.0, 1.6, 0.5)
 	return _normalizar(onda, volumen)
+
+
+## Balón duro contra carne: manotazo seco en la piel, puñetazo grave debajo y el cuero que
+## resuena. `fuerza` de 0 a 1 añade más bajo y alarga el golpe.
+func _crear_plas(tono: float, fuerza: float) -> AudioStreamWAV:
+	var n := int((0.3 + 0.12 * fuerza) * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	var fase_baja := 0.0
+	var suave := 0.0
+	var grueso := 0.0
+	for i in n:
+		var t := float(i) / FRECUENCIA
+		# Piel: ruido entre 1.200 y 6.000 Hz, de golpe; la segunda capa es el escozor
+		var ruido := randf_range(-1.0, 1.0)
+		suave += 0.8 * (ruido - suave)
+		grueso += 0.3 * (suave - grueso)
+		var piel := (suave - grueso) * (3.2 * exp(-t * 120.0) + 0.8 * exp(-t * 32.0))
+		piel += 0.35 * sin(t * 1750.0 * tono * TAU) * exp(-t * 130.0)
+		# Puñetazo: baja de 380 a 165 Hz en un par de centésimas
+		fase += (165.0 + 215.0 * exp(-t * 60.0)) * tono * TAU / FRECUENCIA
+		var cuerpo := 1.25 * sin(fase) * exp(-t * (24.0 - 6.0 * fuerza))
+		fase_baja += (62.0 + 50.0 * exp(-t * 30.0)) * TAU / FRECUENCIA
+		cuerpo += 1.1 * fuerza * sin(fase_baja) * exp(-t * 13.0)
+		var cuero := 0.22 * sin(t * 465.0 * tono * TAU) * exp(-t * 17.0)
+		# Saturar lo aprieta: suena más fuerte sin subir el volumen
+		onda[i] = tanh(2.2 * (piel + cuerpo + cuero)) * minf((n - i) / 500.0, 1.0)
+	return _normalizar(onda, 1.0)
 
 
 ## Brazo cortando el aire: soplido grave que entra suave, pasa rápido y se apaga.
@@ -231,6 +267,12 @@ func _crear_pavos() -> void:
 		# Muerte: grito largo y gluglú que se queda sin aire
 		muertes.append(_crear_voz(1.0, tono, [0.0, 700.0, 0.08, 860.0, 0.26, 720.0, 0.45, 610.0, 0.75, 470.0, 1.0, 330.0],
 			Vector2(25.0, 7.0), Vector2(0.1, 1.0), 0.8, 0.65, 0.46))
+	# Balonazo en la piel: chillido que sube de golpe y se va quejando
+	var dolores := []
+	for tono: float in [1.0, 1.08, 0.94]:
+		dolores.append(_crear_voz(0.6, tono, [0.0, 640.0, 0.07, 1180.0, 0.28, 1120.0, 0.5, 860.0, 0.62, 960.0, 1.0, 520.0],
+			Vector2(34.0, 14.0), Vector2(0.0, 0.9), 0.0, 0.5))
+	_efectos["dolor_pavo"] = dolores
 	_efectos["arcada"] = _crear_voz(0.5, 1.0, [0.0, 330.0, 0.25, 470.0, 0.6, 380.0, 1.0, 240.0],
 		Vector2(17.0, 11.0), Vector2(0.7, 0.9), 0.0, 0.5)
 	_efectos["pavo"] = gluglus
