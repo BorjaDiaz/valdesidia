@@ -28,7 +28,7 @@ const CADENCIA_LOCO := 1.2
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
-const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "A la remanguillé"]]
+const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
