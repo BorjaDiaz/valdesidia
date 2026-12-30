@@ -12,10 +12,7 @@ func _ready() -> void:
 	_efectos["trabuco"] = _crear(0.4, 140.0, 35.0, 0.75, 0.9)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
-	# Tres graznidos distintos para que no se repita siempre el mismo
-	_efectos["golpe_pavo"] = [_crear_graznido(590.0, 13.0), _crear_graznido(520.0, 16.0), _crear_graznido(670.0, 11.0)]
-	_efectos["pavo"] = _crear(0.35, 620.0, 380.0, 0.05, 0.35, 24.0)
-	_efectos["muerte"] = _crear(0.45, 900.0, 90.0, 0.45, 0.6, 18.0)
+	_crear_pavos()
 	_efectos["dano"] = _crear(0.2, 180.0, 70.0, 0.3, 0.7)
 	_efectos["recoger"] = _crear(0.18, 520.0, 1040.0, 0.0, 0.35)
 
@@ -104,28 +101,86 @@ func _crear_rotura() -> AudioStreamWAV:
 	return _normalizar(onda, 0.8)
 
 
-## Pavo que recibe un bolazo: golpe blando en las plumas y graznido rasgado que cae de tono.
-func _crear_graznido(tono: float, temblor: float) -> AudioStreamWAV:
-	var n := int(0.36 * FRECUENCIA)
+## Voces de pavo. Cada nota es [segundos, tono al entrar, en medio y al salir, volumen, ronquera].
+func _crear_pavos() -> void:
+	var gluglus := []
+	var graznidos := []
+	var muertes := []
+	for tono: float in [1.0, 0.9, 1.12]:
+		# "Gluglugluglú": sílabas rápidas que suben y caen, con la última más larga
+		var glu := [[0.09, 420.0 * tono, 640.0 * tono, 560.0 * tono, 0.6, 0.1]]
+		var silabas := randi_range(5, 7)
+		for i in silabas:
+			var baja := tono * (1.0 - 0.035 * i)
+			glu.append([0.072, 390.0 * baja, 690.0 * baja, 430.0 * baja, 1.0 - 0.07 * i, 0.15])
+		glu.append([0.16, 430.0 * tono, 520.0 * tono, 300.0 * tono, 0.55, 0.35])
+		gluglus.append(_crear_voz(glu, 0.0, 0.55))
+		# Bolazo: grito que se arquea, cae y acaba ronco
+		graznidos.append(_crear_voz([
+			[0.19, 385.0 * tono, 400.0 * tono, 270.0 * tono, 1.0, 0.2],
+			[0.1, 270.0 * tono, 255.0 * tono, 210.0 * tono, 0.6, 0.75]], 0.8, 0.95))
+		# Muerte: grito más largo, gluglú que se ahoga y golpe del cuerpo contra el suelo
+		var fin := [[0.3, 430.0 * tono, 450.0 * tono, 250.0 * tono, 1.0, 0.3]]
+		for i in 4:
+			var cae := tono * (0.8 - 0.1 * i)
+			fin.append([0.085 + 0.02 * i, 330.0 * cae, 520.0 * cae, 300.0 * cae, 0.6 - 0.12 * i, 0.3 + 0.1 * i])
+		muertes.append(_crear_voz(fin, 0.8, 0.95, 0.46))
+	_efectos["pavo"] = gluglus
+	_efectos["golpe_pavo"] = graznidos
+	_efectos["muerte_pavo"] = muertes
+
+
+## Garganta de ave: zumbido y aire pasados por dos resonancias. `golpe` añade el impacto
+## del principio y `suelo` (segundos) el del cuerpo al caer.
+func _crear_voz(notas: Array, golpe: float, volumen: float, suelo := -1.0) -> AudioStreamWAV:
 	var onda := PackedFloat32Array()
-	onda.resize(n)
 	var fase := 0.0
-	var fase_golpe := 0.0
-	for i in n:
-		var s := float(i) / FRECUENCIA
-		var t := float(i) / n
-		fase_golpe += (80.0 + 120.0 * exp(-s * 35.0)) / FRECUENCIA
-		var golpe := sin(fase_golpe * TAU) * exp(-s * 22.0) * 0.9
-		# La voz entra justo después del golpe
-		var v := clampf((s - 0.02) / 0.34, 0.0, 1.0)
-		fase += tono * (1.12 - 0.42 * v) * (1.0 + 0.09 * sin(s * temblor * TAU)) / FRECUENCIA
-		var voz := 0.35 * sin(fase * TAU) + sin(fase * 2.0 * TAU) + 0.85 * sin(fase * 3.0 * TAU) \
-			+ 0.6 * sin(fase * 4.0 * TAU) + 0.3 * sin(fase * 6.0 * TAU)
-		var rasgado := 0.7 + 0.3 * signf(sin(s * 58.0 * TAU))
-		var aire := randf_range(-1.0, 1.0) * 0.45
-		var forma := smoothstep(0.0, 0.06, v) * pow(1.0 - v, 1.4)
-		onda[i] = (golpe + 0.42 * (voz * rasgado + aire) * forma) * minf(1.0, i / 12.0)
-	return _normalizar(onda, 0.95)
+	var b1 := 0.0
+	var a1 := 0.0
+	var b2 := 0.0
+	var a2 := 0.0
+	for nota: Array in notas:
+		var n := int(nota[0] * FRECUENCIA)
+		for i in n:
+			var t := float(i) / n
+			var tono: float = lerpf(lerpf(nota[1], nota[2], minf(t * 2.5, 1.0)), nota[3], smoothstep(0.35, 1.0, t))
+			tono *= 1.0 + randf_range(-0.25, 0.25) * nota[5]
+			fase = fposmod(fase + tono / FRECUENCIA, 1.0)
+			var ronquera: float = nota[5]
+			var fuente := (fase * 2.0 - 1.0) * (1.0 - 0.5 * ronquera) + randf_range(-1.0, 1.0) * (0.12 + 0.6 * ronquera)
+			# La boca se abre y se cierra en cada nota
+			var boca := sin(PI * minf(t * 1.15, 1.0))
+			var f1 := 2.0 * sin(PI * (950.0 + 650.0 * boca) / FRECUENCIA)
+			var f2 := 2.0 * sin(PI * (2100.0 + 700.0 * boca) / FRECUENCIA)
+			b1 += f1 * a1
+			a1 += f1 * (fuente - b1 - 0.3 * a1)
+			b2 += f2 * a2
+			a2 += f2 * (fuente - b2 - 0.35 * a2)
+			var forma := minf(t * 9.0, 1.0) * minf((1.0 - t) * 3.5, 1.0)
+			onda.append((a1 + 0.45 * a2) * forma * nota[4])
+	var pico := 0.001
+	for v in onda:
+		pico = maxf(pico, absf(v))
+	for i in onda.size():
+		onda[i] /= pico
+	# Silencio al final para que quepan los golpes graves
+	var final := PackedFloat32Array()
+	final.resize(int(0.12 * FRECUENCIA))
+	onda.append_array(final)
+	if golpe > 0.0:
+		_sumar_golpe(onda, 0.0, golpe)
+	if suelo >= 0.0:
+		_sumar_golpe(onda, suelo, 1.1)
+	return _normalizar(onda, volumen)
+
+
+func _sumar_golpe(onda: PackedFloat32Array, cuando: float, fuerza: float) -> void:
+	var fase := 0.0
+	var desde := int(cuando * FRECUENCIA)
+	for i in range(desde, onda.size()):
+		var s := float(i - desde) / FRECUENCIA
+		fase += (75.0 + 130.0 * exp(-s * 35.0)) / FRECUENCIA
+		onda[i] += sin(fase * TAU) * exp(-s * 22.0) * fuerza * minf(1.0, (i - desde) / 12.0)
 
 
 func _normalizar(onda: PackedFloat32Array, volumen: float) -> AudioStreamWAV:

@@ -1,6 +1,6 @@
 class_name EnemigoPavo
 extends CharacterBody3D
-## Mueve el modelo PavoFurioso64: espera, persigue, picotea y revienta.
+## Mueve el modelo PavoFurioso64: espera, persigue, picotea y se desploma.
 
 signal muerto
 signal golpeado
@@ -23,6 +23,7 @@ var _lado := 1.0
 var _atasco := 0.0
 var _empuje := Vector3.ZERO
 var _origen := Transform3D()
+var _charla := 0.0
 
 
 func _ready() -> void:
@@ -59,7 +60,8 @@ func despertar() -> void:
 	if _despierto:
 		return
 	_despierto = true
-	Sonidos.tocar("pavo", global_position)
+	_charla = randf_range(2.5, 6.0)
+	Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 12.0)
 	for otro: Node3D in get_tree().get_nodes_in_group("pavos"):
 		if otro.global_position.distance_to(global_position) < 5.0:
 			(otro as EnemigoPavo).despertar.call_deferred()
@@ -72,23 +74,22 @@ func recibir_dano(cantidad: int, direccion: Vector3) -> void:
 	_empuje = Vector3(direccion.x, 0, direccion.z) * (3.0 + cantidad)
 	despertar()
 	golpeado.emit()
-	Sonidos.tocar("golpe_pavo", global_position + Vector3.UP * 0.7, 16.0)
 	if vida <= 0:
 		_morir()
 		return
+	Sonidos.tocar("golpe_pavo", global_position + Vector3.UP * 0.7, 16.0)
 	_cambiar("hit")
 
 
 func _morir() -> void:
 	remove_from_group("pavos")
 	collision_layer = 0
-	collision_mask = 0
-	set_physics_process(false)
-	Sonidos.tocar("muerte", global_position)
-	_modelo.explotar()
+	collision_mask = 1
+	Sonidos.tocar("muerte_pavo", global_position + Vector3.UP * 0.7, 16.0)
+	# Solo plumas: el cuerpo se queda, cae y se borra poco a poco
+	_modelo._estallido(Vector2(0.09, 0.24), 16, [_modelo.color_cuerpo, _modelo.color_pecho, _modelo.color_cola, _modelo.color_crema], 1.4, 3.0, Vector3(0, -3.0, 0), 1.6)
+	MuerteEnemigo.desplomar(_modelo).terminada.connect(queue_free)
 	muerto.emit()
-	# Las partículas cuelgan de este nodo: se espera a que acaben.
-	get_tree().create_timer(2.0, false).timeout.connect(queue_free)
 
 
 func _cambiar(estado: String) -> void:
@@ -109,6 +110,13 @@ func _physics_process(delta: float) -> void:
 	_reloj += delta
 	_descanso -= delta
 	velocity.y -= GRAVEDAD * delta
+	if vida <= 0:
+		# Muerto: solo resbala un poco por el golpe
+		_empuje = _empuje.move_toward(Vector3.ZERO, 12.0 * delta)
+		velocity.x = _empuje.x
+		velocity.z = _empuje.z
+		move_and_slide()
+		return
 	var plano := Vector3.ZERO
 	var hacia := objetivo.global_position - global_position
 	var altura := hacia.y
@@ -118,6 +126,10 @@ func _physics_process(delta: float) -> void:
 		if _ve_al_jugador():
 			despertar()
 	elif objetivo.vivo:
+		_charla -= delta
+		if _charla <= 0.0:
+			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
+			_charla = randf_range(3.0, 7.0)
 		var frente := hacia.normalized()
 		if distancia > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(-frente.x, -frente.z), 9.0 * delta)
