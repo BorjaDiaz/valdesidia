@@ -17,7 +17,7 @@ Hace falta Godot 4.8. Importa `project.godot` y pulsa F5. El recorrido va de la 
 | Alternar disparo normal y secundario | Q | Y |
 | Pausa | Esc | Start |
 
-La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; la mano y sus animaciones, en el nodo `VistaArma` de `juego/vista_arma.tscn`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
+La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; el balón, en `juego/balon.gd` y su patada en `juego/pierna_balon.gd`; la mano y sus animaciones, en el nodo `VistaArma` de `juego/vista_arma.tscn`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
 
 ## Carpetas
 

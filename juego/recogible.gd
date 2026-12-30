@@ -1,10 +1,8 @@
 class_name Recogible
 extends Area3D
-## Objeto que se coge al pasar por encima: "croqueta", "garbanzos" o "trabuco".
+## Objeto que se coge al pasar por encima: "croqueta", "balones" (una red) o "balon" (el primero).
 
 signal recogido(tipo: String)
-
-const COLORES := {"croqueta": Color("c98a3a"), "garbanzos": Color("d9c27a"), "trabuco": Color("a98a3c")}
 
 var tipo := "croqueta"
 var _malla: MeshInstance3D
@@ -27,21 +25,22 @@ func _ready() -> void:
 			c.rings = 3
 			_malla.mesh = c
 			_malla.rotation.z = PI / 2.0
-		"garbanzos":
-			var b := BoxMesh.new()
-			b.size = Vector3(0.3, 0.4, 0.2)
-			_malla.mesh = b
+		"balones":
+			# Una red con tres
+			for i in 3:
+				var b := MeshInstance3D.new()
+				b.mesh = Balon.esfera(0.17)
+				b.material_override = Balon.material(false)
+				b.position = Vector3(0.18, 0, 0).rotated(Vector3.UP, TAU * i / 3.0)
+				_malla.add_child(b)
 		_:
-			var t := CylinderMesh.new()
-			t.top_radius = 0.16
-			t.bottom_radius = 0.06
-			t.height = 0.9
-			t.radial_segments = 8
-			_malla.mesh = t
-			_malla.rotation.z = PI / 2.4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = COLORES[tipo]
-	_malla.material_override = m
+			_malla.mesh = Balon.esfera(0.26)
+	if tipo == "croqueta":
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("c98a3a")
+		_malla.material_override = m
+	else:
+		_malla.material_override = Balon.material(false)
 	add_child(_malla)
 	body_entered.connect(_al_entrar)
 
@@ -57,10 +56,8 @@ func _al_entrar(cuerpo: Node3D) -> void:
 		return
 	match tipo:
 		"croqueta": j.curar(30)
-		"garbanzos":
-			j.municion += 6
-			j.cambio.emit()
-		"trabuco": j.coger_trabuco(10)
+		"balones": j.coger_balones(4)
+		"balon": j.coger_balones(6)
 	Sonidos.tocar("recoger")
 	recogido.emit(tipo)
 	queue_free()

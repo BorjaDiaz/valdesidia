@@ -14,8 +14,8 @@ const PAVOS := [
 ]
 ## [tipo, x, z]
 const OBJETOS := [
-	["croqueta", 3.8, -30.0], ["trabuco", -8.5, -47.0], ["croqueta", -7.5, -45.2],
-	["garbanzos", 3.8, -56.0], ["croqueta", -3.8, -70.0], ["garbanzos", 0.0, -72.0],
+	["croqueta", 3.8, -30.0], ["balon", -8.5, -47.0], ["croqueta", -7.5, -45.2],
+	["balones", 3.8, -56.0], ["croqueta", -3.8, -70.0], ["balones", 0.0, -72.0],
 ]
 ## Obstáculos: [centro, tamaño, color]
 const OBSTACULOS := [
@@ -35,7 +35,7 @@ const MOMENTOS := [
 	[-15.0, "whatsapp", ["Puri: ¿Qué son esos gritos?", "Loli: Mi marido.", "Puri: Ah, vale."]],
 	[-33.0, "decir", ["Vecina: ¡Niño! No salgas en la tele con esa pinta."]],
 	[-53.0, "whatsapp", ["Fermín: Que no se muera ningún pavo en plano.", "Fermín: Están facturados como actividad cultural."]],
-	[-66.0, "decir", ["Vecino: ¿Eso es un trabuco?", "Paquito: Sí.", "Vecino: Pues a partir de las diez, no."]],
+	[-66.0, "decir", ["Vecino: Aquí está prohibido jugar a la pelota.", "Paquito: Están atacando los pavos.", "Vecino: Los pavos no pone nada."]],
 	[-78.0, "whatsapp", ["Ayuntamiento: Gran ambiente en la muestra de ave viva."]],
 ]
 
@@ -122,9 +122,9 @@ func _al_cambiar_modo(nombre: String) -> void:
 
 
 func _al_recoger(tipo: String) -> void:
-	if tipo == "trabuco":
+	if tipo == "balon":
 		_control = Vector3(-3.0, 0.1, -47.0)
-		_ui.decir(["Paquito: Pone «solo socios».", "Paquito: Tampoco pone nada de menores."])
+		_ui.decir(["Paquito: Un balón de los duros.", "Paquito: Este dejó sin hijos al profesor de gimnasia."])
 
 
 func _al_caer() -> void:
@@ -133,8 +133,8 @@ func _al_caer() -> void:
 	await get_tree().create_timer(1.8, false).timeout
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
 		p.reiniciar()
-	if _jugador.tiene_trabuco:
-		_jugador.municion = maxi(_jugador.municion, 6)
+	if _jugador.tiene_balon:
+		_jugador.municion = maxi(_jugador.municion, 5)
 	_jugador.reaparecer(_control)
 
 

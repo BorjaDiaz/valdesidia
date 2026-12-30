@@ -23,19 +23,21 @@ const VISION_APUNTANDO := 62.0
 
 const VELOCIDAD_PELOTA := 27.0
 const CADENCIA_PELOTA := 0.42
-const CADENCIA_TRABUCO := 0.85
-const GARBANZOS := 9
-const DISPERSION := 0.085
-const ALCANCE_TRABUCO := 22.0
+const CADENCIA_BALON := 0.75
+const CADENCIA_MOJADO := 1.15
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
-const MODOS := [["Bola de nieve", "Bola meada"], ["Trabuco"]]
+const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Balón mojado"]]
 
 var paciencia := 100
-var municion := 0
-var tiene_trabuco := false
-var arma := 0                       ## 0 = pelota, 1 = trabuco
+var municion := 0:                  ## Balones que quedan
+	set(v):
+		municion = v
+		if _vista:
+			_vista.quedan_balones(v > 0)
+var tiene_balon := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón
 var modos := [0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
@@ -93,7 +95,7 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func elegir_arma(cual: int) -> void:
-	if cual == arma or (cual == 1 and not tiene_trabuco):
+	if cual == arma or (cual == 1 and not tiene_balon):
 		return
 	arma = cual
 	_pelota_en = -1.0
@@ -112,14 +114,25 @@ func alternar_disparo() -> void:
 	modos[arma] = (modos[arma] + 1) % MODOS[arma].size()
 	if arma == 0:
 		_espera = maxf(_espera, _vista.mojar(modos[0] == 1))
+	else:
+		_espera = maxf(_espera, _vista.mojar_balon(modos[1] == 1))
+		if modos[1] == 1:
+			Sonidos.tocar("remojo")
 	modo_cambiado.emit(MODOS[arma][modos[arma]])
 	cambio.emit()
 
 
-func coger_trabuco(balas: int) -> void:
-	tiene_trabuco = true
-	municion += balas
+func coger_balones(cuantos: int) -> void:
+	tiene_balon = true
+	municion += cuantos
 	elegir_arma(1)
+	cambio.emit()
+
+
+## Ha vuelto a pisar un balón que ya había chutado.
+func recuperar_balon() -> void:
+	municion += 1
+	Sonidos.tocar("recoger")
 	cambio.emit()
 
 
@@ -195,18 +208,35 @@ func _disparar() -> void:
 		_pelota_en = _vista.tiempo_suelta()     # sale en el latigazo del brazo
 		disparo.emit()
 	elif municion > 0:
-		_espera = CADENCIA_TRABUCO
-		municion -= 1
-		_disparar_trabuco()
+		_espera = CADENCIA_MOJADO if modos[1] == 1 else CADENCIA_BALON
+		_pelota_en = _vista.patear()
 		disparo.emit()
-		cambio.emit()
 	else:
 		_espera = 0.3
 		Sonidos.tocar("sin_balas")
 		elegir_arma(0)
 
 
+func _chutar() -> void:
+	var b := Balon.new()
+	b.mojado = modos[1] == 1
+	b.dueno = self
+	get_parent().add_child(b)
+	var frente := -camara.global_basis.z
+	b.global_position = camara.global_position + frente * 0.5
+	b.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov))
+	b.linear_velocity = frente * (Balon.VELOCIDAD_MOJADO if b.mojado else Balon.VELOCIDAD) + Vector3.UP * (2.0 if b.mojado else 1.0)
+	b.angular_velocity = camara.global_basis.x * -18.0
+	_temblor = maxf(_temblor, 0.45 if b.mojado else 0.25)
+	Sonidos.tocar("chut_mojado" if b.mojado else "chut")
+	municion -= 1
+	cambio.emit()
+
+
 func _soltar_pelota() -> void:
+	if arma == 1:
+		_chutar()
+		return
 	var p := Pelota.new()
 	p.meada = _lanza_meada
 	get_parent().add_child(p)
@@ -215,24 +245,6 @@ func _soltar_pelota() -> void:
 	p.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov))
 	p.linear_velocity = frente * VELOCIDAD_PELOTA + Vector3.UP * 1.2
 	Sonidos.tocar("lanzar")
-
-
-func _disparar_trabuco() -> void:
-	Sonidos.tocar("trabuco")
-	_temblor = maxf(_temblor, 0.45)
-	_vista.retroceder()
-	var origen := camara.global_position
-	var golpes := {}
-	for i in GARBANZOS:
-		var desvio := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * DISPERSION
-		var dir := (camara.global_basis * Vector3(desvio.x, desvio.y, -1.0)).normalized()
-		var rayo := PhysicsRayQueryParameters3D.create(origen, origen + dir * ALCANCE_TRABUCO, 1 | 4)
-		var r := get_world_3d().direct_space_state.intersect_ray(rayo)
-		if not r.is_empty() and (r.collider as Node).has_method("recibir_dano"):
-			golpes[r.collider] = golpes.get(r.collider, 0) + 1
-	for quien: Node in golpes:
-		# Con 5 garbanzos de 9 cae un pavo entero; de lejos solo se lleva un susto.
-		quien.call("recibir_dano", ceili(golpes[quien] * 0.6), -camara.global_basis.z)
 
 
 func _animar(delta: float, entrada: Vector2, corre: bool, apunta: bool) -> void:

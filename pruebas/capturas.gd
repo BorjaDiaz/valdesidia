@@ -24,15 +24,15 @@ func _ready() -> void:
 	_j.recibir_dano(38, Vector3.ZERO)
 	await _pasar(3)
 	await _foto("3_golpe")
-	_j.coger_trabuco(10)
+	_j.coger_balones(10)
 	await _pasar(6)
 	await _foto("4_cambio")
 	_n._ui.decir(["Fermín: La ambulancia tarda 40 minutos, sí, pero estas luces nos las copian en la capital."])
 	await _pasar(45)
-	await _foto("5_trabuco")
+	await _foto("5_balon")
 	_j._disparar()
 	await _pasar(3)
-	await _foto("6_retroceso")
+	await _foto("6_patada")
 	# Pegado a la pared: el arma no debe atravesarla
 	await _poner(Vector3(4.6, 0.1, -36))
 	_j.rotation.y = -PI / 2.0

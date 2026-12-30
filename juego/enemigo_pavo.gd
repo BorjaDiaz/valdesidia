@@ -10,6 +10,9 @@ const ALCANCE := 1.7
 const DANO := 12
 const GRAVEDAD := 22.0
 const LENTO_ASCO := 0.35           ## Velocidad que le queda con el asco
+const SALTITO := 3.4               ## Impulso de cada salto cuando le escuece
+const COLOR_ASCO := Color(1.0, 0.86, 0.25)
+const BRILLO_ASCO := Color(0.34, 0.27, 0.0)
 const ARCADAS := 1.4               ## Segundos entre arcada y arcada
 
 var objetivo: Jugador
@@ -28,6 +31,7 @@ var _origen := Transform3D()
 var _charla := 0.0
 var _asco := 0.0
 var _arcada := 0.0
+var _picor := 0.0
 var _peste: CPUParticles3D
 
 
@@ -57,6 +61,8 @@ func reiniciar() -> void:
 	velocity = Vector3.ZERO
 	_empuje = Vector3.ZERO
 	_despierto = false
+	_picor = 0.0
+	_asco = maxf(_asco, 0.001)
 	_quitar_asco()
 	vida = 3
 	_cambiar("idle")
@@ -106,7 +112,7 @@ func asquear(segundos: float) -> void:
 		return
 	despertar()
 	if _asco <= 0.0:
-		_tenir(Color(1.0, 0.86, 0.25))
+		_tenir(COLOR_ASCO, BRILLO_ASCO)
 		if _peste == null:
 			_peste = _crear_peste()
 		_peste.emitting = true
@@ -119,12 +125,21 @@ func asquear(segundos: float) -> void:
 func _quitar_asco() -> void:
 	if _asco > 0.0:
 		_tenir(Color.WHITE)
-		_peste.emitting = false
+		if _peste:
+			_peste.emitting = false
 	_asco = 0.0
 
 
+## Le han dado con el balón: se pone rojo y pega saltos sin atacar hasta que se le pasa.
+func escocer(segundos: float) -> void:
+	if vida <= 0:
+		return
+	_picor = segundos
+	_tenir(Color(1.0, 0.45, 0.38), Color(0.34, 0.03, 0.02))
+
+
 ## Tiñe solo a este pavo, con copias de sus materiales. Con blanco recupera los suyos.
-func _tenir(color: Color) -> void:
+func _tenir(color: Color, brillo := Color.BLACK) -> void:
 	var copias := {}
 	for malla: MeshInstance3D in _modelo.get_node("Raiz").find_children("*", "MeshInstance3D", true, false):
 		malla.material_override = null
@@ -136,7 +151,7 @@ func _tenir(color: Color) -> void:
 			# Aclara además de teñir: el plumaje es tan oscuro que el amarillo no se vería
 			copias[original].albedo_color = color
 			copias[original].emission_enabled = true
-			copias[original].emission = Color(0.34, 0.27, 0.0)
+			copias[original].emission = brillo
 		malla.material_override = copias[original]
 
 
@@ -218,6 +233,8 @@ func _physics_process(delta: float) -> void:
 				_cambiar("hit")
 		else:
 			_charla -= delta
+		if _picor > 0.0:
+			_saltar_de_dolor(delta)
 		if _charla <= 0.0:
 			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
 			_charla = randf_range(3.0, 7.0)
@@ -240,16 +257,27 @@ func _physics_process(delta: float) -> void:
 				if _estado != "walk":
 					_cambiar("walk")
 				if distancia < ALCANCE and absf(altura) < 1.4:
-					if _descanso <= 0.0 and _asco <= 0.0:
+					if _descanso <= 0.0 and _asco <= 0.0 and _picor <= 0.0:
 						_cambiar("peck")
 				else:
 					plano = _rodear(frente, delta) * velocidad * (LENTO_ASCO if _asco > 0.0 else 1.0)
 	elif _estado != "idle":
 		_cambiar("idle")
+	if _picor > 0.0:
+		plano = Vector3.ZERO
 	_empuje = _empuje.move_toward(Vector3.ZERO, 16.0 * delta)
 	velocity.x = plano.x + _empuje.x
 	velocity.z = plano.z + _empuje.z
 	move_and_slide()
+
+
+func _saltar_de_dolor(delta: float) -> void:
+	_picor -= delta
+	if _picor <= 0.0:
+		_tenir(COLOR_ASCO if _asco > 0.0 else Color.WHITE, BRILLO_ASCO if _asco > 0.0 else Color.BLACK)
+	elif is_on_floor():
+		velocity.y = SALTITO
+		_cambiar("hit")
 
 
 ## Si choca y no avanza, se va hacia un lado; si sigue atascado, prueba el otro.

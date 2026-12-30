@@ -12,7 +12,13 @@ func _ready() -> void:
 	_efectos["cremallera"] = [_crear_cremallera(), _crear_cremallera(), _crear_cremallera()]
 	_efectos["chorro"] = [load("res://sonidos/chorro_1.wav"), load("res://sonidos/chorro_2.wav"), load("res://sonidos/chorro_3.wav")]
 	_efectos["chof"] = _crear(0.18, 560.0, 150.0, 0.35, 0.5, 34.0)
-	_efectos["trabuco"] = _crear(0.4, 140.0, 35.0, 0.75, 0.9)
+	# Balón: [golpe grave, timbre del cuero, chasquido, duración, volumen]
+	_efectos["chut"] = _crear_balonazo(105.0, 330.0, 0.5, 0.2, 0.85)
+	_efectos["chut_mojado"] = _crear_balonazo(75.0, 210.0, 0.7, 0.24, 0.9)
+	_efectos["bote"] = _crear_balonazo(150.0, 440.0, 0.25, 0.22, 0.6)
+	_efectos["plas"] = _crear_balonazo(190.0, 520.0, 2.6, 0.26, 0.95)
+	_efectos["plaf"] = _crear_balonazo(90.0, 240.0, 1.8, 0.34, 0.95)
+	_efectos["remojo"] = _crear(0.3, 420.0, 120.0, 0.7, 0.45, 22.0)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()
@@ -66,6 +72,27 @@ func _crear(duracion: float, desde: float, hasta: float, ruido: float, volumen: 
 			v *= 0.55 + 0.45 * sin(float(i) / FRECUENCIA * gorjeo * TAU)
 		datos.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
 	return _envolver(datos)
+
+
+## Balón contra algo: golpe grave que cae, timbre hueco del cuero y el chasquido de la piel.
+func _crear_balonazo(grave: float, timbre: float, chasquido: float, duracion: float, volumen: float) -> AudioStreamWAV:
+	var n := int(duracion * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var piel := PackedFloat32Array()
+	piel.resize(n)
+	var fase := 0.0
+	for i in n:
+		var t := float(i) / FRECUENCIA
+		fase += grave * (1.0 + 0.9 * exp(-t * 45.0)) * TAU / FRECUENCIA
+		var cola := minf((n - i) / 300.0, 1.0)
+		onda[i] = cola * (sin(fase) * exp(-t * 26.0) + 0.3 * sin(t * timbre * TAU) * exp(-t * 20.0) + 0.14 * sin(t * timbre * 1.73 * TAU) * exp(-t * 30.0))
+		# La palma no llega toda a la vez: tres chasquidos pegados
+		var golpe := exp(-t * 260.0) + 0.7 * float(t > 0.004) * exp(-maxf(t - 0.004, 0.0) * 200.0) + 0.5 * float(t > 0.009) * exp(-maxf(t - 0.009, 0.0) * 95.0)
+		piel[i] = randf_range(-1.0, 1.0) * golpe * chasquido
+		onda[i] += piel[i] * 0.22
+	_sumar_resonancia(onda, piel, 0, 1500.0, 1150.0, 1.6, 0.5)
+	return _normalizar(onda, volumen)
 
 
 ## Brazo cortando el aire: soplido grave que entra suave, pasa rápido y se apaga.

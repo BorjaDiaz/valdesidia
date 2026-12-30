@@ -25,9 +25,9 @@ func _ready() -> void:
 		await _hasta(func() -> bool: return v._lanzando >= paso[1])
 		await _foto(paso[0])
 	_j._disparar()
-	_j.coger_trabuco(5)
+	_j.coger_balones(5)
 	await _hasta(func() -> bool: return v._visible == 1 and v._bajada == 0.0)
-	await _foto("8_trabuco")
+	await _foto("8_balon")
 	get_tree().quit()
 
 
