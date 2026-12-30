@@ -71,10 +71,7 @@ func _draw() -> void:
 			_vaca(Vector2(58, 34))
 		return
 	if arma == 7:
-		if modo == 1:
-			_abuelo(Vector2(58, 38))
-		else:
-			_lata(Vector2(58, 34))
+		_abuelo(Vector2(58, 38), modo == 1)
 		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
@@ -117,21 +114,7 @@ func _radio(c: Vector2) -> void:
 	draw_rect(Rect2(c + Vector2(-7, 5), Vector2(14, 6)), Color("17181b"))
 
 
-func _lata(c: Vector2) -> void:
-	for b: Array in [[Color.BLACK, 3.0], [Color("c62f2b"), 0.0]]:
-		var g: float = b[1]
-		draw_rect(Rect2(c + Vector2(-15 - g, -18 - g), Vector2(30 + g * 2, 38 + g * 2)), b[0])
-	draw_rect(Rect2(c + Vector2(-15, -5), Vector2(30, 13)), Color("f3e3b8"))
-	for y: float in [-20.0, 17.0]:
-		draw_rect(Rect2(c + Vector2(-17, y), Vector2(34, 4)), Color("b9bec6"))
-	for k: Array in [[-7, 1], [1, 3], [8, 0]]:
-		draw_circle(c + Vector2(k[0], k[1]), 3.2, Color("8a4a1c"))
-	for k: Array in [[-6, -27, 6.0], [5, -31, 7.5]]:
-		draw_circle(c + Vector2(k[0], k[1]), k[2] + 2.5, Color.BLACK)
-		draw_circle(c + Vector2(k[0], k[1]), k[2], Color("a8c93f"))
-
-
-func _abuelo(c: Vector2) -> void:
+func _abuelo(c: Vector2, dormido: bool) -> void:
 	for b: Array in [[Color.BLACK, 3.0], [Color("eab08a"), 0.0]]:
 		var g: float = b[1]
 		for lado: float in [-1.0, 1.0]:
@@ -143,7 +126,11 @@ func _abuelo(c: Vector2) -> void:
 		draw_circle(c + Vector2(-17, -13), 5.5 + g, b[0])
 		draw_circle(c + Vector2(17, -17), 5.5 + g, b[0])
 	for lado: float in [-1.0, 1.0]:
-		draw_line(c + Vector2(4 * lado, -2), c + Vector2(12 * lado, -2), Color("4a2a20"), 2.5)
+		if dormido:
+			draw_line(c + Vector2(4 * lado, -2), c + Vector2(12 * lado, -2), Color("4a2a20"), 2.5)
+		else:
+			draw_circle(c + Vector2(7 * lado, -4), 5.5, Color.WHITE)
+			draw_circle(c + Vector2(6 * lado, -4), 1.8, Color("15110f"))
 		draw_line(c + Vector2(0, 8), c + Vector2(13 * lado, 12), Color("f4f2ec"), 6.0)
 	draw_circle(c + Vector2(0, 3), 5.5, Color("d98f6c"))
 

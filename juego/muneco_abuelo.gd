@@ -1,7 +1,7 @@
-class_name LataFabada
+class_name MunecoAbuelo
 extends Node3D
-## La lata de fabada en vuelo: bota y rueda como una granada, se va hinchando y revienta en un pedo.
-## Si da a alguien o a un cartel, revienta en el acto.
+## El muñeco del abuelo en vuelo: da vueltas, bota como una granada, se va hinchando y revienta en
+## un pedo. Si da a alguien o a un cartel, revienta en el acto.
 
 const VELOCIDAD := 16.0
 const SUBE := 3.2
@@ -9,12 +9,14 @@ const CAIDA := 20.0
 const BOTE := 0.46                 ## Velocidad que conserva en cada bote
 const MECHA := 1.45
 const RADIO := 0.13
-const TALLA := 1.7
+const TALLA := 0.95
 
 var velocidad := Vector3.ZERO
 var dueno: Jugador
 var _dibujo: Node3D
-var _lata: Node3D
+var _muneco: Node3D
+var _abuelo: Node3D
+var _quejado := false
 var _reloj := 0.0
 var _humo := 0.0
 var _giro := Vector3.RIGHT
@@ -25,9 +27,12 @@ func _ready() -> void:
 	_bola.radius = RADIO
 	_dibujo = Node3D.new()
 	add_child(_dibujo)
-	_lata = Fabada.lata()
-	_lata.scale = Vector3.ONE * TALLA
-	_dibujo.add_child(_lata)
+	_muneco = Node3D.new()
+	_muneco.scale = Vector3.ONE * TALLA
+	_dibujo.add_child(_muneco)
+	_abuelo = Abuelo.dibujar()
+	_abuelo.position.y = -0.17        # gira por la barriga
+	_muneco.add_child(_abuelo)
 
 
 ## Solo afecta al dibujo: sale de la mano y se junta enseguida con su trayectoria real.
@@ -45,15 +50,14 @@ func _physics_process(delta: float) -> void:
 	var plano := Vector3(velocidad.x, 0, velocidad.z)
 	if plano.length() > 0.2:
 		_giro = Vector3.UP.cross(plano).normalized()
-	_lata.global_rotate(_giro, (velocidad.length() * 0.9 + 1.0) * delta)
+	_muneco.global_rotate(_giro, (velocidad.length() * 0.9 + 1.0) * delta)
 	# Cada vez más hinchada y con más prisa
 	var k := _reloj / MECHA
-	_lata.scale = Vector3.ONE * TALLA * (1.0 + 0.3 * k * k + 0.12 * k * sin(_reloj * _reloj * 28.0))
-	(_lata.get_node("Tapa") as Node3D).rotation.x = -0.6 - 0.5 * absf(sin(_reloj * 26.0))
+	Abuelo.colgar(_abuelo, k * k, _reloj * 4.0)
 	_humo -= delta
 	if _humo <= 0.0 and _reloj > 0.12:
 		_humo = 0.07
-		Polvareda.soltar(get_parent(), global_position, Fabada.GAS, 1, 0.09 + 0.06 * k, Vector3.UP * 0.4, 0.45)
+		Polvareda.soltar(get_parent(), global_position, NubePedo.GAS, 1, 0.09 + 0.06 * k, Vector3.UP * 0.4, 0.45)
 	var paso := velocidad * delta
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _bola
@@ -83,7 +87,10 @@ func _physics_process(delta: float) -> void:
 		return
 	velocidad = velocidad.bounce(normal) * BOTE
 	if choque > 1.6:
-		Sonidos.tocar("lata", global_position, 9.0)
+		Sonidos.tocar("golpe", global_position, 5.0)
+		if not _quejado:
+			_quejado = true
+			Sonidos.tocar("queja", global_position, 11.0)
 	elif normal.y > 0.6:
 		velocidad.y = 0.0
 
@@ -91,6 +98,6 @@ func _physics_process(delta: float) -> void:
 func _reventar() -> void:
 	set_physics_process(false)
 	NubePedo.soltar(get_parent(), global_position + Vector3.UP * 0.25, dueno)
-	# Salen volando las alubias
-	Polvareda.soltar(get_parent(), global_position + Vector3.UP * 0.2, ["f4ead2", "c9702c", "f4ead2", "a5281c"], 18, 0.07, Vector3.UP * 5.0, 0.8)
+	# Se queda en nada: el relleno, la boina y las alpargatas
+	Polvareda.soltar(get_parent(), global_position + Vector3.UP * 0.2, ["f7f7f2", "ffffff", "23222a", "3f62a8"], 18, 0.08, Vector3.UP * 4.5, 0.8)
 	queue_free()

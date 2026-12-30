@@ -71,8 +71,8 @@ var _tupper: ManoTupper
 var _radio: ManoRadio
 var _gallina: ManoGallina
 var _bazuca: BazucaVacas
-var _fabada: ManoFabada
-var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador, 3 tupper, 4 radiocasete, 5 gallina, 6 bazuca de vacas, 7 fabada)
+var _muneco: ManoMuneco
+var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador, 3 tupper, 4 radiocasete, 5 gallina, 6 bazuca de vacas, 7 muñeco del abuelo)
 var _pedida := 0
 var _meada := false                ## Bola que se está viendo
 var _meada_pedida := false
@@ -149,10 +149,10 @@ func _ready() -> void:
 	_vm.add_child(_bazuca)
 	_bazuca.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
 	_bazuca.visible = false
-	_fabada = ManoFabada.new()
-	_vm.add_child(_fabada)
-	_fabada.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
-	_fabada.visible = false
+	_muneco = ManoMuneco.new()
+	_vm.add_child(_muneco)
+	_muneco.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
+	_muneco.visible = false
 	# La mano de la pelota va aparte: palma arriba y bola suelta encima.
 	_palma = ManoPalma.new()
 	_vm.add_child(_palma)
@@ -314,17 +314,17 @@ func quedan_vacas(cuantas: int) -> void:
 	_bazuca.quedan = cuantas
 
 
-## Lanza la lata o al abuelo. Devuelve los segundos hasta que sale de la mano.
-func lanzar_fabada() -> float:
-	return _fabada.lanzar()
+## Lanza el muñeco o al abuelo. Devuelve los segundos hasta que sale de la mano.
+func lanzar_muneco() -> float:
+	return _muneco.lanzar()
 
 
-func cambiar_fabada(si: bool) -> float:
-	return _fabada.cambiar(si)
+func cambiar_muneco(si: bool) -> float:
+	return _muneco.cambiar(si)
 
 
-func quedan_fabadas(cuantas: int) -> void:
-	_fabada.quedan = cuantas
+func quedan_munecos(cuantas: int) -> void:
+	_muneco.quedan = cuantas
 
 
 func quedan_balones(si: bool) -> void:
@@ -357,7 +357,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 			_radio.cancelar()
 			_gallina.cancelar()
 			_bazuca.cancelar()
-			_fabada.cancelar()
+			_muneco.cancelar()
 	elif _visible == 0 and _meada != _meada_pedida:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
@@ -376,7 +376,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 	_radio.visible = _visible == 4
 	_gallina.visible = _visible == 5
 	_bazuca.visible = _visible == 6
-	_fabada.visible = _visible == 7
+	_muneco.visible = _visible == 7
 	if _visible == 0:
 		_animar_palma(delta, apunta)
 		_gotear()
@@ -398,7 +398,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 		elif _visible == 6:
 			_bazuca.animar(delta)
 		else:
-			_fabada.animar(delta)
+			_muneco.animar(delta)
 
 	_balanceo = lerpf(_balanceo, movimiento, 1.0 - exp(-10.0 * delta))
 	_paso += delta * (7.0 + 3.0 * movimiento)
@@ -550,7 +550,7 @@ func origen_pelota(vision_jugador: float, tubo := 0) -> Vector3:
 	elif _visible == 6:
 		p = _bazuca.boca()
 	elif _visible == 7:
-		p = _fabada.boca()
+		p = _muneco.boca()
 	p += _vm.position
 	var ajuste := tan(deg_to_rad(vision_jugador) / 2.0) / tan(deg_to_rad(VISION) / 2.0)
 	return Vector3(p.x * ajuste, p.y * ajuste, p.z)

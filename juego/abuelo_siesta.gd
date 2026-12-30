@@ -7,7 +7,7 @@ extends Desatascador
 
 const RAPIDO := 21.0
 const PESA := 9.0                  ## Se suma a la caída del desatascador
-const TALLA := 1.5
+const TALLA := 0.95
 const ARMAR := 0.45                ## Segundos hasta que está listo en la pared
 const CERCA := 1.55                ## A esta distancia se despierta
 const APRETAR := 0.6               ## Lo que tarda en soltarlo cuando se despierta
@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 			_humo -= delta
 			if _humo <= 0.0:
 				_humo = 0.045
-				Polvareda.soltar(get_parent(), global_position, Fabada.GAS, 2, 0.13, -velocidad * 0.1, 0.5)
+				Polvareda.soltar(get_parent(), global_position, NubePedo.GAS, 2, 0.1, -velocidad * 0.1, 0.5)
 			_dibujo.scale = Vector3.ONE * TALLA * clampf((PROPULSADO - _reloj) * 4.0, 0.01, 1.0)
 			if _reloj >= PROPULSADO:
 				queue_free()

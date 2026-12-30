@@ -55,7 +55,6 @@ func _ready() -> void:
 	_efectos["ronquido"] = [load("res://sonidos/ronquido_1.wav"), load("res://sonidos/ronquido_2.wav"), load("res://sonidos/ronquido_3.wav")]
 	_efectos["queja"] = [load("res://sonidos/queja_1.wav"), load("res://sonidos/queja_2.wav")]
 	_efectos["apreton"] = [load("res://sonidos/apreton_1.wav"), load("res://sonidos/apreton_2.wav")]
-	_efectos["lata"] = [load("res://sonidos/lata_1.wav"), load("res://sonidos/lata_2.wav"), load("res://sonidos/lata_3.wav")]
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)

@@ -1,8 +1,9 @@
 class_name NubePedo
 extends Node3D
-## El pedo de la lata y del abuelo: un reventón que quita vida al momento y una nube verde que se
+## El pedo del muñeco y del abuelo: un reventón que quita vida al momento y una nube verde que se
 ## queda. Al que sigue dentro le dan arcadas y le va quitando corazones. A Paquito no le hace nada.
 
+const GAS := ["9fc23a", "7fa52e", "c3d85a"]
 const RADIO := 2.3
 const CERCA := 1.0                 ## Hasta aquí el reventón quita 2; de ahí a RADIO, 1
 const DE_LLENO := 3                ## Al que lo lleva pegado
@@ -34,7 +35,7 @@ static func soltar(padre: Node, punto: Vector3, dueno: Jugador, lleva: Node3D = 
 func _dibujar() -> void:
 	Polvareda.soltar(get_parent(), global_position, ["d6e86a", "a8c93f", "eef2a4"], 16, 0.42, Vector3.UP * 0.6, 0.45)
 	for i in 3:
-		var m := Croqueta.luz(Color(Fabada.GAS[i]))
+		var m := Croqueta.luz(Color(NubePedo.GAS[i]))
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.albedo_color.a = 0.0
 		_materiales.append(m)

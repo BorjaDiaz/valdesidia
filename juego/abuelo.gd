@@ -1,10 +1,10 @@
 @tool
 class_name Abuelo
 extends RefCounted
-## El abuelo de la siesta: boina, bigote, pantalón por el pecho y silla de playa. Caras planas, como la vaca.
+## El muñeco del abuelo: boina, bigote, pantalón por el pecho y silla de playa. Caras planas, como la vaca.
 ##
 ## Sentado en el origen, mirando a +Z. Las patas de la silla llegan a -ALTO y el respaldo, a -FONDO.
-## Las posturas se ponen en cada fotograma: dormir(), apretar(), agarrarse() y volar().
+## Las posturas se ponen en cada fotograma: colgar(), dormir(), apretar(), agarrarse() y volar().
 
 const ALTO := 0.17
 const FONDO := 0.15
@@ -40,6 +40,33 @@ static func dibujar() -> Node3D:
 		_pierna(cuerpo, lado)
 		_brazo(cuerpo, lado)
 	_cabeza(cuerpo)
+	# Es un muñeco: lleva la etiqueta de lavar cosida al culo y una anilla con cordel en la espalda
+	Radiocasete._caja(cuerpo, Desatascador._color(Color("f7f7f2")), Vector3(0.036, 0.05, 0.004), Vector3(0.075, 0.0, -0.1)).rotation = Vector3(0.5, 0, 0.3)
+	Radiocasete._palo(cuerpo, Desatascador._color(PELO), Vector3(0, 0.185, -0.08), Vector3(0.0, 0.14, -0.118), 0.005)
+	var anilla := TorusMesh.new()
+	anilla.inner_radius = 0.014
+	anilla.outer_radius = 0.022
+	anilla.rings = 10
+	anilla.ring_segments = 5
+	Radiocasete._poner(cuerpo, anilla, Desatascador._color(Color("e8c23a")), Vector3(0, 0.12, -0.122)).rotation.x = PI / 2.0
+	return t
+
+
+## De pie y en la silla, para recogerlos y para el campo de pruebas.
+static func suelto() -> Node3D:
+	var t := Node3D.new()
+	var uno := dibujar()
+	colgar(uno, 0.0, 0.0)
+	uno.scale = Vector3.ONE * 0.95
+	uno.position = Vector3(-0.2, 0.0, 0.0)
+	uno.rotation.y = 0.2
+	t.add_child(uno)
+	var otro := dibujar()
+	dormir(otro, 0.4)
+	otro.scale = Vector3.ONE * 0.95
+	otro.position = Vector3(0.2, 0.0, 0.0)
+	otro.rotation.y = -0.2
+	t.add_child(otro)
 	return t
 
 
@@ -143,6 +170,18 @@ static func _cabeza(cuerpo: Node3D) -> void:
 # ---------------------------------------------------------------------------
 # Posturas
 # ---------------------------------------------------------------------------
+## De trapo, sin silla: brazos y piernas sueltos. `k` de 0 a 1 es lo cerca que está de reventar.
+static func colgar(a: Node3D, k: float, reloj: float) -> void:
+	(a.get_node("Silla") as Node3D).visible = false
+	var tiembla := 0.09 * k * sin(reloj * 55.0)
+	_cara(a, true, k, 0.25 + 1.2 * k)
+	var cuerpo := a.get_node("Cuerpo") as Node3D
+	cuerpo.transform = Transform3D(Basis.from_scale(Vector3(1.0 + 0.45 * k + tiembla, 1.0 + 0.1 * k, 1.0 + 0.45 * k + tiembla)), Vector3.ZERO)
+	(cuerpo.get_node("Cabeza") as Node3D).rotation = Vector3(0.06 * sin(reloj * 2.9), 0, 0.09 * sin(reloj * 2.1) + tiembla)
+	var mece := 0.12 * sin(reloj * 2.5)
+	_miembros(a, Vector3(-0.15 + mece, 0, 0.55 + 0.7 * k), Vector3(-0.35, 0, 0.1), Vector3(1.25 + mece, 0.15 + 0.4 * k, 0), Vector3(0.1 - mece, 0, 0))
+
+
 ## `aire` va de 0 a 1 en cada ronquido: coge aire hasta 0,45 y lo suelta silbando.
 static func dormir(a: Node3D, aire: float) -> void:
 	var lleno := sin(clampf(aire / 0.45, 0.0, 1.0) * PI / 2.0) if aire < 0.45 else 1.0 - smoothstep(0.45, 0.95, aire)
