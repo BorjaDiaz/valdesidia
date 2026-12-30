@@ -234,7 +234,7 @@ func actualizar(j: Jugador) -> void:
 	_icono.arma = j.arma
 	_icono.modo = j.modos[j.arma]
 	_municion.visible = j.arma == 1        # la pelota es infinita
-	_municion.text = str(j.municion)
+	_municion.text = "∞" if j.municion_infinita else str(j.municion)
 
 
 ## Nombre del disparo recién elegido, o un aviso corto sobre el arma.

@@ -13,11 +13,14 @@ const LENTO_ASCO := 0.35           ## Velocidad que le queda con el asco
 const SALTITO := 3.4               ## Impulso de cada salto cuando le escuece
 const COLOR_ASCO := Color(1.0, 0.86, 0.25)
 const BRILLO_ASCO := Color(0.34, 0.27, 0.0)
+const COLOR_PICOR := Color(1.0, 0.45, 0.38)
+const BRILLO_PICOR := Color(0.34, 0.03, 0.02)
 const ARCADAS := 1.4               ## Segundos entre arcada y arcada
 
 var objetivo: Jugador
 var vida := 3
 var velocidad := 4.6
+var quieto := false                 ## Para el campo de pruebas: mira al jugador, pero ni anda ni pica
 var _modelo: PavoFurioso64
 var _despierto := false
 var _estado := "idle"
@@ -75,7 +78,7 @@ func despertar() -> void:
 	_charla = randf_range(2.5, 6.0)
 	Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 12.0)
 	for otro: Node3D in get_tree().get_nodes_in_group("pavos"):
-		if otro.global_position.distance_to(global_position) < 5.0:
+		if otro is EnemigoPavo and otro.global_position.distance_to(global_position) < 5.0:
 			(otro as EnemigoPavo).despertar.call_deferred()
 
 
@@ -135,13 +138,17 @@ func escocer(segundos: float) -> void:
 	if vida <= 0:
 		return
 	_picor = segundos
-	_tenir(Color(1.0, 0.45, 0.38), Color(0.34, 0.03, 0.02))
+	_tenir(COLOR_PICOR, BRILLO_PICOR)
 
 
-## Tiñe solo a este pavo, con copias de sus materiales. Con blanco recupera los suyos.
 func _tenir(color: Color, brillo := Color.BLACK) -> void:
+	tenir(_modelo, color, brillo)
+
+
+## Tiñe solo a este modelo, con copias de sus materiales. Con blanco recupera los suyos.
+static func tenir(modelo: Node3D, color: Color, brillo := Color.BLACK) -> void:
 	var copias := {}
-	for malla: MeshInstance3D in _modelo.get_node("Raiz").find_children("*", "MeshInstance3D", true, false):
+	for malla: MeshInstance3D in modelo.get_node("Raiz").find_children("*", "MeshInstance3D", true, false):
 		malla.material_override = null
 		if color == Color.WHITE:
 			continue
@@ -235,7 +242,7 @@ func _physics_process(delta: float) -> void:
 			_charla -= delta
 		if _picor > 0.0:
 			_saltar_de_dolor(delta)
-		if _charla <= 0.0:
+		if _charla <= 0.0 and not quieto:
 			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
 			_charla = randf_range(3.0, 7.0)
 		var frente := hacia.normalized()
@@ -253,6 +260,9 @@ func _physics_process(delta: float) -> void:
 				if _modelo.ha_terminado(_reloj, "peck"):
 					_descanso = randf_range(0.5, 0.9)
 					_cambiar("walk")
+			_ when quieto:
+				if _estado != "idle":
+					_cambiar("idle")
 			_:
 				if _estado != "walk":
 					_cambiar("walk")

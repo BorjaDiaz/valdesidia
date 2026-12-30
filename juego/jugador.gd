@@ -36,6 +36,7 @@ var municion := 0:                  ## Balones que quedan
 		municion = v
 		if _vista:
 			_vista.quedan_balones(v > 0)
+var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var arma := 0                       ## 0 = bola de nieve, 1 = balón
 var modos := [0, 0]                 ## Disparo elegido en cada arma
@@ -131,7 +132,8 @@ func coger_balones(cuantos: int) -> void:
 
 ## Ha vuelto a pisar un balón que ya había chutado.
 func recuperar_balon() -> void:
-	municion += 1
+	if not municion_infinita:
+		municion += 1
 	Sonidos.tocar("recoger")
 	cambio.emit()
 
@@ -229,7 +231,8 @@ func _chutar() -> void:
 	b.angular_velocity = camara.global_basis.x * -18.0
 	_temblor = maxf(_temblor, 0.45 if b.mojado else 0.25)
 	Sonidos.tocar("chut_mojado" if b.mojado else "chut")
-	municion -= 1
+	if not municion_infinita:
+		municion -= 1
 	cambio.emit()
 
 

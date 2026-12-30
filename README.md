@@ -23,6 +23,7 @@ La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`
 
 - `juego/`: el prototipo. El escenario son cajas grises a propósito.
 - `pruebas/`: un bot que recorre el nivel. Uso: `godot --headless --path . --fixed-fps 60 res://pruebas/bot.tscn`.
+- `pruebas/campo_pruebas.tscn`: campo de pruebas con los modelos y las armas en fila y munición infinita. Ábrela en Godot y pulsa F6. Para añadir un modelo o un arma, edita las listas del principio de `campo_pruebas.gd`.
 - `modelos/`: los tres modelos definitivos, generados por código. No se modifican.
 - `docs/capturas/`: capturas de los modelos en Godot.
 
