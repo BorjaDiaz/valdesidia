@@ -1,17 +1,17 @@
 class_name Balon
 extends RigidBody3D
 ## Balón duro de patio. Pica al que le da y se puede volver a recoger.
-## El normal va directo y golpea a uno solo. El "loco" va rebotando de enemigo en enemigo
-## y por las paredes, sin perder velocidad, hasta gastar sus rebotes.
+## El normal va directo y golpea a uno solo. El "loco" sale más fuerte y rebota en todo
+## hacia cualquier lado, sin control, hasta gastar sus rebotes.
 
 const RADIO := 0.17
 const VELOCIDAD := 38.0
-const VELOCIDAD_LOCO := 25.0
+const VELOCIDAD_LOCO := 46.0
 const DANO := 2
 const DANO_LOCO := 1               ## Por golpe: puede dar varias veces
-const BOTES_LOCO := 6              ## Rebotes antes de pararse, contando enemigos y paredes
-const PAUSA := 0.07                ## Se queda un instante en cada enemigo, para que se vea el golpe
-const BUSCA := 11.0                ## Metros a los que busca otro enemigo al rebotar
+const BOTES_LOCO := 10             ## Rebotes antes de pararse, contando enemigos y paredes
+const PAUSA := 0.04                ## Se queda un instante en cada enemigo, para que se vea el golpe
+const CAIDA_LOCO := 45.0           ## Lo que tira de él hacia abajo tras el primer bote, para que vuelva
 const PICOR := 1.3                 ## Segundos que se pasa el enemigo dando saltos
 const PELIGRO := 7.0               ## Por debajo de esta velocidad ya no duele
 const VIDA := 14.0
@@ -27,7 +27,6 @@ var _botes := 0
 var _ultimo_bote := -1.0
 var _rumbo := Vector3.ZERO         ## El loco va recto: la física no le quita velocidad
 var _pausa := 0.0
-var _dados := {}                   ## Enemigo -> golpes que le ha dado
 var _ultimo: PhysicsBody3D         ## Al último que ha dado
 var _gastado := false              ## Ya no hace daño
 var _ultimo_rastro := 0.0
@@ -114,6 +113,8 @@ func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
 	_antes = fisica.linear_velocity
 	if suelto:
 		_pausa -= fisica.step
+		if _botes > 0 and _pausa <= 0.0:
+			_rumbo.y -= CAIDA_LOCO * fisica.step
 		fisica.linear_velocity = _rumbo if _pausa <= 0.0 else Vector3.ZERO
 	if golpe.length() < 2.0:
 		return
@@ -124,7 +125,8 @@ func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
 		_ultimo_bote = _reloj
 		var contra := fisica.get_contact_collider_object(i)
 		if suelto:
-			_rumbo = _rebotar(contra, normal, golpe) * VELOCIDAD_LOCO
+			_rumbo = _al_azar(normal) * VELOCIDAD_LOCO
+			fisica.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 40.0
 			if is_instance_valid(contra) and contra.has_method("recibir_dano"):
 				_pausa = PAUSA
 				fisica.linear_velocity = Vector3.ZERO
@@ -133,28 +135,14 @@ func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
 		_chocar.call_deferred(contra, fisica.get_contact_collider_position(i), golpe)
 
 
-## Hacia dónde sale: rebota como en una pared, pero si hay otro enemigo a tiro se va a por él.
-func _rebotar(contra: Object, normal: Vector3, golpe: Vector3) -> Vector3:
-	var sale := golpe.bounce(normal).normalized()
-	var dio_a_alguien := is_instance_valid(contra) and contra.has_method("recibir_dano")
-	var mejor := sale
-	var cerca := INF
-	for otro: Node3D in get_tree().get_nodes_in_group("pavos"):
-		var hacia := otro.global_position + Vector3.UP * 0.8 - global_position
-		if otro == contra or hacia.length() > BUSCA:
-			continue
-		# Contra una pared solo se corrige un poco; de un enemigo a otro, lo que haga falta
-		if not dio_a_alguien and (hacia.dot(normal) < 0.0 or hacia.normalized().dot(sale) < 0.5):
-			continue
-		# Primero los que menos golpes llevan; entre ellos, el más cercano
-		var orden: float = hacia.length() + BUSCA * _dados.get(otro, 0)
-		if orden >= cerca:
-			continue
-		var rayo := PhysicsRayQueryParameters3D.create(global_position, otro.global_position + Vector3.UP * 0.8, 1)
-		if get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
-			cerca = orden
-			mejor = hacia.normalized()
-	return mejor
+## Sale hacia cualquier lado que no sea contra lo que acaba de tocar. Más bien a lo ancho
+## que hacia arriba, para que no se pierda en el cielo.
+func _al_azar(normal: Vector3) -> Vector3:
+	var sale := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+	sale.y = randf_range(-0.15, 0.25)
+	if sale.dot(normal) < 0.0:
+		sale = sale.bounce(normal)
+	return (sale + normal * 0.12).normalized()
 
 
 func _chocar(contra: Object, punto: Vector3, golpe: Vector3) -> void:
@@ -169,7 +157,6 @@ func _chocar(contra: Object, punto: Vector3, golpe: Vector3) -> void:
 	if is_instance_valid(contra) and contra.has_method("recibir_dano"):
 		if _gastado or golpe.length() < PELIGRO:
 			return
-		_dados[contra] = _dados.get(contra, 0) + 1
 		_gastado = not loco or _botes >= BOTES_LOCO      # el normal solo da a uno
 		Sonidos.tocar("plas", punto, 14.0)
 		contra.call("recibir_dano", DANO_LOCO if loco else DANO, golpe.normalized())

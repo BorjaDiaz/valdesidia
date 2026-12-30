@@ -167,10 +167,10 @@ func _muestra(arma: int) -> MeshInstance3D:
 # ---------------------------------------------------------------------------
 func _recinto() -> void:
 	_caja(Vector3(0, -0.5, -9), Vector3(26, 1, 30), "85857f")
-	_caja(Vector3(0, 2, -17), Vector3(26, 4, 0.5), "9a9a94")
-	_caja(Vector3(0, 2, 5), Vector3(26, 4, 0.5), "9a9a94")
+	_caja(Vector3(0, 3, -17), Vector3(26, 6, 0.5), "9a9a94")
+	_caja(Vector3(0, 3, 5), Vector3(26, 6, 0.5), "9a9a94")
 	for lado: float in [-1.0, 1.0]:
-		_caja(Vector3(lado * 12, 2, -8.5), Vector3(0.5, 4, 27), "8f8f8a")
+		_caja(Vector3(lado * 12, 3, -8.5), Vector3(0.5, 6, 27), "8f8f8a")
 
 
 func _caja(centro: Vector3, tam: Vector3, color: String) -> void:

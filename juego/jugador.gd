@@ -227,7 +227,7 @@ func _chutar() -> void:
 	b.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov))
 	b.linear_velocity = frente * (Balon.VELOCIDAD_LOCO if b.loco else Balon.VELOCIDAD) + Vector3.UP * (0.0 if b.loco else 0.6)
 	b.angular_velocity = camara.global_basis.x * -18.0
-	_temblor = maxf(_temblor, 0.45 if b.loco else 0.25)
+	_temblor = maxf(_temblor, 0.6 if b.loco else 0.25)
 	Sonidos.tocar("chut_fuerte" if b.loco else "chut")
 	if not municion_infinita:
 		municion -= 1
