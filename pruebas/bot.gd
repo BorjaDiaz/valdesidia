@@ -88,6 +88,8 @@ func _physics_process(delta: float) -> void:
 	var local := _j.global_basis.inverse() * plano
 	_eje("izquierda", "derecha", local.x)
 	_eje("adelante", "atras", local.z)
+	# Si se queda contra un obstáculo, lo salta
+	_pulsar("saltar", plano != Vector3.ZERO and _j.is_on_wall() and _j.get_real_velocity().length() < 0.5 and int(_t * 4.0) % 2 == 0)
 
 
 func _pulsar(accion: String, si: bool) -> void:

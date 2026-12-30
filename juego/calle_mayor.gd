@@ -21,10 +21,10 @@ const OBJETOS := [
 const OBSTACULOS := [
 	[Vector3(-3.2, 0.6, -18.0), Vector3(2.0, 1.2, 4.2), "7d8790"],     # coche
 	[Vector3(3.6, 0.65, -27.0), Vector3(1.4, 1.3, 2.4), "6d7a6f"],     # contenedor
-	[Vector3(-1.8, 0.5, -31.5), Vector3(4.0, 1.0, 0.3), "b9a46a"],     # valla
+	[Vector3(-1.8, 0.3, -31.5), Vector3(4.0, 0.6, 0.3), "b9a46a"],     # valla
 	[Vector3(2.8, 0.6, -51.5), Vector3(2.0, 1.2, 4.2), "8b8179"],      # coche
 	[Vector3(-3.0, 0.45, -57.0), Vector3(2.6, 0.9, 1.6), "a39a88"],    # palé de ladrillos
-	[Vector3(1.6, 0.5, -68.0), Vector3(4.4, 1.0, 0.3), "b9a46a"],      # valla
+	[Vector3(1.6, 0.3, -68.0), Vector3(4.4, 0.6, 0.3), "b9a46a"],      # valla
 	[Vector3(-2.6, 0.45, -75.0), Vector3(1.6, 0.9, 1.6), "a39a88"],    # palé
 	[Vector3(2.8, 0.65, -76.5), Vector3(1.4, 1.3, 2.4), "6d7a6f"],     # contenedor
 ]
