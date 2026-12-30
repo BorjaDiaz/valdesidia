@@ -72,10 +72,10 @@ func recibir_dano(cantidad: int, direccion: Vector3) -> void:
 	_empuje = Vector3(direccion.x, 0, direccion.z) * (3.0 + cantidad)
 	despertar()
 	golpeado.emit()
+	Sonidos.tocar("golpe_pavo", global_position + Vector3.UP * 0.7, 16.0)
 	if vida <= 0:
 		_morir()
 		return
-	Sonidos.tocar("golpe", global_position)
 	_cambiar("hit")
 
 
