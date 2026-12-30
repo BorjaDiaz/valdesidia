@@ -123,40 +123,35 @@ func _crear_meada() -> AudioStreamWAV:
 		onda[j] = lima
 	_nivelar(onda, 0, n, 0.062)
 
-	# Chorro: un siseo continuo de agua con borboteos graves encima. Afloja al final y
-	# se queda en tres goteos.
+	# Chorro: siseo continuo de agua y salpicaduras de ruido encima, cada una con un color
+	# distinto. Nada de notas: en cuanto una gota tiene tono, suena a burbuja.
 	var desde := n + int(HUECO * FRECUENCIA)
 	var m := int(CHORRO * FRECUENCIA)
-	var siseo := PackedFloat32Array()
-	siseo.resize(m)
-	var presion := 1.0
-	for j in m:
-		var t := float(j) / m
-		if j % 400 == 0:
-			presion = randf_range(0.75, 1.15)
-		siseo[j] = randf_range(-1.0, 1.0) * presion * minf(t * 12.0, 1.0) * (1.0 - smoothstep(0.62, 0.8, t))
-	i = 0
-	while i < m * 0.76:
-		_sumar_chasquido(siseo, i, randf_range(0.3, 1.5), 0.0015)
-		i += int(randf_range(0.002, 0.012) * FRECUENCIA)
 	var alto := 0.0
 	var bajo := 0.0
-	var mudo := 0.0
+	var grave := 0.0
+	var presion := 1.0
+	var va := 1.0
 	for j in m:
-		alto += 0.72 * (siseo[j] - alto)
-		bajo += 0.42 * (alto - bajo)
-		mudo += 0.1 * (alto - mudo)
-		onda[desde + j] += 0.3 * (alto - bajo) + 0.1 * (bajo - mudo)
+		var t := float(j) / m
+		if j % 500 == 0:
+			va = randf_range(0.7, 1.2)
+		presion += 0.004 * (va - presion)
+		var ruido := randf_range(-1.0, 1.0) * presion * minf(t * 14.0, 1.0) * (1.0 - smoothstep(0.66, 0.84, t))
+		alto += 0.75 * (ruido - alto)
+		bajo += 0.4 * (alto - bajo)
+		grave += 0.12 * (alto - grave)
+		onda[desde + j] += 0.075 * (alto - bajo) + 0.05 * (bajo - grave) + 0.03 * grave
 	i = 0
-	while i < m * 0.74:
+	while i < m * 0.8:
 		var t := float(i) / m
-		var tono := randf_range(260.0, 480.0) if randf() < 0.78 else randf_range(550.0, 950.0)
-		_sumar_burbuja(onda, desde + i, tono, randf_range(0.12, 0.42) * minf(0.4 + t * 6.0, 1.0) * (1.0 - smoothstep(0.6, 0.85, t)))
-		i += int(randf_range(0.006, 0.034) * FRECUENCIA)
+		var fuerza := (0.05 + 0.5 * pow(randf(), 3.5)) * minf(0.3 + t * 8.0, 1.0) * (1.0 - smoothstep(0.62, 0.86, t))
+		_sumar_gota(onda, desde + i, fuerza)
+		i += int(randf_range(0.001, 0.008) * FRECUENCIA)
+	# Las últimas, sueltas
 	for k in 3:
-		var gota := desde + int(m * (0.8 + k * 0.066))
-		_sumar_burbuja(onda, gota, randf_range(480.0, 760.0), 0.24 - k * 0.05)
-		_sumar_chasquido(onda, gota, 0.1, 0.0015)
+		for r in 3:
+			_sumar_gota(onda, desde + int(m * (0.82 + k * 0.06 + r * 0.004)), 0.16 - k * 0.035)
 	_nivelar(onda, desde, onda.size(), 0.045)
 	var pico := 0.0
 	for v in onda:
@@ -174,15 +169,17 @@ func _nivelar(onda: PackedFloat32Array, desde: int, hasta: int, medio: float) ->
 		onda[i] *= por
 
 
-## Borboteo del agua: una nota corta que sube un poco mientras se apaga.
-func _sumar_burbuja(onda: PackedFloat32Array, donde: int, tono: float, fuerza: float) -> void:
-	var dura := randf_range(0.007, 0.014)
-	var sube := randf_range(0.1, 0.5)
-	var fase := 0.0
-	for i in mini(int(dura * 4.0 * FRECUENCIA), onda.size() - donde):
+## Salpicadura de una gota: ruido muy corto, más sordo o más agudo según la gota.
+func _sumar_gota(onda: PackedFloat32Array, donde: int, fuerza: float) -> void:
+	var dura := randf_range(0.0012, 0.004)
+	var brillo := randf_range(0.2, 0.75)
+	var paso := 0.0
+	var fondo := 0.0
+	for i in mini(int(dura * 5.0 * FRECUENCIA), onda.size() - donde):
 		var t := float(i) / FRECUENCIA
-		fase += tono * (1.0 + sube * minf(t / 0.03, 1.0)) * TAU / FRECUENCIA
-		onda[donde + i] += sin(fase) * fuerza * minf(t / 0.002, 1.0) * exp(-t / dura)
+		paso += brillo * (randf_range(-1.0, 1.0) - paso)
+		fondo += 0.12 * (paso - fondo)
+		onda[donde + i] += (paso - fondo) * fuerza / sqrt(brillo) * minf(t / 0.0004, 1.0) * exp(-t / dura)
 
 
 ## Clic de un diente de metal: chasquido seco con dos tintineos que cambian en cada diente.
