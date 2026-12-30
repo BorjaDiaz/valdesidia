@@ -35,7 +35,6 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
 	add_to_group("pavos")
-	add_to_group("enemigos")
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
 	capsula.radius = 0.45
@@ -90,7 +89,6 @@ func recibir_dano(cantidad: int, direccion: Vector3) -> void:
 
 func _morir() -> void:
 	remove_from_group("pavos")
-	remove_from_group("enemigos")
 	if _peste:
 		_peste.emitting = false
 	collision_layer = 0
@@ -102,7 +100,7 @@ func _morir() -> void:
 	muerto.emit()
 
 
-## Le cae encima una bola meada: se queda amarillo, casi no anda, no pica y le dan arcadas.
+## Le da de lleno una bola meada: se queda amarillo, casi no anda, no pica y le dan arcadas.
 func asquear(segundos: float) -> void:
 	if vida <= 0:
 		return

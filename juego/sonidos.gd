@@ -9,8 +9,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_efectos["lanzar"] = _crear_soplido()
 	_efectos["romper"] = _crear_rotura()
-	_efectos["mear"] = _crear_chorro(true)
-	_efectos["chorro"] = _crear_chorro(false)
+	_efectos["mear"] = [_crear_meada(), _crear_meada(), _crear_meada()]
 	_efectos["chof"] = _crear(0.18, 560.0, 150.0, 0.35, 0.5, 34.0)
 	_efectos["trabuco"] = _crear(0.4, 140.0, 35.0, 0.75, 0.9)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
@@ -85,42 +84,87 @@ func _crear_soplido() -> AudioStreamWAV:
 	return _normalizar(onda, 0.6)
 
 
-## Chorrito sobre la nieve: goteo rápido con borboteo. Con `cremallera`, se oye antes bajarla.
-func _crear_chorro(cremallera: bool) -> AudioStreamWAV:
-	var antes := int(0.17 * FRECUENCIA) if cremallera else 0
-	var n := int(0.62 * FRECUENCIA)
+## Bajar la cremallera y mear en la nieve. Los dos sonidos son golpecitos que hacen vibrar
+## unas cuantas resonancias fijas: los dientes van seguidos y las gotas, a trompicones.
+func _crear_meada() -> AudioStreamWAV:
+	const CREMALLERA := 0.33
+	const CHORRO := 0.66
+	const HUECO := 0.03
 	var onda := PackedFloat32Array()
-	onda.resize(antes + n)
+	onda.resize(int((CREMALLERA + HUECO + CHORRO + 0.04) * FRECUENCIA))
+
+	# Dientes: cada vez más seguidos
+	var n := int(CREMALLERA * FRECUENCIA)
+	var golpes := PackedFloat32Array()
+	golpes.resize(n)
+	var i := 0
+	while i < n:
+		var t := float(i) / n
+		_sumar_chasquido(golpes, i, randf_range(0.7, 1.0), 0.0012)
+		i += int(FRECUENCIA / (lerpf(105.0, 215.0, t) * randf_range(0.88, 1.12)))
+	for j in n:
+		var t := float(j) / n
+		golpes[j] = (golpes[j] + randf_range(-0.12, 0.12)) * minf(t * 9.0, 1.0) * minf((1.0 - t) * 14.0, 1.0) * lerpf(1.0, 0.7, t)
+	_sumar_resonancia(onda, golpes, 0, 1680.0, 1680.0, 7.0, 0.8)
+	_sumar_resonancia(onda, golpes, 0, 2280.0, 2400.0, 9.0, 1.3)
+	_sumar_resonancia(onda, golpes, 0, 3300.0, 3300.0, 8.0, 0.4)
+	_sumar_resonancia(onda, golpes, 0, 4700.0, 4700.0, 5.0, 0.22)
+	_sumar_resonancia(onda, golpes, 0, 680.0, 620.0, 5.0, 0.75)
+	# El tirón del principio y el roce de la tela
+	var tiron := golpes.duplicate()
+	for j in n:
+		tiron[j] *= exp(-pow((float(j) / n - 0.2) / 0.16, 2.0)) + 0.12
+	_sumar_resonancia(onda, tiron, 0, 430.0, 1300.0, 7.0, 2.4)
+	_sumar_resonancia(onda, golpes, 0, 140.0, 140.0, 2.0, 2.6)
+
+	# Chorro: gotas irregulares con apretones, y al final se corta en tres goteos
+	var m := int(CHORRO * FRECUENCIA)
+	var gotas := PackedFloat32Array()
+	gotas.resize(m)
+	i = 0
+	while i < m:
+		var t := float(i) / m
+		var fuerza := (0.3 + 0.7 * pow(randf(), 1.6)) * (0.75 + 0.25 * sin(t * 21.0))
+		var espera := 0.0095 * randf_range(0.4, 1.6)
+		if t > 0.84:
+			fuerza = randf_range(0.35, 0.6) * (1.6 - t)
+			espera = 0.034
+		_sumar_chasquido(gotas, i, 0.12 + fuerza, randf_range(0.0015, 0.005))
+		i += int(espera * FRECUENCIA)
+	for j in m:
+		gotas[j] += randf_range(-0.03, 0.03) * (1.0 - smoothstep(0.75, 0.88, float(j) / m))
+	var desde := n + int(HUECO * FRECUENCIA)
+	_sumar_resonancia(onda, gotas, desde, 1250.0, 1350.0, 7.0, 0.35)
+	_sumar_resonancia(onda, gotas, desde, 1580.0, 1700.0, 8.0, 0.6)
+	_sumar_resonancia(onda, gotas, desde, 2350.0, 2450.0, 9.0, 0.45)
+	_sumar_resonancia(onda, gotas, desde, 3250.0, 3250.0, 8.0, 0.3)
+	_sumar_resonancia(onda, gotas, desde, 4700.0, 4700.0, 5.0, 0.12)
+	_sumar_resonancia(onda, gotas, desde, 720.0, 800.0, 5.0, 0.17)
+	# Sin el siseo de arriba, que lo hacía sonar a lija
+	var a := 0.0
+	var b := 0.0
+	for j in onda.size():
+		a += 0.55 * (onda[j] - a)
+		b += 0.55 * (a - b)
+		onda[j] = b
+	return _normalizar(onda, 0.6)
+
+
+## Un golpecito de ruido que se apaga en `dura` segundos.
+func _sumar_chasquido(onda: PackedFloat32Array, donde: int, fuerza: float, dura: float) -> void:
+	for i in mini(int(dura * 4.0 * FRECUENCIA), onda.size() - donde):
+		onda[donde + i] += randf_range(-1.0, 1.0) * fuerza * exp(-i / (dura * FRECUENCIA))
+
+
+## Pasa `golpes` por una resonancia de `tono` a `hasta` Hz y la suma a la onda.
+func _sumar_resonancia(onda: PackedFloat32Array, golpes: PackedFloat32Array, desde: int, tono: float, hasta: float, q: float, volumen: float) -> void:
 	var bajo := 0.0
 	var banda := 0.0
-	var diente := 0.0
-	for i in antes:
-		var t := float(i) / antes
-		diente = fposmod(diente + lerpf(95.0, 190.0, t) / FRECUENCIA, 1.0)
-		var f := 2.0 * sin(PI * lerpf(1300.0, 3000.0, t) / FRECUENCIA)
+	for i in golpes.size():
+		var f := 2.0 * sin(PI * lerpf(tono, hasta, float(i) / golpes.size()) / FRECUENCIA)
 		bajo += f * banda
-		banda += f * (randf_range(-1.0, 1.0) * exp(-diente * 5.0) - bajo - 0.4 * banda)
-		onda[i] = 1.5 * banda * minf(t * 8.0, 1.0) * minf((1.0 - t) * 8.0, 1.0)
-	var gota := 0.0
-	var tono := 1300.0
-	var fase := 0.0
-	var falta := 0
-	for i in n:
-		var t := float(i) / n
-		falta -= 1
-		if falta <= 0:
-			falta = randi_range(130, 420)
-			gota = randf_range(0.3, 1.0)
-			tono = randf_range(1000.0, 1700.0) if randf() < 0.65 else randf_range(1900.0, 3400.0)
-		gota *= 0.988
-		tono *= 1.00012
-		fase += tono * TAU / FRECUENCIA
-		var ruido := randf_range(-1.0, 1.0)
-		var f := 2.0 * sin(PI * 1900.0 / FRECUENCIA)
-		bajo += f * banda
-		banda += f * (ruido - bajo - 0.9 * banda)
-		onda[antes + i] = (sin(fase) * gota + 0.28 * banda) * minf(t * 10.0, 1.0) * minf((1.0 - t) * 4.0, 1.0)
-	return _normalizar(onda, 0.45)
+		banda += f * (golpes[i] - bajo - banda / q)
+		onda[desde + i] += banda / sqrt(q) * volumen
 
 
 ## Bola de nieve que revienta: chasquido corto, golpe grave que cae y nieve desmoronándose.

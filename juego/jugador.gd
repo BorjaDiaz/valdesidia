@@ -68,7 +68,7 @@ func _ready() -> void:
 	camara.make_current()
 	_vista = preload("res://juego/vista_arma.tscn").instantiate()
 	add_child(_vista)
-	_vista.meando.connect(func(primera: bool) -> void: Sonidos.tocar("mear" if primera else "chorro"))
+	_vista.meando.connect(func() -> void: Sonidos.tocar("mear"))
 
 
 func _unhandled_input(evento: InputEvent) -> void:

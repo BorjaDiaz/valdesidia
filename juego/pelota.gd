@@ -1,14 +1,13 @@
 class_name Pelota
 extends RigidBody3D
 ## Bola de nieve: vuela con algo de caída y se deshace con lo primero que toca.
-## La meada, además, salpica y da asco a los enemigos que estén cerca.
+## La meada, además, envenena de asco al enemigo al que le da de lleno.
 
 const DANO := 1
 const DANO_MEADA := 2             ## Pega más, pero tarda casi el triple en estar lista
 const RADIO := 0.12
 const COLOR := Color("eceae0")
 const COLOR_MEADA := Color("f2d21f")
-const SALPICA := 2.3               ## Metros a los que llega el asco
 const ASCO := 5.0                  ## Segundos que dura
 
 var meada := false                 ## Se decide antes de añadirla a la escena
@@ -70,9 +69,8 @@ func _romper(contra: Object, punto: Vector3, normal: Vector3) -> void:
 		contra.call("recibir_dano", DANO_MEADA if meada else DANO, _rumbo)
 	if meada:
 		Sonidos.tocar("chof", punto)
-		for e: Node3D in get_tree().get_nodes_in_group("enemigos"):
-			if e.has_method("asquear") and (e.global_position + Vector3.UP * 0.7).distance_to(punto) < SALPICA:
-				e.call("asquear", ASCO)
+		if es_diana and contra.has_method("asquear"):
+			contra.call("asquear", ASCO)
 	queue_free()
 
 

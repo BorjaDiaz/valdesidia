@@ -7,8 +7,8 @@ extends CanvasLayer
 ## Para ajustarla a ojo: abre juego/vista_arma.tscn, elige el nodo VistaArma y cambia
 ## los valores en el Inspector. La mano se mueve en el propio editor (vista 2D).
 
-## La mano está abajo preparando otra bola meada. `primera` al cambiar de disparo.
-signal meando(primera: bool)
+## La mano está abajo preparando otra bola meada
+signal meando
 
 @export_group("Bola sobre la palma")
 ## Altura del saltito en reposo, en metros.
@@ -269,7 +269,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
 			if _abajo == 0.0 and _meada_pedida:
-				meando.emit(true)
+				meando.emit()
 			_abajo += delta
 			if _abajo >= (MEAR if _meada_pedida else 0.05):
 				_meada = _meada_pedida
@@ -320,7 +320,7 @@ func _animar_palma(delta: float, apunta: bool) -> void:
 		# Con la meada, la mano se queda abajo lo que tarda en preparar la siguiente
 		if not _preparada and _lanzando >= throw_time * ABAJO:
 			if _abajo == 0.0:
-				meando.emit(false)
+				meando.emit()
 			_abajo += delta
 			_lanzando = throw_time * ABAJO
 			_preparada = _abajo >= MEAR
