@@ -1,0 +1,100 @@
+extends Node
+## Juega solo de la parada al bar para comprobar que el nivel se puede terminar.
+## Uso: godot --headless --path . res://pruebas/bot.tscn
+##   -- quieto   no dispara, para comprobar que los pavos hacen daño y se reaparece
+##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
+
+const RUTA := [
+	Vector2(0, -8), Vector2(0, -14), Vector2(1.0, -26), Vector2(2.2, -31.5), Vector2(3.8, -30.2), Vector2(1.6, -34),
+	Vector2(-2, -43), Vector2(-3.5, -47), Vector2(-8.4, -47), Vector2(-7.5, -45.4), Vector2(-3.5, -47), Vector2(0, -50),
+	Vector2(1.2, -55), Vector2(3.8, -56), Vector2(0, -63), Vector2(-2.2, -68), Vector2(-3.8, -70), Vector2(0, -72),
+	Vector2(0, -80), Vector2(0, -90), Vector2(0, -100),
+]
+const LIMITE := 240.0
+
+var _nivel: Node3D
+var _j: Jugador
+var _i := 0
+var _t := 0.0
+var _quieto := false
+var _fotos := false
+var _proxima_foto := 0.5
+var _max_z := 0.0
+var _final := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_quieto = "quieto" in OS.get_cmdline_user_args()
+	_fotos = "fotos" in OS.get_cmdline_user_args()
+	seed(7)
+	_nivel = load("res://juego/calle_mayor.tscn").instantiate()
+	add_child(_nivel)
+	_j = _nivel._jugador
+
+
+func _physics_process(delta: float) -> void:
+	_t += delta
+	_max_z = minf(_max_z, _j.global_position.z)
+	if _fotos:
+		# Solo dibuja justo antes de cada foto, para ir más rápido. Necesita --fixed-fps.
+		RenderingServer.render_loop_enabled = _proxima_foto - _t < 0.1
+	if _fotos and _t > _proxima_foto:
+		_proxima_foto += 1.5
+		DirAccess.make_dir_recursive_absolute("user://fotos")
+		get_viewport().get_texture().get_image().save_png("user://fotos/%03d.png" % int(_t * 10))
+	if _nivel._acabado:
+		if _fotos and _final < 20:
+			RenderingServer.render_loop_enabled = true
+			_final += 1
+			return
+		if _fotos:
+			get_viewport().get_texture().get_image().save_png("user://fotos/final.png")
+		_salir(true)
+		return
+	if _t > LIMITE or (_quieto and _nivel._caidas >= 2 and _j.vivo):
+		_salir(_quieto and _nivel._caidas >= 2)
+		return
+	if not _j.vivo:
+		return
+	var presa: EnemigoPavo = null
+	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
+		if p._ve_al_jugador() and (presa == null or p.global_position.distance_to(_j.global_position) < presa.global_position.distance_to(_j.global_position)):
+			presa = p
+	var meta := Vector3(RUTA[_i].x, 0, RUTA[_i].y)
+	var falta := meta - _j.global_position
+	falta.y = 0
+	if falta.length() < 0.7 and _i < RUTA.size() - 1:
+		_i += 1
+	var mira := presa.global_position + Vector3.UP * 0.8 if presa and not _quieto else meta + Vector3.UP * 1.1
+	var dir := mira - _j.camara.global_position
+	var objetivo := atan2(-dir.x, -dir.z)
+	_j.rotation.y = rotate_toward(_j.rotation.y, objetivo, 5.0 * delta)
+	_j.camara.rotation.x = lerpf(_j.camara.rotation.x, atan2(dir.y, Vector2(dir.x, dir.z).length()), 0.2)
+	_pulsar("disparar", presa != null and not _quieto and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
+	# Con enemigos cerca retrocede mientras dispara; si no, sigue la ruta.
+	var plano := falta.normalized()
+	if presa and not _quieto:
+		var d := presa.global_position.distance_to(_j.global_position)
+		plano = -_j.global_basis.z * (-1.0 if d < 5.0 else 0.0)
+	elif _quieto and _i > 3:
+		plano = Vector3.ZERO
+	var local := _j.global_basis.inverse() * plano
+	_eje("izquierda", "derecha", local.x)
+	_eje("adelante", "atras", local.z)
+
+
+func _pulsar(accion: String, si: bool) -> void:
+	if si: Input.action_press(accion)
+	else: Input.action_release(accion)
+
+
+func _eje(menos: String, mas: String, v: float) -> void:
+	Input.action_press(menos, maxf(-v, 0.0)) if v < -0.05 else Input.action_release(menos)
+	Input.action_press(mas, maxf(v, 0.0)) if v > 0.05 else Input.action_release(mas)
+
+
+func _salir(bien: bool) -> void:
+	print("%s t=%.1f z=%.1f pavos=%d carteles=%d caidas=%d paciencia=%d municion=%d ruta=%d" % [
+		"BIEN" if bien else "MAL", _t, _max_z, _nivel._pavos_muertos, _nivel._carteles, _nivel._caidas, _j.paciencia, _j.municion, _i])
+	get_tree().quit(0 if bien else 1)

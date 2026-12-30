@@ -4,11 +4,27 @@ FPS satírico ambientado en España, hecho en Godot.
 
 En Valdesidia del Páramo hay una farola fundida desde 2009. Paquito quiere cambiar la bombilla. Le falta un permiso.
 
+## Jugar al prototipo
+
+Hace falta Godot 4.8. Importa `project.godot` y pulsa F5. El recorrido va de la parada del autobús al bar Manolo.
+
+| Acción | Teclado y ratón | Mando |
+| --- | --- | --- |
+| Moverse y mirar | WASD y ratón | Sticks |
+| Disparar / apuntar | Clic izquierdo / derecho | Gatillo derecho / izquierdo |
+| Saltar / correr | Espacio / Mayús | A / pulsar stick izquierdo |
+| Cambiar de arma | 1, 2 o rueda | LB y RB |
+| Pausa | Esc | Start |
+
+La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
+
 ## Carpetas
 
+- `juego/`: el prototipo. El escenario son cajas grises a propósito.
+- `pruebas/`: un bot que recorre el nivel. Uso: `godot --headless --path . --fixed-fps 60 res://pruebas/bot.tscn`.
 - `modelos/`: los tres modelos definitivos, generados por código. No se modifican.
 - `docs/capturas/`: capturas de los modelos en Godot.
 
 ## Estado
 
-Diseño en revisión. El siguiente paso es el prototipo de la calle Mayor.
+Prototipo de la calle Mayor en cajas grises, para comprobar si moverse y disparar divierte.
