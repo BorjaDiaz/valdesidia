@@ -17,6 +17,8 @@ extends CanvasLayer
 @export_group("Lanzamiento")
 ## Cuánto se adelanta la mano en el latigazo, en metros. No cambia la fuerza de la pelota.
 @export_range(0.0, 0.4, 0.01) var throw_impulse := 0.16
+## Cuánto se va hacia atrás la mano para coger fuerza, en metros.
+@export_range(0.0, 0.8, 0.01) var throw_windup := 0.45
 ## Segundos que dura el lanzamiento entero. La pelota sale casi a la mitad.
 @export_range(0.2, 1.0, 0.01) var throw_time := 0.42
 ## En el editor, lanza cada dos segundos para poder verlo.
@@ -36,11 +38,11 @@ const COGE_IMPULSO := 0.42
 const SALE := 0.52
 const CAE := 0.86
 # Lanzamiento por encima del hombro, en fracciones de throw_time
-const ARMA := 0.16                 ## La mano sube con la bola
-const HOMBRO := 0.36               ## Ya está atrás, fuera de la vista
-const SUELTA := 0.48               ## Latigazo: sale la pelota
-const CRUZA := 0.62                ## La mano vacía sigue hacia abajo
-const ABAJO := 0.74                ## Fuera por debajo; aquí coge otra bola
+const ARMA := 0.2                 ## La mano sube con la bola
+const HOMBRO := 0.42               ## Ya está atrás, fuera de la vista
+const SUELTA := 0.52               ## Latigazo: sale la pelota
+const CRUZA := 0.66                ## La mano vacía sigue hacia abajo
+const ABAJO := 0.77                ## Fuera por debajo; aquí coge otra bola
 
 const BAJAR := 0.1                 ## Segundos en esconder el arma vieja
 const SUBIR := 0.14                ## Segundos en sacar la nueva
@@ -301,8 +303,8 @@ func _reposo() -> Transform3D:
 ## derecha, vuelve en un latigazo ya vacía, cae por debajo y reaparece con otra bola.
 func _animar_lanzamiento(t: float, delta: float) -> void:
 	var casa := _reposo()
-	var arriba := Transform3D(casa.basis.rotated(Vector3.RIGHT, 0.2), casa.origin + Vector3(0.035, 0.13, 0.03))
-	var hombro := Transform3D(casa.basis.rotated(Vector3.RIGHT, 0.55), casa.origin + Vector3(0.36, 0.2, 0.22))
+	var arriba := Transform3D(casa.basis.rotated(Vector3.RIGHT, 0.35), casa.origin + Vector3(0.02, 0.17, 0.35 * throw_windup))
+	var hombro := Transform3D(casa.basis.rotated(Vector3.RIGHT, 1.1), casa.origin + Vector3(0.2, 0.24, throw_windup))
 	# Latigazo: el brazo apunta arriba y a la izquierda, con la palma mirando al frente
 	var frente := Vector3(0.0, 0.0, -throw_impulse)
 	var golpe := Transform3D(_orientar(Vector3(-0.3, 0.9, -0.3), Vector3(-0.75, -0.1, -0.65)), Vector3(0.21, 0.02, -0.5) + frente)

@@ -1,6 +1,6 @@
 class_name IconoArma
 extends Control
-## Dibujo del arma actual: 0 = pelota de frontón, 1 = trabuco.
+## Dibujo del arma actual: 0 = bola de nieve, 1 = trabuco.
 
 var arma := 0:
 	set(v):

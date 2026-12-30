@@ -7,8 +7,8 @@ var _efectos := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_efectos["lanzar"] = _crear(0.12, 500.0, 220.0, 0.5, 0.25)
-	_efectos["bote"] = _crear(0.07, 260.0, 160.0, 0.1, 0.5)
+	_efectos["lanzar"] = _crear_soplido()
+	_efectos["romper"] = _crear_rotura()
 	_efectos["trabuco"] = _crear(0.4, 140.0, 35.0, 0.75, 0.9)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
@@ -54,6 +54,64 @@ func _crear(duracion: float, desde: float, hasta: float, ruido: float, volumen: 
 		if gorjeo > 0.0:
 			v *= 0.55 + 0.45 * sin(float(i) / FRECUENCIA * gorjeo * TAU)
 		datos.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
+	return _envolver(datos)
+
+
+## Brazo cortando el aire: soplido grave que entra suave, pasa rápido y se apaga.
+func _crear_soplido() -> AudioStreamWAV:
+	var n := int(0.2 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var bajo := 0.0
+	var banda := 0.0
+	var bajo_2 := 0.0
+	var banda_2 := 0.0
+	for i in n:
+		var t := float(i) / n
+		var ruido := randf_range(-1.0, 1.0)
+		# Dos filtros: el cuerpo del soplido, que sube y baja, y un poco de aire por encima
+		var f := 2.0 * sin(PI * (130.0 + 210.0 * sin(PI * pow(t, 0.7))) / FRECUENCIA)
+		bajo += f * banda
+		banda += f * (ruido - bajo - 0.45 * banda)
+		var f2 := 2.0 * sin(PI * lerpf(1900.0, 900.0, t) / FRECUENCIA)
+		bajo_2 += f2 * banda_2
+		banda_2 += f2 * (ruido - bajo_2 - 0.9 * banda_2)
+		var forma := smoothstep(0.0, 0.3, t) * pow(1.0 - t, 1.3)
+		onda[i] = (banda + 0.09 * banda_2) * forma
+	return _normalizar(onda, 0.6)
+
+
+## Bola de nieve que revienta: chasquido corto, golpe grave que cae y nieve desmoronándose.
+func _crear_rotura() -> AudioStreamWAV:
+	var n := int(0.24 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	var suave := 0.0
+	for i in n:
+		var s := float(i) / FRECUENCIA
+		var ruido := randf_range(-1.0, 1.0)
+		suave += 0.22 * (ruido - suave)
+		fase += (75.0 + 130.0 * exp(-s * 38.0)) / FRECUENCIA
+		var golpe := sin(fase * TAU) * exp(-s * 26.0)
+		var chasquido := ruido * 0.5 * exp(-s * 260.0)
+		var crujido := suave * 1.5 * exp(-s * 24.0) * (0.55 + 0.45 * signf(sin(s * 420.0)))
+		onda[i] = (golpe + chasquido + crujido) * minf(1.0, i / 12.0)
+	return _normalizar(onda, 0.8)
+
+
+func _normalizar(onda: PackedFloat32Array, volumen: float) -> AudioStreamWAV:
+	var pico := 0.001
+	for v in onda:
+		pico = maxf(pico, absf(v))
+	var datos := PackedByteArray()
+	datos.resize(onda.size() * 2)
+	for i in onda.size():
+		datos.encode_s16(i * 2, int(onda[i] / pico * volumen * 32000.0))
+	return _envolver(datos)
+
+
+func _envolver(datos: PackedByteArray) -> AudioStreamWAV:
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate = FRECUENCIA

@@ -1,11 +1,12 @@
 class_name Pelota
 extends RigidBody3D
-## Pelota de frontón: rebota en las paredes y hace daño mientras vaya rápida.
+## Bola de nieve: vuela con algo de caída y se deshace con lo primero que toca.
 
 const DANO := 1
-const VELOCIDAD_MINIMA := 5.0
+const RADIO := 0.12
 var _malla: MeshInstance3D
-var _ya_golpeados: Array[Node] = []
+var _rumbo := Vector3.FORWARD
+var _rota := false
 
 
 func _init() -> void:
@@ -14,38 +15,50 @@ func _init() -> void:
 	mass = 0.3
 	continuous_cd = true
 	contact_monitor = true
-	max_contacts_reported = 4
+	max_contacts_reported = 2
 	physics_material_override = PhysicsMaterial.new()
-	physics_material_override.bounce = 0.75
+	physics_material_override.bounce = 0.0
 	var forma := CollisionShape3D.new()
 	forma.shape = SphereShape3D.new()
-	(forma.shape as SphereShape3D).radius = 0.12
+	(forma.shape as SphereShape3D).radius = RADIO
 	add_child(forma)
-	var malla := MeshInstance3D.new()
+	_malla = MeshInstance3D.new()
 	var esfera := SphereMesh.new()
-	esfera.radius = 0.12
-	esfera.height = 0.24
+	esfera.radius = RADIO
+	esfera.height = RADIO * 2.0
 	esfera.radial_segments = 10
 	esfera.rings = 5
-	malla.mesh = esfera
+	_malla.mesh = esfera
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("eceae0")
-	malla.material_override = m
-	add_child(malla)
-	_malla = malla
-	body_entered.connect(_al_chocar)
+	_malla.material_override = m
+	add_child(_malla)
 
 
 func _ready() -> void:
 	get_tree().create_timer(3.0, false).timeout.connect(queue_free)
 
 
-func _al_chocar(cuerpo: Node) -> void:
-	if cuerpo.has_method("recibir_dano") and cuerpo not in _ya_golpeados and linear_velocity.length() > VELOCIDAD_MINIMA:
-		_ya_golpeados.append(cuerpo)
-		cuerpo.call("recibir_dano", DANO, linear_velocity.normalized())
-	elif linear_velocity.length() > 3.0:
-		Sonidos.tocar("bote", global_position)
+func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
+	if _rota:
+		return
+	if fisica.get_contact_count() == 0:
+		_rumbo = fisica.linear_velocity.normalized()
+		return
+	_rota = true
+	_romper.call_deferred(fisica.get_contact_collider_object(0), fisica.get_contact_collider_position(0), fisica.get_contact_local_normal(0))
+
+
+func _romper(contra: Object, punto: Vector3, normal: Vector3) -> void:
+	var es_diana := is_instance_valid(contra) and contra.has_method("recibir_dano")
+	var s := Salpicadura.new()
+	get_parent().add_child(s)
+	# En lo que se mueve o se cae no queda mancha: se quedaría flotando.
+	s.reventar(punto, normal, not es_diana)
+	Sonidos.tocar("romper", punto)
+	if es_diana:
+		contra.call("recibir_dano", DANO, _rumbo)
+	queue_free()
 
 
 ## Solo afecta al dibujo: la pelota sale de la mano y se junta enseguida con su
