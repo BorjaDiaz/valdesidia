@@ -63,9 +63,11 @@ func _ready() -> void:
 	_jugador.position = _control
 	add_child(_jugador)
 	_ui = Interfaz.new()
+	_ui.jugador = _jugador
 	add_child(_ui)
 	_jugador.cambio.connect(func() -> void: _ui.actualizar(_jugador))
 	_jugador.herido.connect(_ui.herida)
+	_jugador.disparo.connect(_ui.disparo)
 	_jugador.caido.connect(_al_caer)
 	_ui.repetir.connect(_repetir)
 	_ui.actualizar(_jugador)
@@ -74,7 +76,7 @@ func _ready() -> void:
 		e.objetivo = _jugador
 		e.position = Vector3(p[0], 0.05, p[1])
 		e.rotation.y = PI + randf_range(-0.6, 0.6)
-		e.golpeado.connect(func() -> void: _ui.acierto(e.vida <= 0))
+		e.golpeado.connect(_ui.acierto)
 		e.muerto.connect(_al_morir_pavo)
 		add_child(e)
 	for o: Array in OBJETOS:
@@ -103,6 +105,7 @@ func _process(delta: float) -> void:
 
 func _al_morir_pavo() -> void:
 	_pavos_muertos += 1
+	_ui.sumar(100)
 	# Parón brevísimo para que el golpe se note.
 	Engine.time_scale = 0.08
 	get_tree().create_timer(0.05, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
@@ -200,7 +203,8 @@ func _calle() -> void:
 		c.position = Vector3([-2.6, 0.4, 3.0][i], 1.5, [-9.0, -11.0, -13.0][i])
 		c.roto.connect(func() -> void:
 			_carteles += 1
-			_ui.acierto(true)
+			_ui.acierto()
+			_ui.sumar(50)
 			if _carteles == 3:
 				_ui.decir(["Paquito: Ya está más limpio que con él."]))
 		add_child(c)

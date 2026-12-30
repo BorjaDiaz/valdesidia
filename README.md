@@ -16,7 +16,7 @@ Hace falta Godot 4.8. Importa `project.godot` y pulsa F5. El recorrido va de la 
 | Cambiar de arma | 1, 2 o rueda | LB y RB |
 | Pausa | Esc | Start |
 
-La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
+La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; el encuadre de la mano y las armas, en `juego/vista_arma.gd`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
 
 ## Carpetas
 

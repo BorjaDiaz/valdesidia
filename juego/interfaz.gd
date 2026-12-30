@@ -1,14 +1,25 @@
 class_name Interfaz
 extends CanvasLayer
-## Paciencia, munición, mensajes, pausa y pantalla final.
+## HUD de cuatro esquinas al estilo de las consolas de 64 bits, pausa y pantalla final.
 
 signal repetir
 
-var _paciencia: ProgressBar
-var _arma: Label
-var _whatsapp: Label
+const AMARILLO := Color("ffd21c")
+const MARGEN := 22.0
+
+var jugador: Jugador
+var _cara: Cara
+var _vida: Label
+var _icono: IconoArma
+var _municion: Label
+var _puntos: Label
+var _aviso: HBoxContainer
+var _inicial: Label
+var _aviso_texto: Label
+var _avisos: Array[String] = []
 var _dialogo: Label
-var _mira: Label
+var _mira: Mira
+var _total := 0
 var _rojo: ColorRect
 var _panel: PanelContainer
 var _titulo: Label
@@ -16,7 +27,7 @@ var _texto: Label
 var _continuar: Button
 var _cola: Array[String] = []
 var _dialogo_resta := 0.0
-var _whatsapp_resta := 0.0
+var _aviso_resta := 0.0
 var terminado := false
 
 
@@ -27,52 +38,108 @@ func _ready() -> void:
 	_rojo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rojo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_rojo)
-	_mira = _etiqueta(30, Control.PRESET_CENTER)
-	_mira.text = "+"
-	_whatsapp = _etiqueta(20, Control.PRESET_TOP_LEFT, Vector2(24, 20))
-	_whatsapp.add_theme_color_override("font_color", Color("b9f0b0"))
-	_dialogo = _etiqueta(26, Control.PRESET_CENTER_BOTTOM, Vector2(0, -120))
-	_arma = _etiqueta(26, Control.PRESET_BOTTOM_RIGHT, Vector2(-28, -24))
-	var rotulo := _etiqueta(18, Control.PRESET_BOTTOM_LEFT, Vector2(28, -56))
-	rotulo.text = "PACIENCIA"
-	_paciencia = ProgressBar.new()
-	_paciencia.show_percentage = false
-	_paciencia.custom_minimum_size = Vector2(260, 22)
-	_paciencia.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0, 0, 0, 0.55)
-	var relleno := StyleBoxFlat.new()
-	relleno.bg_color = Color("f5b81b")
-	_paciencia.add_theme_stylebox_override("background", fondo)
-	_paciencia.add_theme_stylebox_override("fill", relleno)
-	add_child(_paciencia)
-	_paciencia.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_paciencia.position += Vector2(28, -28)
+	_mira = Mira.new()
+	add_child(_mira)
+
+	# Abajo a la izquierda: radar, cara y Paciencia
+	var izquierda := _esquina(Control.PRESET_BOTTOM_LEFT)
+	var radar := Radar.new()
+	radar.jugador = jugador
+	izquierda.add_child(radar)
+	_cara = Cara.new()
+	_cara.size_flags_vertical = Control.SIZE_SHRINK_END
+	izquierda.add_child(_cara)
+	var pila := VBoxContainer.new()
+	pila.alignment = BoxContainer.ALIGNMENT_END
+	pila.add_theme_constant_override("separation", -14)
+	pila.add_child(_texto_hud(15, "PACIENCIA"))
+	_vida = _texto_hud(50, "100")
+	pila.add_child(_vida)
+	izquierda.add_child(pila)
+
+	# Abajo a la derecha: arma y munición
+	var derecha := _esquina(Control.PRESET_BOTTOM_RIGHT)
+	_icono = IconoArma.new()
+	_icono.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	derecha.add_child(_icono)
+	_municion = _texto_hud(50)
+	derecha.add_child(_municion)
+
+	# Arriba a la derecha: puntos
+	_puntos = _texto_hud(56, "0")
+	_esquina(Control.PRESET_TOP_RIGHT).add_child(_puntos)
+
+	# Arriba a la izquierda: grupo de WhatsApp, un mensaje cada vez y dos líneas como mucho
+	_aviso = _esquina(Control.PRESET_TOP_LEFT)
+	var retrato := PanelContainer.new()
+	retrato.custom_minimum_size = Vector2(46, 46)
+	retrato.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var disco := StyleBoxFlat.new()
+	disco.bg_color = Color("2f9e4f")
+	disco.border_color = Color.BLACK
+	disco.set_border_width_all(3)
+	disco.set_corner_radius_all(23)
+	retrato.add_theme_stylebox_override("panel", disco)
+	_inicial = _texto_hud(26)
+	_inicial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_inicial.add_theme_color_override("font_color", Color.WHITE)
+	retrato.add_child(_inicial)
+	_aviso.add_child(retrato)
+	_aviso_texto = _texto_hud(20)
+	_aviso_texto.add_theme_color_override("font_color", Color.WHITE)
+	_aviso_texto.custom_minimum_size.x = 380
+	_aviso_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_aviso_texto.max_lines_visible = 2
+	_aviso_texto.add_theme_constant_override("line_spacing", -4)
+	_aviso.add_child(_aviso_texto)
+	_aviso.visible = false
+
+	# Subtítulos: entre los dos bloques de abajo, sin llegar a la cruceta
+	_dialogo = _texto_hud(24)
+	_dialogo.add_theme_color_override("font_color", Color.WHITE)
+	_dialogo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialogo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialogo.max_lines_visible = 2
+	add_child(_dialogo)
+	_dialogo.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_dialogo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_dialogo.offset_left = -290
+	_dialogo.offset_right = 290
+	_dialogo.offset_bottom = -MARGEN
+	_dialogo.offset_top = -MARGEN
 	_crear_panel()
 
 
-func _etiqueta(tam: int, sitio: Control.LayoutPreset, margen := Vector2.ZERO) -> Label:
+## Fila pegada a una esquina de la pantalla.
+func _esquina(cual: Control.LayoutPreset) -> HBoxContainer:
+	var caja := HBoxContainer.new()
+	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caja.add_theme_constant_override("separation", 10)
+	add_child(caja)
+	caja.set_anchors_preset(cual)
+	var der := cual in [Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT]
+	var bajo := cual in [Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT]
+	caja.grow_horizontal = Control.GROW_DIRECTION_BEGIN if der else Control.GROW_DIRECTION_END
+	caja.grow_vertical = Control.GROW_DIRECTION_BEGIN if bajo else Control.GROW_DIRECTION_END
+	caja.offset_left = -MARGEN if der else MARGEN
+	caja.offset_right = caja.offset_left
+	caja.offset_top = -MARGEN if bajo else MARGEN * 0.7
+	caja.offset_bottom = caja.offset_top
+	return caja
+
+
+func _texto_hud(tam: int, texto := "") -> Label:
 	var l := Label.new()
+	l.text = texto
+	var letra := FontVariation.new()
+	letra.base_font = ThemeDB.fallback_font
+	letra.variation_embolden = 0.9
+	l.add_theme_font_override("font", letra)
 	l.add_theme_font_size_override("font_size", tam)
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", AMARILLO)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 8 if tam < 30 else 14)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	l.set_anchors_preset(sitio)
-	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	if sitio in [Control.PRESET_TOP_LEFT, Control.PRESET_BOTTOM_LEFT]:
-		l.grow_horizontal = Control.GROW_DIRECTION_END
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	elif sitio == Control.PRESET_BOTTOM_RIGHT:
-		l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	l.grow_vertical = Control.GROW_DIRECTION_BEGIN if sitio in [Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT, Control.PRESET_CENTER_BOTTOM] else Control.GROW_DIRECTION_END
-	if sitio == Control.PRESET_CENTER:
-		l.grow_vertical = Control.GROW_DIRECTION_BOTH
-	l.offset_left = margen.x
-	l.offset_right = margen.x
-	l.offset_top = margen.y
-	l.offset_bottom = margen.y
 	return l
 
 
@@ -132,6 +199,8 @@ func alternar_pausa() -> void:
 
 func _mostrar_panel(abrir: bool) -> void:
 	_panel.visible = abrir
+	_mira.visible = not abrir
+	_dialogo.visible = not abrir
 	_continuar.visible = not terminado
 	get_tree().paused = abrir
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if abrir else Input.MOUSE_MODE_CAPTURED
@@ -147,13 +216,23 @@ func final(titulo: String, texto: String) -> void:
 
 
 func actualizar(j: Jugador) -> void:
-	_paciencia.value = j.paciencia
-	_arma.text = "Pelota de frontón" if j.arma == 0 else "Trabuco   %d" % j.municion
+	_cara.paciencia = j.paciencia
+	_vida.text = str(j.paciencia)
+	_icono.arma = j.arma
+	_municion.visible = j.arma == 1        # la pelota es infinita
+	_municion.text = str(j.municion)
 
 
+func sumar(puntos: int) -> void:
+	_total += puntos
+	_puntos.text = str(_total)
+
+
+## Un mensaje por línea, con el formato "Nombre: texto".
 func whatsapp(texto: String) -> void:
-	_whatsapp.text = "Vecinos Valdesidia (87)\n" + texto
-	_whatsapp_resta = 9.0
+	_avisos.clear()
+	_avisos.assign(Array(texto.split("\n")))
+	_aviso_resta = 0.0
 
 
 ## Lo nuevo sustituye a lo que quedara por decir, para que no llegue tarde.
@@ -164,9 +243,12 @@ func decir(frases: Array) -> void:
 		_cola.append(f)
 
 
-func acierto(mortal: bool) -> void:
-	_mira.modulate = Color("ff5a3a") if mortal else Color("ffd21c")
-	_mira.scale = Vector2.ONE * (1.7 if mortal else 1.35)
+func acierto() -> void:
+	_mira.acierto()
+
+
+func disparo() -> void:
+	_mira.disparo()
 
 
 func herida() -> void:
@@ -175,13 +257,16 @@ func herida() -> void:
 
 func _process(delta: float) -> void:
 	_rojo.color.a = move_toward(_rojo.color.a, 0.0, delta * 1.2)
-	_mira.pivot_offset = _mira.size / 2.0
-	_mira.scale = _mira.scale.move_toward(Vector2.ONE, delta * 5.0)
-	_mira.modulate = _mira.modulate.lerp(Color.WHITE, minf(1.0, delta * 8.0))
 	if get_tree().paused:
 		return
-	_whatsapp_resta -= delta
-	_whatsapp.visible = _whatsapp_resta > 0.0
+	_aviso_resta -= delta
+	if _aviso_resta <= 0.0:
+		_aviso.visible = not _avisos.is_empty()
+		if _aviso.visible:
+			var m: String = _avisos.pop_front()
+			_inicial.text = m.left(1)
+			_aviso_texto.text = m
+			_aviso_resta = 1.6 + m.length() * 0.05
 	_dialogo_resta -= delta
 	if _dialogo_resta <= 0.0:
 		_dialogo.text = ""
