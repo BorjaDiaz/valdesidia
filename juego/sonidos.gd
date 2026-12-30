@@ -87,35 +87,42 @@ func _crear_soplido() -> AudioStreamWAV:
 ## Bajar la cremallera y mear en la nieve. Los dos sonidos son golpecitos que hacen vibrar
 ## unas cuantas resonancias fijas: los dientes van seguidos y las gotas, a trompicones.
 func _crear_meada() -> AudioStreamWAV:
-	const CREMALLERA := 0.33
-	const CHORRO := 0.66
+	const CREMALLERA := 0.42
+	const CHORRO := 0.62
 	const HUECO := 0.03
 	var onda := PackedFloat32Array()
 	onda.resize(int((CREMALLERA + HUECO + CHORRO + 0.04) * FRECUENCIA))
 
-	# Dientes: cada vez más seguidos
+	# Dientes: los primeros se oyen sueltos y luego se aceleran hasta el tope. Cada uno es un
+	# clic metálico distinto con un golpecito grave en la tela.
 	var n := int(CREMALLERA * FRECUENCIA)
-	var golpes := PackedFloat32Array()
-	golpes.resize(n)
+	var clics := PackedFloat32Array()
+	clics.resize(n)
+	var tela := PackedFloat32Array()
+	tela.resize(n)
 	var i := 0
 	while i < n:
 		var t := float(i) / n
-		_sumar_chasquido(golpes, i, randf_range(0.7, 1.0), 0.0012)
-		i += int(FRECUENCIA / (lerpf(105.0, 215.0, t) * randf_range(0.88, 1.12)))
+		var fuerza := lerpf(0.4, 1.0, t) * randf_range(0.55, 1.0)
+		_sumar_diente(clics, i, fuerza)
+		_sumar_chasquido(tela, i, fuerza, 0.0015)
+		i += int(FRECUENCIA / (lerpf(38.0, 270.0, smoothstep(0.0, 0.8, t)) * randf_range(0.8, 1.2)))
+	# Roce del carro: crece con la velocidad
 	for j in n:
 		var t := float(j) / n
-		golpes[j] = (golpes[j] + randf_range(-0.12, 0.12)) * minf(t * 9.0, 1.0) * minf((1.0 - t) * 14.0, 1.0) * lerpf(1.0, 0.7, t)
-	_sumar_resonancia(onda, golpes, 0, 1680.0, 1680.0, 7.0, 0.8)
-	_sumar_resonancia(onda, golpes, 0, 2280.0, 2400.0, 9.0, 1.3)
-	_sumar_resonancia(onda, golpes, 0, 3300.0, 3300.0, 8.0, 0.4)
-	_sumar_resonancia(onda, golpes, 0, 4700.0, 4700.0, 5.0, 0.22)
-	_sumar_resonancia(onda, golpes, 0, 680.0, 620.0, 5.0, 0.75)
-	# El tirón del principio y el roce de la tela
-	var tiron := golpes.duplicate()
+		var fin := minf((1.0 - t) * 22.0, 1.0)
+		clics[j] = (clics[j] + randf_range(-0.16, 0.16) * smoothstep(0.1, 0.8, t)) * fin
+		tela[j] = (tela[j] + randf_range(-0.2, 0.2) * smoothstep(0.1, 0.6, t)) * fin
+		onda[j] += clics[j] * 0.55
+	_sumar_resonancia(onda, clics, 0, 950.0, 1500.0, 1.6, 0.8)
+	_sumar_resonancia(onda, tela, 0, 230.0, 420.0, 1.5, 2.3)
+	# Tope
+	_sumar_diente(onda, n - 200, 1.1)
+	var lima := 0.0
 	for j in n:
-		tiron[j] *= exp(-pow((float(j) / n - 0.2) / 0.16, 2.0)) + 0.12
-	_sumar_resonancia(onda, tiron, 0, 430.0, 1300.0, 7.0, 2.4)
-	_sumar_resonancia(onda, golpes, 0, 140.0, 140.0, 2.0, 2.6)
+		lima += 0.6 * (onda[j] - lima)
+		onda[j] = lima
+	_nivelar(onda, 0, n, 0.062)
 
 	# Chorro: gotas irregulares con apretones, y al final se corta en tres goteos
 	var m := int(CHORRO * FRECUENCIA)
@@ -143,11 +150,34 @@ func _crear_meada() -> AudioStreamWAV:
 	# Sin el siseo de arriba, que lo hacía sonar a lija
 	var a := 0.0
 	var b := 0.0
-	for j in onda.size():
+	for j in range(desde, onda.size()):
 		a += 0.55 * (onda[j] - a)
 		b += 0.55 * (a - b)
 		onda[j] = b
-	return _normalizar(onda, 0.6)
+	_nivelar(onda, desde, onda.size(), 0.042)
+	var pico := 0.0
+	for v in onda:
+		pico = maxf(pico, absf(v))
+	return _normalizar(onda, minf(pico, 0.95))
+
+
+## Deja ese trozo de la onda con un volumen medio concreto.
+func _nivelar(onda: PackedFloat32Array, desde: int, hasta: int, medio: float) -> void:
+	var suma := 0.0
+	for i in range(desde, hasta):
+		suma += onda[i] * onda[i]
+	var por := medio / sqrt(maxf(suma / (hasta - desde), 0.000001))
+	for i in range(desde, hasta):
+		onda[i] *= por
+
+
+## Clic de un diente de metal: chasquido seco con dos tintineos que cambian en cada diente.
+func _sumar_diente(onda: PackedFloat32Array, donde: int, fuerza: float) -> void:
+	var tono := randf_range(1900.0, 3100.0) * TAU / FRECUENCIA
+	var agudo := randf_range(4200.0, 7600.0) * TAU / FRECUENCIA
+	for i in mini(int(0.007 * FRECUENCIA), onda.size() - donde):
+		var t := float(i) / FRECUENCIA
+		onda[donde + i] += fuerza * (randf_range(-1.0, 1.0) * exp(-t * 1100.0) + 0.3 * sin(tono * i) * exp(-t * 700.0) + 0.3 * sin(agudo * i) * exp(-t * 900.0))
 
 
 ## Un golpecito de ruido que se apaga en `dura` segundos.
