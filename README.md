@@ -1,6 +1,6 @@
 # Valdesidia
 
-FPS satírico ambientado en España, hecho en Godot. Título provisional.
+FPS satírico ambientado en España, hecho en Godot.
 
 En Valdesidia del Páramo hay una farola fundida desde 2009. Paquito quiere cambiar la bombilla. Le falta un permiso.
 
