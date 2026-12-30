@@ -3,6 +3,7 @@ extends Node
 ## Uso: godot --headless --path . res://pruebas/bot.tscn
 ##   -- quieto   no dispara, para comprobar que los pavos hacen daño y se reaparece
 ##   -- meada    juega con el disparo secundario
+##   -- rebote   juega con el balón que rebota
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -60,6 +61,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _j.vivo:
 		return
+	if "rebote" in OS.get_cmdline_user_args() and _j.arma == 1 and _j.modos[1] == 0:
+		_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
 		if p._ve_al_jugador() and (presa == null or p.global_position.distance_to(_j.global_position) < presa.global_position.distance_to(_j.global_position)):

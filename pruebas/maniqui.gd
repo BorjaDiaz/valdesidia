@@ -19,7 +19,7 @@ var _arcada := 0.0
 func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
-	add_to_group("pavos")          # para el radar y para la onda del balón mojado
+	add_to_group("pavos")          # para el radar y para los rebotes del balón
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
 	capsula.radius = 0.4

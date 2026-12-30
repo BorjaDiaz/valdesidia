@@ -23,12 +23,12 @@ const VISION_APUNTANDO := 62.0
 
 const VELOCIDAD_PELOTA := 27.0
 const CADENCIA_PELOTA := 0.42
-const CADENCIA_BALON := 0.75
-const CADENCIA_MOJADO := 1.15
+const CADENCIA_BALON := 0.6
+const CADENCIA_LOCO := 1.2
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
-const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Balón mojado"]]
+const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "A la remanguillé"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -116,9 +116,7 @@ func alternar_disparo() -> void:
 	if arma == 0:
 		_espera = maxf(_espera, _vista.mojar(modos[0] == 1))
 	else:
-		_espera = maxf(_espera, _vista.mojar_balon(modos[1] == 1))
-		if modos[1] == 1:
-			Sonidos.tocar("remojo")
+		_espera = maxf(_espera, _vista.girar_balon(modos[1] == 1))
 	modo_cambiado.emit(MODOS[arma][modos[arma]])
 	cambio.emit()
 
@@ -210,7 +208,7 @@ func _disparar() -> void:
 		_pelota_en = _vista.tiempo_suelta()     # sale en el latigazo del brazo
 		disparo.emit()
 	elif municion > 0:
-		_espera = CADENCIA_MOJADO if modos[1] == 1 else CADENCIA_BALON
+		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
 		_pelota_en = _vista.patear()
 		disparo.emit()
 	else:
@@ -221,16 +219,16 @@ func _disparar() -> void:
 
 func _chutar() -> void:
 	var b := Balon.new()
-	b.mojado = modos[1] == 1
+	b.loco = modos[1] == 1
 	b.dueno = self
 	get_parent().add_child(b)
 	var frente := -camara.global_basis.z
 	b.global_position = camara.global_position + frente * 0.5
 	b.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov))
-	b.linear_velocity = frente * (Balon.VELOCIDAD_MOJADO if b.mojado else Balon.VELOCIDAD) + Vector3.UP * (2.0 if b.mojado else 1.0)
+	b.linear_velocity = frente * (Balon.VELOCIDAD_LOCO if b.loco else Balon.VELOCIDAD) + Vector3.UP * (0.0 if b.loco else 0.6)
 	b.angular_velocity = camara.global_basis.x * -18.0
-	_temblor = maxf(_temblor, 0.45 if b.mojado else 0.25)
-	Sonidos.tocar("chut_mojado" if b.mojado else "chut")
+	_temblor = maxf(_temblor, 0.45 if b.loco else 0.25)
+	Sonidos.tocar("chut_fuerte" if b.loco else "chut")
 	if not municion_infinita:
 		municion -= 1
 	cambio.emit()

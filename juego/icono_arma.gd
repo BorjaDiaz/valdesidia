@@ -31,7 +31,7 @@ func _draw() -> void:
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
-	draw_circle(o, 22.0, Color("7f93ab") if modo == 1 else Color("f4f1e8"))
+	draw_circle(o, 22.0, Color("f4f1e8"))
 	draw_colored_polygon(_pentagono(o, 8.5, 0.0), negro)
 	for i in 5:
 		var d := Vector2.UP.rotated(TAU * i / 5.0)
@@ -39,9 +39,10 @@ func _draw() -> void:
 		var filo := d.orthogonal() * 6.5
 		draw_colored_polygon(PackedVector2Array([o + d * 15.0, o + d * 20.5 + filo, o + d * 22.5, o + d * 20.5 - filo]), negro)
 	if modo == 1:
-		for x: float in [30.0, 92.0]:
-			draw_circle(Vector2(x - 4.0, 47.0), 5.0, Color("8fc4ea"))
-			draw_colored_polygon(PackedVector2Array([Vector2(x - 8.5, 45.0), Vector2(x - 4.0, 34.0), Vector2(x + 0.5, 45.0)]), Color("8fc4ea"))
+		# El camino a saltos que trae el balón
+		var camino := PackedVector2Array([Vector2(2, 14), Vector2(11, 48), Vector2(20, 14), Vector2(33, 40)])
+		draw_polyline(camino, Color.BLACK, 8.0)
+		draw_polyline(camino, Color("ffd21c"), 4.0)
 
 
 func _pentagono(centro: Vector2, radio: float, giro: float) -> PackedVector2Array:

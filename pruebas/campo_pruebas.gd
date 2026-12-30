@@ -155,7 +155,7 @@ func _muestra(arma: int) -> MeshInstance3D:
 			malla.material_override = nieve
 		1:
 			malla.mesh = Balon.esfera(0.24)
-			malla.material_override = Balon.material(false)
+			malla.material_override = Balon.material()
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3

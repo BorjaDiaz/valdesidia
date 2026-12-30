@@ -30,7 +30,7 @@ func _ready() -> void:
 			for i in 3:
 				var b := MeshInstance3D.new()
 				b.mesh = Balon.esfera(0.17)
-				b.material_override = Balon.material(false)
+				b.material_override = Balon.material()
 				b.position = Vector3(0.18, 0, 0).rotated(Vector3.UP, TAU * i / 3.0)
 				_malla.add_child(b)
 		_:
@@ -40,7 +40,7 @@ func _ready() -> void:
 		m.albedo_color = Color("c98a3a")
 		_malla.material_override = m
 	else:
-		_malla.material_override = Balon.material(false)
+		_malla.material_override = Balon.material()
 	add_child(_malla)
 	body_entered.connect(_al_entrar)
 

@@ -196,12 +196,11 @@ func tiempo_suelta() -> float:
 
 ## Patada al balón. Devuelve los segundos hasta que sale.
 func patear() -> float:
-	_patio.patear()
-	return PiernaBalon.TIEMPO * PiernaBalon.CONTACTO
+	return _patio.patear()
 
 
-func mojar_balon(si: bool) -> float:
-	return _patio.mojar(si)
+func girar_balon(si: bool) -> float:
+	return _patio.girar(si)
 
 
 func quedan_balones(si: bool) -> void:

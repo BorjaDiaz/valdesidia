@@ -2,12 +2,12 @@ class_name PiernaBalon
 extends Node3D
 ## El balón a los pies y la pierna que lo chuta, vistos en primera persona.
 
-const TIEMPO := 0.4                ## Segundos de la patada entera
+const TIEMPO := 0.32               ## Segundos de la patada entera
+const TIEMPO_FUERTE := 0.62        ## La del secundario coge más carrerilla
 const CONTACTO := 0.42             ## Fracción en la que el pie toca el balón
 const SITIO := Vector3(0.0, -0.262, -0.64)
 const RADIO := 0.135
 const TRAER := 0.3                 ## Segundos en poner otro balón
-const REMOJAR := 0.35              ## Segundos fuera de la vista al mojarlo
 
 ## Postura del tobillo: [momento, sitio, cabeceo en grados]
 const PASOS := [
@@ -22,27 +22,18 @@ const PASOS := [
 var quedan := true                 ## Falso si no hay más balones
 var _balon: MeshInstance3D
 var _pie: Node3D
-var _gota: MeshInstance3D
-var _materiales: Array[StandardMaterial3D] = []
-var _mojado := false
-var _pedido := false
+var _gira := false                 ## Secundario: el balón gira a toda velocidad en el sitio
+var _dura := TIEMPO
 var _pateo := -1.0
 var _falta := 0.0                  ## Segundos hasta que el balón vuelve a su sitio
 var _rueda := 0.0
 
 
 func construir(pantalon: Material) -> void:
-	_materiales = [Balon.material(false), Balon.material(true)]
 	_balon = MeshInstance3D.new()
 	_balon.mesh = Balon.esfera(RADIO)
-	_balon.material_override = _materiales[0]
+	_balon.material_override = Balon.material()
 	add_child(_balon)
-	_gota = MeshInstance3D.new()
-	var lagrima := Balon.esfera(0.011)
-	lagrima.height = 0.034
-	_gota.mesh = lagrima
-	_gota.material_override = _color(Color("8fc4ea"))
-	add_child(_gota)
 	_pie = Node3D.new()
 	add_child(_pie)
 	var cuero := _color(Color("3b3f4a"))
@@ -94,42 +85,43 @@ func _tubo(m: Material, abajo: float, arriba: float, largo: float, hacia: Vector
 	_pie.add_child(malla)
 
 
-func patear() -> void:
+## Devuelve los segundos hasta que el pie toca el balón.
+func patear() -> float:
+	_dura = TIEMPO_FUERTE if _gira else TIEMPO
 	_pateo = 0.0
+	return _dura * CONTACTO
 
 
-## Quita el balón y lo trae seco o empapado. Devuelve lo que tarda.
-func mojar(si: bool) -> float:
-	_pedido = si
-	_falta = TRAER + REMOJAR
+## Pone el balón a girar o lo para. Devuelve lo que tarda.
+func girar(si: bool) -> float:
+	_gira = si
+	_falta = TRAER
 	return _falta
 
 
 func animar(delta: float) -> void:
 	if _pateo >= 0.0:
 		var antes := _pateo
-		_pateo += delta / TIEMPO
+		_pateo += delta / _dura
 		if antes < CONTACTO and _pateo >= CONTACTO:
-			_falta = TRAER + TIEMPO * (1.0 - CONTACTO)
+			_falta = TRAER + _dura * (1.0 - CONTACTO)
 		if _pateo >= 1.0:
 			_pateo = -1.0
 	_pie.visible = _pateo >= 0.0
 	if _pie.visible:
 		_colocar_pie(_pateo)
 	_falta = maxf(_falta - delta, 0.0)
-	if _falta >= TRAER or not quedan:
-		_mojado = _pedido
-		_balon.material_override = _materiales[1 if _mojado else 0]
 	_balon.visible = quedan and _falta < TRAER
 	# Llega botando desde abajo y luego rueda un poco, sin parar quieto
 	_rueda += delta
 	var k := 1.0 - _falta / TRAER
 	var bote := 0.05 * absf(sin(k * PI * 1.5)) * (1.0 - k)
 	_balon.position = SITIO + Vector3(sin(_rueda * 1.3) * 0.012, -0.32 * (1.0 - ease(k, 0.4)) + bote, 0)
-	_balon.rotation = Vector3(0.5 + sin(_rueda * 0.9) * 0.1, 0.4, -sin(_rueda * 1.3) * 0.12)
-	var t := fmod(_rueda, 0.7)
-	_gota.visible = _mojado and _balon.visible and _falta == 0.0
-	_gota.position = SITIO + Vector3(0.1 if fmod(_rueda, 1.4) < 0.7 else -0.09, 0.06 - 1.2 * t * t, 0.09)
+	if _gira:
+		_balon.rotation = Vector3(-_rueda * 14.0, 0.25, 0.0)
+		_balon.position += Vector3(sin(_rueda * 47.0), sin(_rueda * 39.0), 0) * 0.003
+	else:
+		_balon.rotation = Vector3(0.5 + sin(_rueda * 0.9) * 0.1, 0.4, -sin(_rueda * 1.3) * 0.12)
 
 
 func _colocar_pie(t: float) -> void:

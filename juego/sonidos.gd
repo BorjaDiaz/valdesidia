@@ -14,11 +14,9 @@ func _ready() -> void:
 	_efectos["chof"] = _crear(0.18, 560.0, 150.0, 0.35, 0.5, 34.0)
 	# Balón: [golpe grave, timbre del cuero, chasquido, duración, volumen]
 	_efectos["chut"] = _crear_balonazo(105.0, 330.0, 0.5, 0.2, 0.85)
-	_efectos["chut_mojado"] = _crear_balonazo(75.0, 210.0, 0.7, 0.24, 0.9)
+	_efectos["chut_fuerte"] = _crear_balonazo(75.0, 210.0, 0.7, 0.24, 0.9)
 	_efectos["bote"] = _crear_balonazo(150.0, 440.0, 0.25, 0.22, 0.6)
 	_efectos["plas"] = _crear_balonazo(190.0, 520.0, 2.6, 0.26, 0.95)
-	_efectos["plaf"] = _crear_balonazo(90.0, 240.0, 1.8, 0.34, 0.95)
-	_efectos["remojo"] = _crear(0.3, 420.0, 120.0, 0.7, 0.45, 22.0)
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()

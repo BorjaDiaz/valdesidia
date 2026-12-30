@@ -1,36 +1,42 @@
 class_name Balon
 extends RigidBody3D
-## Balón duro de patio. Bota por la calle, pica al que le da y se puede volver a recoger.
-## Mojado pesa el doble: no bota, va más lento y tumba a un pavo de golpe.
+## Balón duro de patio. Pica al que le da y se puede volver a recoger.
+## El normal va directo y golpea a uno solo. El "loco" va rebotando de enemigo en enemigo
+## y por las paredes, sin perder velocidad, hasta gastar sus rebotes.
 
 const RADIO := 0.17
-const VELOCIDAD := 30.0
-const VELOCIDAD_MOJADO := 21.0
+const VELOCIDAD := 38.0
+const VELOCIDAD_LOCO := 25.0
 const DANO := 2
-const DANO_MOJADO := 3
+const DANO_LOCO := 1               ## Por golpe: puede dar varias veces
+const BOTES_LOCO := 6              ## Rebotes antes de pararse, contando enemigos y paredes
+const PAUSA := 0.07                ## Se queda un instante en cada enemigo, para que se vea el golpe
+const BUSCA := 11.0                ## Metros a los que busca otro enemigo al rebotar
 const PICOR := 1.3                 ## Segundos que se pasa el enemigo dando saltos
-const BOTES := 5                   ## Botes que todavía hacen daño
 const PELIGRO := 7.0               ## Por debajo de esta velocidad ya no duele
-const ONDA := 1.9                  ## Mojado: metros a los que empuja a los de al lado
 const VIDA := 14.0
 
 static var _dibujo: ImageTexture
 
-var mojado := false                ## Se decide antes de añadirlo a la escena
+var loco := false                  ## Se decide antes de añadirlo a la escena
 var dueno: Jugador
 var _malla: MeshInstance3D
 var _reloj := 0.0
 var _antes := Vector3.ZERO
 var _botes := 0
 var _ultimo_bote := -1.0
-var _tocados := {}
+var _rumbo := Vector3.ZERO         ## El loco va recto: la física no le quita velocidad
+var _pausa := 0.0
+var _dados := {}                   ## Enemigo -> golpes que le ha dado
+var _ultimo: PhysicsBody3D         ## Al último que ha dado
+var _gastado := false              ## Ya no hace daño
+var _ultimo_rastro := 0.0
 
 
 func _init() -> void:
 	collision_layer = 0
 	collision_mask = 1 | 4
 	mass = 0.45
-	gravity_scale = 1.3
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 4
@@ -45,11 +51,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	physics_material_override.bounce = 0.05 if mojado else 0.78
-	physics_material_override.friction = 0.9 if mojado else 0.4
-	angular_damp = 3.0 if mojado else 0.6
-	linear_damp = 0.4 if mojado else 0.15
-	_malla.material_override = material(mojado)
+	physics_material_override.bounce = 1.0 if loco else 0.7
+	physics_material_override.friction = 0.0 if loco else 0.4
+	gravity_scale = 0.0 if loco else 1.0
+	angular_damp = 0.0 if loco else 0.6
+	linear_damp = 0.0 if loco else 0.15
+	_malla.material_override = material()
 
 
 static func esfera(radio: float) -> SphereMesh:
@@ -61,12 +68,12 @@ static func esfera(radio: float) -> SphereMesh:
 	return e
 
 
-static func material(empapado: bool) -> StandardMaterial3D:
+static func material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = _pintar()
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	m.albedo_color = Color("9aa7b8") if empapado else Color("f4f1e8")
-	m.roughness = 0.15 if empapado else 0.9
+	m.albedo_color = Color("f4f1e8")
+	m.roughness = 0.9
 	return m
 
 
@@ -100,55 +107,116 @@ static func _pintar() -> ImageTexture:
 
 
 func _integrate_forces(fisica: PhysicsDirectBodyState3D) -> void:
-	var golpe := _antes
+	var suelto := loco and _botes < BOTES_LOCO and not _gastado
+	if suelto and _rumbo == Vector3.ZERO:
+		_rumbo = fisica.linear_velocity
+	var golpe := _rumbo if suelto else _antes
 	_antes = fisica.linear_velocity
-	if fisica.get_contact_count() == 0 or golpe.length() < 2.0:
+	if suelto:
+		_pausa -= fisica.step
+		fisica.linear_velocity = _rumbo if _pausa <= 0.0 else Vector3.ZERO
+	if golpe.length() < 2.0:
 		return
 	for i in fisica.get_contact_count():
-		_chocar.call_deferred(fisica.get_contact_collider_object(i), fisica.get_contact_collider_position(i), fisica.get_contact_local_normal(i), golpe)
-
-
-func _chocar(contra: Object, punto: Vector3, normal: Vector3, golpe: Vector3) -> void:
-	if not is_instance_valid(contra):
-		return
-	if contra.has_method("recibir_dano"):
-		if golpe.length() < PELIGRO or _botes > BOTES or _reloj - _tocados.get(contra, -1.0) < 0.4:
-			return
-		_tocados[contra] = _reloj
-		_pegar(contra, punto, normal, golpe.normalized())
-	elif absf(golpe.dot(normal)) > 2.0 and _reloj - _ultimo_bote > 0.08:
+		var normal := fisica.get_contact_local_normal(i)
+		if golpe.dot(normal) > -1.0 or _reloj - _ultimo_bote < 0.03:
+			continue                # sigue rozando lo mismo
 		_ultimo_bote = _reloj
-		_botes += 1
-		if mojado:
-			if _botes == 1:
-				Sonidos.tocar("plaf", punto)
-				_salpicar(punto, normal)
-		else:
-			Sonidos.tocar("bote", punto, clampf(golpe.length() * 0.4, 2.0, 10.0))
+		var contra := fisica.get_contact_collider_object(i)
+		if suelto:
+			_rumbo = _rebotar(contra, normal, golpe) * VELOCIDAD_LOCO
+			if is_instance_valid(contra) and contra.has_method("recibir_dano"):
+				_pausa = PAUSA
+				fisica.linear_velocity = Vector3.ZERO
+			else:
+				fisica.linear_velocity = _rumbo
+		_chocar.call_deferred(contra, fisica.get_contact_collider_position(i), golpe)
 
 
-func _pegar(contra: Object, punto: Vector3, normal: Vector3, rumbo: Vector3) -> void:
-	Sonidos.tocar("plaf" if mojado else "plas", punto, 14.0)
-	contra.call("recibir_dano", DANO_MOJADO if mojado else DANO, rumbo)
-	if contra.has_method("escocer"):
-		contra.call("escocer", PICOR)
-	if not mojado:
-		return
-	_salpicar(punto, normal)
+## Hacia dónde sale: rebota como en una pared, pero si hay otro enemigo a tiro se va a por él.
+func _rebotar(contra: Object, normal: Vector3, golpe: Vector3) -> Vector3:
+	var sale := golpe.bounce(normal).normalized()
+	var dio_a_alguien := is_instance_valid(contra) and contra.has_method("recibir_dano")
+	var mejor := sale
+	var cerca := INF
 	for otro: Node3D in get_tree().get_nodes_in_group("pavos"):
-		if otro != contra and otro.global_position.distance_to((contra as Node3D).global_position) < ONDA:
-			otro.call("recibir_dano", 1, (otro.global_position - global_position + rumbo).normalized())
+		var hacia := otro.global_position + Vector3.UP * 0.8 - global_position
+		if otro == contra or hacia.length() > BUSCA:
+			continue
+		# Contra una pared solo se corrige un poco; de un enemigo a otro, lo que haga falta
+		if not dio_a_alguien and (hacia.dot(normal) < 0.0 or hacia.normalized().dot(sale) < 0.5):
+			continue
+		# Primero los que menos golpes llevan; entre ellos, el más cercano
+		var orden: float = hacia.length() + BUSCA * _dados.get(otro, 0)
+		if orden >= cerca:
+			continue
+		var rayo := PhysicsRayQueryParameters3D.create(global_position, otro.global_position + Vector3.UP * 0.8, 1)
+		if get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
+			cerca = orden
+			mejor = hacia.normalized()
+	return mejor
 
 
-func _salpicar(punto: Vector3, normal: Vector3) -> void:
-	var s := Salpicadura.new()
-	get_parent().add_child(s)
-	s.reventar(punto, normal, false)
+func _chocar(contra: Object, punto: Vector3, golpe: Vector3) -> void:
+	_botes += 1
+	if is_instance_valid(_ultimo):
+		remove_collision_exception_with(_ultimo)
+	_ultimo = contra as PhysicsBody3D if is_instance_valid(contra) and contra.has_method("recibir_dano") else null
+	if loco and _ultimo:
+		add_collision_exception_with(_ultimo)      # no se queda pegado al que acaba de dar
+	if loco and _botes == BOTES_LOCO:
+		_cansar()
+	if is_instance_valid(contra) and contra.has_method("recibir_dano"):
+		if _gastado or golpe.length() < PELIGRO:
+			return
+		_dados[contra] = _dados.get(contra, 0) + 1
+		_gastado = not loco or _botes >= BOTES_LOCO      # el normal solo da a uno
+		Sonidos.tocar("plas", punto, 14.0)
+		contra.call("recibir_dano", DANO_LOCO if loco else DANO, golpe.normalized())
+		if contra.has_method("escocer"):
+			contra.call("escocer", PICOR)
+	elif golpe.length() > 2.5:
+		Sonidos.tocar("bote", punto, clampf(golpe.length() * 0.4, 2.0, 10.0))
+
+
+## Se le acaban los rebotes: pasa a ser un balón cualquiera que cae y rueda.
+func _cansar() -> void:
+	_gastado = true
+	gravity_scale = 1.3
+	linear_damp = 0.5
+	physics_material_override.bounce = 0.55
+	physics_material_override.friction = 0.6
+	linear_velocity = _rumbo * 0.3 + Vector3.UP * 2.0
+
+
+## Rastro de copias que se encogen: así se sigue con la vista por dónde rebota.
+func _dejar_rastro() -> void:
+	var sombra := MeshInstance3D.new()
+	sombra.mesh = _malla.mesh
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.95, 0.8, 0.4)
+	sombra.material_override = m
+	sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(sombra)
+	sombra.global_position = _malla.global_position
+	sombra.scale = Vector3.ONE * 0.8
+	var t := sombra.create_tween()
+	t.tween_property(sombra, "scale", Vector3.ONE * 0.05, 0.22)
+	t.tween_callback(sombra.queue_free)
 
 
 func _physics_process(delta: float) -> void:
 	_reloj += delta
-	if _reloj > 0.7 and is_instance_valid(dueno) and dueno.vivo and _botes + _tocados.size() > 0 \
+	if loco and not _gastado:
+		if _reloj > 6.0:
+			_cansar()               # se ha ido al cielo o no encuentra con qué chocar
+		elif _reloj - _ultimo_rastro > 0.03:
+			_ultimo_rastro = _reloj
+			_dejar_rastro()
+	var suelto := _gastado if loco else _botes > 0
+	if _reloj > 0.7 and suelto and is_instance_valid(dueno) and dueno.vivo \
 			and dueno.global_position.distance_to(global_position) < 1.2:
 		dueno.recuperar_balon()
 		queue_free()
