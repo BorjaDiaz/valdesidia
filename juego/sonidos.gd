@@ -141,11 +141,11 @@ func _crear_meada() -> AudioStreamWAV:
 		alto += 0.75 * (ruido - alto)
 		bajo += 0.4 * (alto - bajo)
 		grave += 0.12 * (alto - grave)
-		onda[desde + j] += 0.075 * (alto - bajo) + 0.05 * (bajo - grave) + 0.03 * grave
+		onda[desde + j] += 0.11 * (ruido - alto) + 0.05 * (alto - bajo) + 0.022 * (bajo - grave) + 0.045 * grave
 	i = 0
 	while i < m * 0.8:
 		var t := float(i) / m
-		var fuerza := (0.05 + 0.5 * pow(randf(), 3.5)) * minf(0.3 + t * 8.0, 1.0) * (1.0 - smoothstep(0.62, 0.86, t))
+		var fuerza := (0.05 + 1.3 * pow(randf(), 5.0)) * minf(0.3 + t * 8.0, 1.0) * (1.0 - smoothstep(0.62, 0.86, t))
 		_sumar_gota(onda, desde + i, fuerza)
 		i += int(randf_range(0.001, 0.008) * FRECUENCIA)
 	# Las últimas, sueltas
@@ -172,13 +172,13 @@ func _nivelar(onda: PackedFloat32Array, desde: int, hasta: int, medio: float) ->
 ## Salpicadura de una gota: ruido muy corto, más sordo o más agudo según la gota.
 func _sumar_gota(onda: PackedFloat32Array, donde: int, fuerza: float) -> void:
 	var dura := randf_range(0.0012, 0.004)
-	var brillo := randf_range(0.2, 0.75)
+	var brillo := randf_range(0.55, 1.0) if randf() < 0.7 else randf_range(0.15, 0.4)
 	var paso := 0.0
 	var fondo := 0.0
 	for i in mini(int(dura * 5.0 * FRECUENCIA), onda.size() - donde):
 		var t := float(i) / FRECUENCIA
 		paso += brillo * (randf_range(-1.0, 1.0) - paso)
-		fondo += 0.12 * (paso - fondo)
+		fondo += (0.6 if brillo > 0.5 else 0.12) * (paso - fondo)
 		onda[donde + i] += (paso - fondo) * fuerza / sqrt(brillo) * minf(t / 0.0004, 1.0) * exp(-t / dura)
 
 
