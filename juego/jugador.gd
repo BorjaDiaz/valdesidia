@@ -25,10 +25,13 @@ const VELOCIDAD_PELOTA := 27.0
 const CADENCIA_PELOTA := 0.42
 const CADENCIA_BALON := 0.6
 const CADENCIA_LOCO := 1.2
+const CADENCIA_DESATASCADOR := 0.5
+const CADENCIA_MORREO := 1.7
+const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
-const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"]]
+const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -36,10 +39,16 @@ var municion := 0:                  ## Balones que quedan
 		municion = v
 		if _vista:
 			_vista.quedan_balones(v > 0)
+var desatascadores := 0:
+	set(v):
+		desatascadores = v
+		if _vista:
+			_vista.quedan_desatascadores(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón
-var modos := [0, 0]                 ## Disparo elegido en cada arma
+var tiene_desatascador := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador
+var modos := [0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -72,6 +81,7 @@ func _ready() -> void:
 	_vista = preload("res://juego/vista_arma.tscn").instantiate()
 	add_child(_vista)
 	_vista.meando.connect(Sonidos.mear)
+	_vista.cargado.connect(func() -> void: Sonidos.tocar("encajar"))
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -84,8 +94,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(0)
 	elif evento.is_action_pressed("arma_2"):
 		elegir_arma(1)
-	elif evento.is_action_pressed("arma_anterior") or evento.is_action_pressed("arma_siguiente"):
-		elegir_arma(1 - arma)
+	elif evento.is_action_pressed("arma_3"):
+		elegir_arma(2)
+	elif evento.is_action_pressed("arma_anterior"):
+		_siguiente_arma(-1)
+	elif evento.is_action_pressed("arma_siguiente"):
+		_siguiente_arma(1)
 	elif evento.is_action_pressed("alternar_disparo"):
 		alternar_disparo()
 
@@ -95,8 +109,25 @@ func girar(horizontal: float, vertical: float) -> void:
 	camara.rotation.x = clampf(camara.rotation.x + vertical, -1.5, 1.5)
 
 
+func tiene_arma(cual: int) -> bool:
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador)
+
+
+## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
+func balas() -> int:
+	return desatascadores if arma == 2 else municion
+
+
+## La rueda salta las que todavía no tiene.
+func _siguiente_arma(paso: int) -> void:
+	var cual := posmod(arma + paso, MODOS.size())
+	while not tiene_arma(cual):
+		cual = posmod(cual + paso, MODOS.size())
+	elegir_arma(cual)
+
+
 func elegir_arma(cual: int) -> void:
-	if cual == arma or (cual == 1 and not tiene_balon):
+	if cual == arma or not tiene_arma(cual):
 		return
 	arma = cual
 	_pelota_en = -1.0
@@ -115,16 +146,27 @@ func alternar_disparo() -> void:
 	modos[arma] = (modos[arma] + 1) % MODOS[arma].size()
 	if arma == 0:
 		_espera = maxf(_espera, _vista.mojar(modos[0] == 1))
-	else:
+	elif arma == 1:
 		_espera = maxf(_espera, _vista.girar_balon(modos[1] == 1))
+	else:
+		_espera = maxf(_espera, _vista.tumbar_tubos(modos[2] == 1))
 	modo_cambiado.emit(MODOS[arma][modos[arma]])
 	cambio.emit()
 
 
 func coger_balones(cuantos: int) -> void:
+	var estrena := not tiene_balon
 	tiene_balon = true
 	municion += cuantos
-	elegir_arma(1)
+	if estrena or arma == 0:
+		elegir_arma(1)              # si va con otra en la mano, no se la quita
+	cambio.emit()
+
+
+func coger_desatascadores(cuantos: int) -> void:
+	tiene_desatascador = true
+	desatascadores += cuantos
+	elegir_arma(2)
 	cambio.emit()
 
 
@@ -207,7 +249,13 @@ func _disparar() -> void:
 		_vista.lanzar()
 		_pelota_en = _vista.tiempo_suelta()     # sale en el latigazo del brazo
 		disparo.emit()
-	elif municion > 0:
+	elif arma == 2 and desatascadores > 0:
+		_espera = CADENCIA_MORREO if modos[2] == 1 else CADENCIA_DESATASCADOR
+		_pelota_en = _vista.desatascar()
+		if modos[2] == 1:
+			Sonidos.tocar("gas")
+		disparo.emit()
+	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
 		_pelota_en = _vista.patear()
 		disparo.emit()
@@ -234,9 +282,37 @@ func _chutar() -> void:
 	cambio.emit()
 
 
+## El normal suelta uno. El Morreo, hasta tres en abanico, y el del centro va a la cruceta.
+func _desatascar() -> void:
+	var morreo: bool = modos[2] == 1
+	var salen := mini(3, desatascadores) if morreo else 1
+	for i in salen:
+		var d := Desatascador.new()
+		d.morreo = morreo
+		get_parent().add_child(d)
+		# El arma tumbada los lleva de izquierda a derecha; con uno o dos, siempre va el del centro
+		var lado: float = 0.0
+		if morreo:
+			lado = [0.0, -1.0, 1.0][i]
+		var frente := -camara.global_basis.z.rotated(camara.global_basis.y, deg_to_rad(-ABANICO * lado))
+		d.global_position = camara.global_position      # desde los ojos: así no se cuela por lo que está pegado
+		d.velocidad = frente * Desatascador.VELOCIDAD + Vector3.UP * 0.4
+		d.apuntar()
+		d.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov, 1 + int(lado) if morreo else 0))
+	_vista.salen_desatascadores(salen)
+	_temblor = maxf(_temblor, 0.55 if morreo else 0.2)
+	Sonidos.tocar("tapon_fuerte" if morreo else "tapon")
+	if not municion_infinita:
+		desatascadores -= salen
+	cambio.emit()
+
+
 func _soltar_pelota() -> void:
 	if arma == 1:
 		_chutar()
+		return
+	if arma == 2:
+		_desatascar()
 		return
 	var p := Pelota.new()
 	p.meada = _lanza_meada

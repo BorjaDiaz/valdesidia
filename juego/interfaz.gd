@@ -206,7 +206,7 @@ func _notification(que: int) -> void:
 func alternar_pausa() -> void:
 	var abrir := not _panel.visible
 	_titulo.text = "Pausa"
-	_texto.text = "WASD moverse · Espacio saltar · Mayús correr\nClic izquierdo disparar · Clic derecho apuntar\n1 y 2 o la rueda para cambiar de arma\nQ para alternar el disparo"
+	_texto.text = "WASD moverse · Espacio saltar · Mayús correr\nClic izquierdo disparar · Clic derecho apuntar\n1, 2, 3 o la rueda para cambiar de arma\nQ para alternar el disparo"
 	_mostrar_panel(abrir)
 
 
@@ -233,8 +233,8 @@ func actualizar(j: Jugador) -> void:
 	_vida.text = str(j.paciencia)
 	_icono.arma = j.arma
 	_icono.modo = j.modos[j.arma]
-	_municion.visible = j.arma == 1        # la pelota es infinita
-	_municion.text = "∞" if j.municion_infinita else str(j.municion)
+	_municion.visible = j.arma > 0         # la pelota es infinita
+	_municion.text = "∞" if j.municion_infinita else str(j.balas())
 
 
 ## Nombre del disparo recién elegido, o un aviso corto sobre el arma.

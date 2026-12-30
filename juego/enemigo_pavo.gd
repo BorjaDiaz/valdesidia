@@ -15,6 +15,7 @@ const COLOR_ASCO := Color(1.0, 0.86, 0.25)
 const BRILLO_ASCO := Color(0.34, 0.27, 0.0)
 const COLOR_PICOR := Color(1.0, 0.45, 0.38)
 const BRILLO_PICOR := Color(0.34, 0.03, 0.02)
+const VUELTA := 1.25               ## Segundos que tarda en dar una vuelta cuando corre a ciegas
 const ARCADAS := 1.4               ## Segundos entre arcada y arcada
 
 var objetivo: Jugador
@@ -35,6 +36,8 @@ var _charla := 0.0
 var _asco := 0.0
 var _arcada := 0.0
 var _picor := 0.0
+var _ciego := 0.0
+var _queja := 0.0
 var _peste: CPUParticles3D
 
 
@@ -65,6 +68,8 @@ func reiniciar() -> void:
 	_empuje = Vector3.ZERO
 	_despierto = false
 	_picor = 0.0
+	_ciego = 0.0
+	Desatascador.limpiar(self)
 	_asco = maxf(_asco, 0.001)
 	_quitar_asco()
 	vida = 3
@@ -139,6 +144,15 @@ func escocer(segundos: float) -> void:
 	_tenir(COLOR_PICOR, BRILLO_PICOR)
 
 
+## Tiene un desatascador en la cara: corre en círculos sin atacar hasta que se le cae.
+func cegar(segundos: float) -> void:
+	if vida <= 0:
+		return
+	despertar()
+	_ciego = segundos
+	_queja = 0.35
+
+
 func _tenir(color: Color, brillo := Color.BLACK) -> void:
 	tenir(_modelo, color, brillo)
 
@@ -147,6 +161,8 @@ func _tenir(color: Color, brillo := Color.BLACK) -> void:
 static func tenir(modelo: Node3D, color: Color, brillo := Color.BLACK) -> void:
 	var copias := {}
 	for malla: MeshInstance3D in modelo.get_node("Raiz").find_children("*", "MeshInstance3D", true, false):
+		if malla.is_in_group("clavados"):
+			continue
 		malla.material_override = null
 		if color == Color.WHITE:
 			continue
@@ -240,11 +256,22 @@ func _physics_process(delta: float) -> void:
 			_charla -= delta
 		if _picor > 0.0:
 			_saltar_de_dolor(delta)
+		if _ciego > 0.0:
+			_ciego -= delta
+			_queja -= delta
+			_charla = maxf(_charla, 1.0)
+			if _queja <= 0.0:
+				_queja = randf_range(0.9, 1.3)
+				Sonidos.tocar("ahogado", global_position + Vector3.UP, 10.0)
 		if _charla <= 0.0 and not quieto:
 			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
 			_charla = randf_range(3.0, 7.0)
 		var frente := hacia.normalized()
-		if distancia > 0.1:
+		if _ciego > 0.0:
+			if is_on_wall():
+				_lado = -_lado
+			rotation.y += _lado * TAU / VUELTA * delta
+		elif distancia > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(-frente.x, -frente.z), 9.0 * delta)
 		match _estado:
 			"hit":
@@ -253,11 +280,15 @@ func _physics_process(delta: float) -> void:
 			"peck":
 				if not _ha_picado and _reloj > 0.18:
 					_ha_picado = true
-					if distancia < ALCANCE + 0.3 and absf(altura) < 1.4:
+					if _ciego <= 0.0 and distancia < ALCANCE + 0.3 and absf(altura) < 1.4:
 						objetivo.recibir_dano(DANO, frente)
 				if _modelo.ha_terminado(_reloj, "peck"):
 					_descanso = randf_range(0.5, 0.9)
 					_cambiar("walk")
+			_ when _ciego > 0.0:
+				if _estado != "walk":
+					_cambiar("walk")
+				plano = -global_basis.z * velocidad * (LENTO_ASCO if _asco > 0.0 else 0.8)
 			_ when quieto:
 				if _estado != "idle":
 					_cambiar("idle")

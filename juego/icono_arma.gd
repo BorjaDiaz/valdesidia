@@ -1,6 +1,6 @@
 class_name IconoArma
 extends Control
-## Dibujo del arma actual: 0 = bola de nieve, 1 = balón.
+## Dibujo del arma actual: 0 = bola de nieve, 1 = balón, 2 = desatascador.
 
 var arma := 0:
 	set(v):
@@ -28,6 +28,14 @@ func _draw() -> void:
 		draw_circle(c + Vector2(-2, -2), 19.0, Color("f4d72c") if modo == 1 else Color("eef0f2"))
 		draw_circle(c + Vector2(-7, -8), 7.0, Color("fff3a0") if modo == 1 else Color.WHITE)
 		return
+	if arma == 2:
+		if modo == 1:
+			_ventosa(Vector2(20, 34), 0.72)
+			_ventosa(Vector2(74, 34), 0.72)
+			_ventosa(Vector2(47, 28), 0.95)
+		else:
+			_ventosa(Vector2(62, 28), 1.0)
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -43,6 +51,20 @@ func _draw() -> void:
 		var camino := PackedVector2Array([Vector2(2, 14), Vector2(11, 48), Vector2(20, 14), Vector2(33, 40)])
 		draw_polyline(camino, Color.BLACK, 8.0)
 		draw_polyline(camino, Color("ffd21c"), 4.0)
+
+
+## Desatascador de pie, con la goma abajo.
+func _ventosa(c: Vector2, t: float) -> void:
+	var goma := PackedVector2Array()
+	for p: Vector2 in [Vector2(-5, -2), Vector2(5, -2), Vector2(16, 9), Vector2(19, 23), Vector2(-19, 23), Vector2(-16, 9)]:
+		goma.append(c + p * t)
+	draw_line(c + Vector2(0, -26) * t, c + Vector2(0, 2) * t, Color.BLACK, 12.0 * t)
+	draw_line(c + Vector2(0, -23) * t, c + Vector2(0, 2) * t, Color("c99a58"), 6.0 * t)
+	var borde := goma.duplicate()
+	borde.append(goma[0])
+	draw_polyline(borde, Color.BLACK, 7.0 * t)
+	draw_colored_polygon(goma, Color("d32a24"))
+	draw_line(c + Vector2(-9, 8) * t, c + Vector2(-12, 18) * t, Color("ff8a80"), 3.5 * t)
 
 
 func _pentagono(centro: Vector2, radio: float, giro: float) -> PackedVector2Array:

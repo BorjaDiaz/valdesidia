@@ -5,7 +5,8 @@ const TECLAS := {
 	"adelante": [KEY_W, KEY_UP], "atras": [KEY_S, KEY_DOWN],
 	"izquierda": [KEY_A, KEY_LEFT], "derecha": [KEY_D, KEY_RIGHT],
 	"saltar": [KEY_SPACE], "correr": [KEY_SHIFT], "pausa": [KEY_ESCAPE],
-	"arma_1": [KEY_1], "arma_2": [KEY_2], "alternar_disparo": [KEY_Q],
+	"arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3],
+	"alternar_disparo": [KEY_Q],
 }
 const RATON := {
 	"disparar": MOUSE_BUTTON_LEFT, "apuntar": MOUSE_BUTTON_RIGHT,

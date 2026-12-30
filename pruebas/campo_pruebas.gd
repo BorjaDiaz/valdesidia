@@ -19,7 +19,7 @@ const MODELOS := [
 ]
 const REAPARECE := 2.5             ## Segundos desde que caen; el cuerpo tarda 2,5 en borrarse
 const SALIDA := Vector3(0, 0.05, 2)
-const FILA_ARMAS := Vector3(-4.6, 0, -1.8)
+const FILA_ARMAS := Vector3(-7.0, 0, -1.8)
 
 var _jugador: Jugador
 var _ui: Interfaz
@@ -37,6 +37,8 @@ func _ready() -> void:
 	add_child(_jugador)
 	_jugador.municion = 1
 	_jugador.tiene_balon = true
+	_jugador.desatascadores = 3
+	_jugador.tiene_desatascador = true
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -156,6 +158,12 @@ func _muestra(arma: int) -> MeshInstance3D:
 		1:
 			malla.mesh = Balon.esfera(0.24)
 			malla.material_override = Balon.material()
+		2:
+			var d := Desatascador.dibujar()
+			d.scale = Vector3.ONE * 1.3
+			d.rotation.x = -PI / 2.0
+			d.position.y = -0.27
+			malla.add_child(d)
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3

@@ -17,9 +17,16 @@ func _ready() -> void:
 	_efectos["bote"] = [load("res://sonidos/bote_1.wav"), load("res://sonidos/bote_2.wav"), load("res://sonidos/bote_3.wav")]
 	_efectos["plas"] = [_crear_plas(1.0, 0.0), _crear_plas(1.07, 0.0), _crear_plas(0.94, 0.0)]
 	_efectos["plas_fuerte"] = [_crear_plas(0.9, 1.0), _crear_plas(0.84, 1.0), _crear_plas(0.96, 1.0)]
+	_efectos["tapon"] = [_crear_tapon(1.0, 0.0), _crear_tapon(1.06, 0.0), _crear_tapon(0.95, 0.0)]
+	_efectos["tapon_fuerte"] = [_crear_tapon(0.84, 1.0), _crear_tapon(0.8, 1.0)]
+	_efectos["ventosa"] = [_crear_ventosa(1.0), _crear_ventosa(1.12), _crear_ventosa(0.9)]
+	_efectos["despegar"] = _crear_despegar()
+	_efectos["encajar"] = _crear(0.045, 420.0, 760.0, 0.25, 0.3)
+	_efectos["gas"] = _crear_gas()
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()
+	_efectos["ahogado"] = _efectos["golpe_pavo"].map(_ahogar) if _efectos["golpe_pavo"] is Array else _ahogar(_efectos["golpe_pavo"])
 	_efectos["dano"] = _crear(0.2, 180.0, 70.0, 0.3, 0.7)
 	_efectos["recoger"] = _crear(0.18, 520.0, 1040.0, 0.0, 0.35)
 
@@ -105,6 +112,88 @@ func _crear_plas(tono: float, fuerza: float) -> AudioStreamWAV:
 		# Saturar lo aprieta: suena más fuerte sin subir el volumen
 		onda[i] = tanh(2.2 * (piel + cuerpo + cuero)) * minf((n - i) / 500.0, 1.0)
 	return _normalizar(onda, 1.0)
+
+
+## Tapón de goma que sale a presión: "pop" hueco que cae de 640 a 190 Hz y bufido de gas detrás.
+func _crear_tapon(tono: float, fuerza: float) -> AudioStreamWAV:
+	var n := int((0.24 + 0.14 * fuerza) * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	var suave := 0.0
+	var grueso := 0.0
+	for i in n:
+		var t := float(i) / FRECUENCIA
+		fase += (190.0 + 450.0 * exp(-t * 38.0)) * tono * TAU / FRECUENCIA
+		var pop := (sin(fase) + 0.45 * sin(fase * 2.0) + 0.2 * sin(fase * 3.0)) * exp(-t * (24.0 - 9.0 * fuerza))
+		suave += 0.62 * (randf_range(-1.0, 1.0) - suave)
+		grueso += 0.16 * (suave - grueso)
+		var gas := (suave - grueso) * (1.6 * exp(-t * 110.0) + (0.5 + 0.4 * fuerza) * exp(-t * 19.0))
+		onda[i] = tanh(1.9 * (pop + gas)) * minf((n - i) / 500.0, 1.0)
+	return _normalizar(onda, 0.85 + 0.15 * fuerza)
+
+
+## Ventosa contra la carne o la pared: palmada mojada y un "chup" que sube.
+func _crear_ventosa(tono: float) -> AudioStreamWAV:
+	var n := int(0.24 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	var suave := 0.0
+	var grueso := 0.0
+	for i in n:
+		var t := float(i) / FRECUENCIA
+		suave += 0.7 * (randf_range(-1.0, 1.0) - suave)
+		grueso += 0.22 * (suave - grueso)
+		var golpe := (suave - grueso) * 3.0 * exp(-t * 95.0) + 0.9 * sin(t * 240.0 * tono * TAU) * exp(-t * 45.0)
+		var u := clampf((t - 0.05) / 0.12, 0.0, 1.0)
+		fase += lerpf(330.0, 980.0, u * u) * tono * TAU / FRECUENCIA
+		var chup := (sin(fase) + 0.3 * sin(fase * 2.0)) * sin(u * PI) * 0.75
+		onda[i] = tanh(1.8 * (golpe + chup)) * minf((n - i) / 300.0, 1.0)
+	return _normalizar(onda, 0.95)
+
+
+## Se despega: la goma se estira y suelta un "plop".
+func _crear_despegar() -> AudioStreamWAV:
+	var n := int(0.16 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var fase := 0.0
+	for i in n:
+		var t := float(i) / FRECUENCIA
+		fase += (380.0 + 900.0 * smoothstep(0.0, 0.09, t)) * TAU / FRECUENCIA
+		onda[i] = sin(fase) * minf(t * 60.0, 1.0) * exp(-maxf(t - 0.06, 0.0) * 55.0)
+	return _normalizar(onda, 0.6)
+
+
+## La bombona soltando gas antes del Morreo: siseo que sube de tono y de volumen.
+func _crear_gas() -> AudioStreamWAV:
+	var n := int(0.44 * FRECUENCIA)
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var bajo := 0.0
+	var banda := 0.0
+	for i in n:
+		var t := float(i) / n
+		var f := 2.0 * sin(PI * lerpf(1300.0, 3000.0, t) / FRECUENCIA)
+		bajo += f * banda
+		banda += f * (randf_range(-1.0, 1.0) - bajo - 0.55 * banda)
+		onda[i] = banda * (0.25 + 0.75 * t) * minf(t * 12.0, 1.0) * minf((n - i) / 200.0, 1.0)
+	return _normalizar(onda, 0.45)
+
+
+## Un grito con la boca tapada: el mismo, sin agudos.
+func _ahogar(grito: AudioStreamWAV) -> AudioStreamWAV:
+	var n := grito.data.size() / 2
+	var onda := PackedFloat32Array()
+	onda.resize(n)
+	var a := 0.0
+	var b := 0.0
+	for i in n:
+		a += 0.3 * (grito.data.decode_s16(i * 2) / 32768.0 - a)
+		b += 0.3 * (a - b)
+		onda[i] = b
+	return _normalizar(onda, 0.7)
 
 
 ## Brazo cortando el aire: soplido grave que entra suave, pasa rápido y se apaga.

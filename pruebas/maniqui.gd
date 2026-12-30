@@ -14,6 +14,7 @@ var _golpe := false
 var _asco := 0.0
 var _picor := 0.0
 var _arcada := 0.0
+var _ciego := 0.0
 
 
 func _ready() -> void:
@@ -60,6 +61,11 @@ func escocer(segundos: float) -> void:
 		_color()
 
 
+func cegar(segundos: float) -> void:
+	if vida > 0:
+		_ciego = segundos
+
+
 func _encajar() -> void:
 	_golpe = true
 	_reloj = 0.0
@@ -99,4 +105,13 @@ func _physics_process(delta: float) -> void:
 				_arcada = EnemigoPavo.ARCADAS
 				Sonidos.tocar("arcada", global_position + Vector3.UP * alto, 10.0)
 				_encajar()
+		var plano := Vector3.ZERO
+		if _ciego > 0.0:
+			_ciego -= delta
+			if not _golpe:
+				modelo.call("play", "walk" if _ciego > 0.0 else "idle")
+			rotation.y += TAU / EnemigoPavo.VUELTA * delta
+			plano = -global_basis.z * 2.6
+		velocity.x = plano.x
+		velocity.z = plano.z
 	move_and_slide()

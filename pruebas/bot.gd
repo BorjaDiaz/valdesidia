@@ -4,6 +4,7 @@ extends Node
 ##   -- quieto   no dispara, para comprobar que los pavos hacen daño y se reaparece
 ##   -- meada    juega con el disparo secundario
 ##   -- rebote   juega con el balón que rebota
+##   -- desatascador, -- morreo   juega con el desatascador desde el principio
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -63,6 +64,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if "rebote" in OS.get_cmdline_user_args() and _j.arma == 1 and _j.modos[1] == 0:
 		_j.alternar_disparo()
+	if "morreo" in OS.get_cmdline_user_args() or "desatascador" in OS.get_cmdline_user_args():
+		_j.tiene_desatascador = true
+		_j.desatascadores = maxi(_j.desatascadores, 3)
+		_j.elegir_arma(2)
+		if "morreo" in OS.get_cmdline_user_args() and _j.arma == 2 and _j.modos[2] == 0:
+			_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
 		if p._ve_al_jugador() and (presa == null or p.global_position.distance_to(_j.global_position) < presa.global_position.distance_to(_j.global_position)):
@@ -77,7 +84,9 @@ func _physics_process(delta: float) -> void:
 	var objetivo := atan2(-dir.x, -dir.z)
 	_j.rotation.y = rotate_toward(_j.rotation.y, objetivo, 5.0 * delta)
 	_j.camara.rotation.x = lerpf(_j.camara.rotation.x, atan2(dir.y, Vector2(dir.x, dir.z).length()), 0.2)
-	_pulsar("disparar", presa != null and not _quieto and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
+	# Sin enemigos, dispara también si le corta el paso un cartel
+	var tapado := presa == null and _j.is_on_wall() and _j.get_real_velocity().length() < 0.5
+	_pulsar("disparar", (presa != null or tapado) and not _quieto and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
 	# Con enemigos cerca retrocede mientras dispara; si no, sigue la ruta.
 	var plano := falta.normalized()
 	if presa and not _quieto:

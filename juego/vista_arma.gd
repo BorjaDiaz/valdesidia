@@ -9,6 +9,8 @@ extends CanvasLayer
 
 ## La mano está abajo preparando otra bola meada
 signal meando
+## Ha asomado otro desatascador
+signal cargado
 
 @export_group("Bola sobre la palma")
 ## Altura del saltito en reposo, en metros.
@@ -62,7 +64,8 @@ var _lanzando := -1.0              ## Segundos desde que empezó el lanzamiento,
 var _desde := Transform3D.IDENTITY ## Postura de la mano al empezar a lanzar
 var _ensayo := 0.0
 var _patio: PiernaBalon
-var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón)
+var _tubos: LanzaDesatascadores
+var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador)
 var _pedida := 0
 var _meada := false                ## Bola que se está viendo
 var _meada_pedida := false
@@ -117,6 +120,11 @@ func _ready() -> void:
 	_patio = PiernaBalon.new()
 	_vm.add_child(_patio)
 	_patio.construir(_material("Manga"))
+	_tubos = LanzaDesatascadores.new()
+	_vm.add_child(_tubos)
+	_tubos.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
+	_tubos.visible = false
+	_tubos.cargado.connect(cargado.emit)
 	# La mano de la pelota va aparte: palma arriba y bola suelta encima.
 	_palma = ManoPalma.new()
 	_vm.add_child(_palma)
@@ -203,6 +211,23 @@ func girar_balon(si: bool) -> float:
 	return _patio.girar(si)
 
 
+## Dispara el desatascador. Devuelve los segundos hasta que sale.
+func desatascar() -> float:
+	return _tubos.disparar()
+
+
+func salen_desatascadores(cuantos: int) -> void:
+	_tubos.salir(cuantos)
+
+
+func tumbar_tubos(si: bool) -> float:
+	return _tubos.tumbar(si)
+
+
+func quedan_desatascadores(cuantos: int) -> void:
+	_tubos.quedan = cuantos
+
+
 func quedan_balones(si: bool) -> void:
 	_patio.quedan = si
 
@@ -228,6 +253,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
 			_visible = _pedida
+			_tubos.cancelar()
 	elif _visible == 0 and _meada != _meada_pedida:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
@@ -241,6 +267,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 		_bajada = maxf(_bajada - delta / SUBIR, 0.0)
 	_patio.visible = _visible == 1
 	_palma.visible = _visible == 0
+	_tubos.visible = _visible == 2
 	if _visible == 0:
 		_animar_palma(delta, apunta)
 		_gotear()
@@ -249,7 +276,10 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 		_gota.visible = false
 		_lanzando = -1.0
 		_ciclo = 0.0
-		_patio.animar(delta)
+		if _visible == 1:
+			_patio.animar(delta)
+		else:
+			_tubos.animar(delta)
 
 	_balanceo = lerpf(_balanceo, movimiento, 1.0 - exp(-10.0 * delta))
 	_paso += delta * (7.0 + 3.0 * movimiento)
@@ -385,7 +415,12 @@ func _poner_bola(aplasta: float) -> void:
 
 ## Dónde está la bola respecto a la cámara del jugador, para que la pelota salga de la mano.
 ## Compensa que la mano se dibuja con otro ángulo de visión.
-func origen_pelota(vision_jugador: float) -> Vector3:
-	var p := (PiernaBalon.SITIO if _visible == 1 else _bola.position) + _vm.position
+func origen_pelota(vision_jugador: float, tubo := 0) -> Vector3:
+	var p := _bola.position
+	if _visible == 1:
+		p = PiernaBalon.SITIO
+	elif _visible == 2:
+		p = _tubos.boca(tubo)
+	p += _vm.position
 	var ajuste := tan(deg_to_rad(vision_jugador) / 2.0) / tan(deg_to_rad(VISION) / 2.0)
 	return Vector3(p.x * ajuste, p.y * ajuste, p.z)
