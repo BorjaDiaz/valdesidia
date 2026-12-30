@@ -206,7 +206,7 @@ func _notification(que: int) -> void:
 func alternar_pausa() -> void:
 	var abrir := not _panel.visible
 	_titulo.text = "Pausa"
-	_texto.text = "WASD moverse · Espacio saltar · Mayús correr\nClic izquierdo disparar · Clic derecho apuntar\n1 a 5 o la rueda para cambiar de arma\nQ para alternar el disparo"
+	_texto.text = "WASD moverse · Espacio saltar · Mayús correr\nClic izquierdo disparar · Clic derecho apuntar\n1 a 6 o la rueda para cambiar de arma\nQ para alternar el disparo"
 	_mostrar_panel(abrir)
 
 

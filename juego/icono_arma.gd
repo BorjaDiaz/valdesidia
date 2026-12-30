@@ -56,6 +56,14 @@ func _draw() -> void:
 				draw_arc(Vector2(58, 34), r, PI * 1.12, PI * 1.88, 16, Color.BLACK, 7.0)
 				draw_arc(Vector2(58, 34), r, PI * 1.12, PI * 1.88, 16, Color("ffd21c"), 3.5)
 		return
+	if arma == 5:
+		_huevo_frito(Vector2(58, 32))
+		if modo == 1:
+			for b: Array in [[Color.BLACK, 7.0], [Color("a8ff3e"), 3.0]]:
+				draw_arc(Vector2(58, 32), 27.0, 0, TAU, 32, b[0], b[1])
+				for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+					draw_line(Vector2(58, 32) + d * 20, Vector2(58, 32) + d * 33, b[0], b[1])
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -95,6 +103,17 @@ func _radio(c: Vector2) -> void:
 		draw_rect(Rect2(c + Vector2(-13 + 7 * i, -16), Vector2(5, 5)), Color("d5d9de"))
 	draw_rect(Rect2(c + Vector2(-6, -7), Vector2(12, 7)), Color("c9d8b4"))
 	draw_rect(Rect2(c + Vector2(-7, 5), Vector2(14, 6)), Color("17181b"))
+
+
+func _huevo_frito(c: Vector2) -> void:
+	for borde: Array in [[Color.BLACK, 3.5], [Color("e0b56a"), 1.0], [Color("fbf7ea"), -1.0]]:
+		var clara := PackedVector2Array()
+		for i in 48:
+			var a := TAU * i / 48.0
+			clara.append(c + Vector2(cos(a) * 1.15, sin(a)) * (21.0 + 3.0 * sin(a * 5.0) + 2.0 * sin(a * 3.0 + 1.0) + (borde[1] as float)))
+		draw_colored_polygon(clara, borde[0])
+	draw_circle(c, 10.0, Color("ffb81c"))
+	draw_circle(c + Vector2(-3, -3.5), 2.6, Color.WHITE)
 
 
 ## Desatascador de pie, con la goma abajo.

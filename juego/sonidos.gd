@@ -1,5 +1,5 @@
 extends Node
-## Efectos: muchos generados por código; el balón, el chorrito, el desatascador y las croquetas salen de grabaciones libres (ver README).
+## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas y la gallina salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
 var _pasodoble: AudioStreamPlayer
@@ -39,6 +39,11 @@ func _ready() -> void:
 	_efectos["verbena"] = load("res://sonidos/verbena_1.wav")
 	_efectos["cinta"] = load("res://sonidos/cinta_1.wav")
 	_efectos["tecla"] = load("res://sonidos/tecla_1.wav")
+	_efectos["poner"] = [load("res://sonidos/poner_1.wav"), load("res://sonidos/poner_2.wav"), load("res://sonidos/poner_3.wav")]
+	_efectos["poner_fuerte"] = [load("res://sonidos/poner_fuerte_1.wav"), load("res://sonidos/poner_fuerte_2.wav")]
+	_efectos["cloqueo"] = [load("res://sonidos/cloqueo_1.wav"), load("res://sonidos/cloqueo_2.wav"), load("res://sonidos/cloqueo_3.wav")]
+	_efectos["grito_gallina"] = [load("res://sonidos/grito_gallina_1.wav"), load("res://sonidos/grito_gallina_2.wav")]
+	_efectos["huevo"] = [load("res://sonidos/huevo_1.wav"), load("res://sonidos/huevo_2.wav"), load("res://sonidos/huevo_3.wav")]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
 	_crear_pavos()

@@ -20,6 +20,8 @@ const SENSIBILIDAD := 0.0022
 const GIRO_MANDO := 3.2
 const VISION := 80.0
 const VISION_APUNTANDO := 62.0
+const VISION_COLA := 24.0           ## Mirando por la cola de la gallina
+const VISION_COLA_CERCA := 10.0     ## Y con clic derecho, más cerca todavía
 
 const VELOCIDAD_PELOTA := 27.0
 const CADENCIA_PELOTA := 0.42
@@ -31,13 +33,15 @@ const CADENCIA_CROQUETAS := 0.9
 const CADENCIA_ARDIENDO := 1.55
 const CADENCIA_PASODOBLE := 1.9
 const CADENCIA_VERBENA := 1.5
+const CADENCIA_HUEVO := 0.42
+const CADENCIA_PUNTERIA := 1.2
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
 const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"], ["Desatascador", "Morreo"],
 		["Puñado de croquetas", "Croqueta ardiendo"],
-		["Pasodoble", "Verbena"]]
+		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -60,13 +64,19 @@ var pilas := 0:                     ## Las que quedan para el radiocasete
 		pilas = v
 		if _vista:
 			_vista.quedan_pilas(v)
+var huevos := 0:                    ## Los que le quedan por poner a la gallina
+	set(v):
+		huevos = v
+		if _vista:
+			_vista.quedan_huevos(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
 var tiene_tupper := false
 var tiene_radio := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete
-var modos := [0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_gallina := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina
+var modos := [0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -119,6 +129,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(3)
 	elif evento.is_action_pressed("arma_5"):
 		elegir_arma(4)
+	elif evento.is_action_pressed("arma_6"):
+		elegir_arma(5)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -133,12 +145,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return [0, municion, desatascadores, croquetas, pilas][arma]
+	return [0, municion, desatascadores, croquetas, pilas, huevos][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -176,6 +188,9 @@ func alternar_disparo() -> void:
 	elif arma == 4:
 		_espera = maxf(_espera, _vista.cambiar_radio(modos[4] == 1))
 		Sonidos.tocar("tecla")
+	elif arma == 5:
+		_espera = maxf(_espera, ManoGallina.ACERCAR)
+		Sonidos.tocar("cloqueo")
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -210,6 +225,13 @@ func coger_radio(cuantas: int) -> void:
 	tiene_radio = true
 	pilas += cuantas
 	elegir_arma(4)
+	cambio.emit()
+
+
+func coger_gallina(cuantos: int) -> void:
+	tiene_gallina = true
+	huevos += cuantos
+	elegir_arma(5)
 	cambio.emit()
 
 
@@ -257,7 +279,8 @@ func _physics_process(delta: float) -> void:
 		entrada = Input.get_vector("izquierda", "derecha", "adelante", "atras")
 		var mirar := Input.get_vector("mirar_izquierda", "mirar_derecha", "mirar_abajo", "mirar_arriba")
 		if mirar != Vector2.ZERO:
-			girar(-mirar.x * GIRO_MANDO * delta, mirar.y * GIRO_MANDO * 0.7 * delta)
+			var fino := camara.fov / VISION if _por_la_cola() else 1.0
+			girar(-mirar.x * GIRO_MANDO * fino * delta, mirar.y * GIRO_MANDO * 0.7 * fino * delta)
 	var apunta := vivo and Input.is_action_pressed("apuntar")
 	var corre := Input.is_action_pressed("correr") and entrada.y < -0.3 and not apunta
 	var meta := basis * Vector3(entrada.x, 0, entrada.y) * (CORRER if corre else (ANDAR * 0.6 if apunta else ANDAR))
@@ -306,6 +329,10 @@ func _disparar() -> void:
 		_espera = CADENCIA_VERBENA if modos[4] == 1 else CADENCIA_PASODOBLE
 		_pelota_en = _vista.poner_musica()
 		Sonidos.tocar("tecla")
+		disparo.emit()
+	elif arma == 5 and huevos > 0:
+		_espera = CADENCIA_PUNTERIA if modos[5] == 1 else CADENCIA_HUEVO
+		_pelota_en = _vista.poner_huevo()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
@@ -403,6 +430,28 @@ func _poner_musica() -> void:
 	cambio.emit()
 
 
+## Un huevo por el culo de la gallina. Mirando por la cola sale mucho más rápido y pega más.
+func _poner_huevo() -> void:
+	var h := Huevo.new()
+	h.punteria = modos[5] == 1
+	get_parent().add_child(h)
+	h.global_position = camara.global_position
+	h.velocidad = -camara.global_basis.z * (Huevo.RAPIDO_PUNTERIA if h.punteria else Huevo.RAPIDO)
+	h.apuntar()
+	h.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov))
+	_temblor = maxf(_temblor, 0.45 if h.punteria else 0.2)
+	Sonidos.tocar("poner_fuerte" if h.punteria else "poner")
+	Sonidos.tocar_luego("grito_gallina" if h.punteria else "cloqueo", 0.12, Vector3.INF)
+	if not municion_infinita:
+		huevos -= 1
+	cambio.emit()
+
+
+## Con el francotirador siempre mira por la cola, menos cuando corre.
+func _por_la_cola() -> bool:
+	return arma == 5 and modos[5] == 1 and vivo
+
+
 func temblar(cuanto: float) -> void:
 	_temblor = maxf(_temblor, cuanto)
 
@@ -413,6 +462,9 @@ func _soltar_pelota() -> void:
 		return
 	if arma == 4:
 		_poner_musica()
+		return
+	if arma == 5:
+		_poner_huevo()
 		return
 	if arma == 1:
 		_chutar()
@@ -434,10 +486,16 @@ func _animar(delta: float, entrada: Vector2, corre: bool, apunta: bool) -> void:
 	var movimiento := 0.0
 	if entrada.length() > 0.2 and is_on_floor():
 		movimiento = 1.5 if corre else (0.5 if apunta else 1.0)
+	_vista.mirar_por_la_cola(_por_la_cola() and not corre)
 	_vista.animar(delta, movimiento, apunta)
 	_paso += delta * (7.0 + 3.0 * movimiento)
 	_temblor = move_toward(_temblor, 0.0, delta * 2.2)
 	var f := _temblor * _temblor * 0.09
 	camara.h_offset = randf_range(-f, f)
 	camara.v_offset = randf_range(-f, f) - absf(cos(_paso)) * 0.02 * movimiento
+	if _vista.por_la_cola() > 0.6:
+		camara.h_offset *= camara.fov / VISION
+		camara.v_offset *= camara.fov / VISION
+		camara.fov = lerpf(camara.fov, VISION_COLA_CERCA if apunta else VISION_COLA, 1.0 - exp(-14.0 * delta))
+		return
 	camara.fov = lerpf(camara.fov, VISION_APUNTANDO if apunta else (VISION + 6.0 if corre else VISION), 1.0 - exp(-12.0 * delta))

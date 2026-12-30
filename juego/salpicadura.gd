@@ -14,8 +14,11 @@ static var _nieve: StandardMaterial3D
 static var _amarilla: StandardMaterial3D
 static var _bechamel: StandardMaterial3D
 static var _migas: StandardMaterial3D
+static var _cascara: StandardMaterial3D
+static var _yema: StandardMaterial3D
 
 var croqueta := false              ## Migas y bechamel en vez de nieve. Se pone antes de reventar()
+var huevo := false                 ## Cáscara y yema
 var _material: StandardMaterial3D
 var _vida_mancha := VIDA_MANCHA
 
@@ -43,6 +46,10 @@ func reventar(punto: Vector3, normal: Vector3, con_mancha: bool, meada := false)
 		_bechamel.albedo_color = Color("f7ecd0")
 		_migas = _nieve.duplicate()
 		_migas.albedo_color = Croqueta.COLOR
+		_cascara = _nieve.duplicate()
+		_cascara.albedo_color = Color("eec397")
+		_yema = _nieve.duplicate()
+		_yema.albedo_color = Color("ffb81c")
 	_material = _bechamel if croqueta else (_amarilla if meada else _nieve)
 	if meada:
 		_vida_mancha = VIDA_MEADA
@@ -50,14 +57,16 @@ func reventar(punto: Vector3, normal: Vector3, con_mancha: bool, meada := false)
 	var lado := normal.cross(Vector3.RIGHT if absf(normal.y) > 0.9 else Vector3.UP).normalized()
 	var alto := lado.cross(normal)
 	_golpe = _pieza(self, Vector3.ONE * 0.1)
-	var cuantos := TROZOS_MEADA if meada else TROZOS
+	var cuantos := TROZOS_MEADA if meada else (14 if huevo else TROZOS)
 	for i in cuantos:
 		if croqueta:
 			_material = _bechamel if i % 3 == 0 else _migas
+		elif huevo:
+			_material = [_cascara, _nieve, _cascara, _yema][i % 4]
 		var a := TAU * (i + randf()) / cuantos
 		var fuera := (lado * cos(a) + alto * sin(a)) * randf_range(0.8, 2.4)
 		_velocidades.append(fuera + normal * randf_range(0.8, 2.6) + Vector3.UP * randf_range(0.8, 2.2))
-		_tamanos.append(Vector3(randf_range(0.6, 1.2), randf_range(0.6, 1.2), randf_range(0.6, 1.2)) * randf_range(0.045, 0.095) * (0.62 if meada or croqueta else 1.0))
+		_tamanos.append(Vector3(randf_range(0.6, 1.2), randf_range(0.6, 1.2), randf_range(0.6, 1.2)) * randf_range(0.045, 0.095) * (0.62 if meada or croqueta or huevo else 1.0))
 		_trozos.append(_pieza(self, _tamanos[i]))
 	if croqueta:
 		_material = _bechamel

@@ -7,6 +7,7 @@ extends Node
 ##   -- desatascador, -- morreo   juega con el desatascador desde el principio
 ##   -- tupper, -- ardiendo   juega con las croquetas desde el principio
 ##   -- pasodoble, -- verbena   los pone a bailar y los remata con bolas de nieve
+##   -- gallina, -- francotirador   juega con la gallina desde el principio
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -78,6 +79,12 @@ func _physics_process(delta: float) -> void:
 		_j.croquetas = maxi(_j.croquetas, 3)
 		_j.elegir_arma(3)
 		if "ardiendo" in OS.get_cmdline_user_args() and _j.arma == 3 and _j.modos[3] == 0:
+			_j.alternar_disparo()
+	if "gallina" in OS.get_cmdline_user_args() or "francotirador" in OS.get_cmdline_user_args():
+		_j.tiene_gallina = true
+		_j.huevos = maxi(_j.huevos, 3)
+		_j.elegir_arma(5)
+		if "francotirador" in OS.get_cmdline_user_args() and _j.arma == 5 and _j.modos[5] == 0:
 			_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):

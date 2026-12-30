@@ -13,11 +13,11 @@ Hace falta Godot 4.8. Importa `project.godot` y pulsa F5. El recorrido va de la 
 | Moverse y mirar | WASD y ratón | Sticks |
 | Disparar / apuntar | Clic izquierdo / derecho | Gatillo derecho / izquierdo |
 | Saltar / correr | Espacio / Mayús | A / pulsar stick izquierdo |
-| Cambiar de arma | 1 a 5 o rueda | LB y RB |
+| Cambiar de arma | 1 a 6 o rueda | LB y RB |
 | Alternar disparo normal y secundario | Q | Y |
 | Pausa | Esc | Start |
 
-La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; el balón, en `juego/balon.gd` y su patada en `juego/pierna_balon.gd`; el desatascador, en `juego/desatascador.gd` y su lanzador en `juego/lanza_desatascadores.gd`; las croquetas, en `juego/croqueta.gd` y `juego/estallido.gd`, y el tupper en `juego/mano_tupper.gd`; el radiocasete, en `juego/radiocasete.gd` y `juego/mano_radio.gd`, y el baile de los enemigos en `juego/baile.gd`; la mano y sus animaciones, en el nodo `VistaArma` de `juego/vista_arma.tscn`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
+La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`; los pavos, en `juego/enemigo_pavo.gd`; el balón, en `juego/balon.gd` y su patada en `juego/pierna_balon.gd`; el desatascador, en `juego/desatascador.gd` y su lanzador en `juego/lanza_desatascadores.gd`; las croquetas, en `juego/croqueta.gd` y `juego/estallido.gd`, y el tupper en `juego/mano_tupper.gd`; el radiocasete, en `juego/radiocasete.gd` y `juego/mano_radio.gd`, y el baile de los enemigos en `juego/baile.gd`; la gallina, en `juego/mano_gallina.gd`, sus huevos en `juego/huevo.gd` y su dibujo en `juego/gallina.gd`; la mano y sus animaciones, en el nodo `VistaArma` de `juego/vista_arma.tscn`; el recorrido y los diálogos, en `juego/calle_mayor.gd`.
 
 ## Carpetas
 
@@ -41,3 +41,4 @@ Todo se genera por código salvo estas grabaciones libres (CC0 o dominio públic
 - `sonidos/crujido_*.wav`, `punado_1.wav`, `prender_1.wav`, `lanzar_ardiendo_1.wav`, `estallido_*.wav` y `hurgar_1.wav`: mezclas de grabaciones de lavender-cc0-sounds, sacadas de free-sfx-library: madera que se parte (100 CC0 wood metal SFX), un melón (Micro Pack de CaptSubtle y Ben Burnes), barro (25 CC0 mud SFX), fuego (80 CC0 RPG SFX), cañón y petardos (25 CC0 bang SFX), "Crunch" (LQ_interface), silbidos (Organic Wooshes) y un bote de pastillas (Pill Bottles, de Ben Burnes).
 - `sonidos/tecla_1.wav`: hecho por ordenador para el juego.
 - `sonidos/pasodoble_1.wav`, `verbena_1.wav` y `cinta_1.wav`: trozos de [El Toro Francisco](https://pixabay.com/music/video-games-el-toro-francisco-bullfight-matador-instrumental-trumpets-latin-219772/), de melodyayresgriffiths (licencia de Pixabay), con los oles de [Bullfight Crowd Ole](https://freesound.org/people/craigsmith/sounds/438434/), de Craig Smith (CC0). Van a 120 golpes por minuto, el compás que siguen los enemigos al bailar (`GOLPE` en `juego/baile.gd`); para poner otra canción, cambia el archivo y ajusta ese valor.
+- `sonidos/poner_*.wav`, `poner_fuerte_*.wav`, `cloqueo_*.wav`, `grito_gallina_*.wav` y `huevo_*.wav`: recortes y mezclas de [Chicken Single Alarm Call](https://freesound.org/people/Rudmer_Rotteveel/sounds/316920/), de Rudmer_Rotteveel; [Chicken clucking](https://freesound.org/people/Breviceps/sounds/456803/), de Breviceps; [Egg cracking](https://freesound.org/people/FngerSounds/sounds/250133/), de FngerSounds; [Egg crack and pulp](https://freesound.org/people/xenognosis/sounds/137238/), de xenognosis (todos CC0), y dos pedos de "Two Prayers to the Wind Goddess", de lavender-cc0-sounds, con el tapón del desatascador.
