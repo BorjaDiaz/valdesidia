@@ -7,6 +7,10 @@ var _efectos := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Sin esto, varios golpes a la vez se pasan de volumen y crujen
+	var tope := AudioEffectHardLimiter.new()
+	tope.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, tope)
 	_efectos["lanzar"] = _crear_soplido()
 	_efectos["romper"] = _crear_rotura()
 	_efectos["cremallera"] = [_crear_cremallera(), _crear_cremallera(), _crear_cremallera()]
@@ -23,10 +27,10 @@ func _ready() -> void:
 	_efectos["despegar"] = load("res://sonidos/despegar_1.wav")
 	_efectos["encajar"] = _crear(0.045, 420.0, 760.0, 0.25, 0.3)
 	_efectos["gas"] = _crear_gas()
-	_efectos["punado"] = _crear_soplido()
+	_efectos["punado"] = load("res://sonidos/punado_1.wav")
 	_efectos["crujido"] = [load("res://sonidos/crujido_1.wav"), load("res://sonidos/crujido_2.wav"), load("res://sonidos/crujido_3.wav")]
 	_efectos["prender"] = load("res://sonidos/prender_1.wav")
-	_efectos["lanzar_ardiendo"] = _efectos["prender"]
+	_efectos["lanzar_ardiendo"] = load("res://sonidos/lanzar_ardiendo_1.wav")
 	_efectos["hurgar"] = load("res://sonidos/hurgar_1.wav")
 	_efectos["estallido"] = [load("res://sonidos/estallido_1.wav"), load("res://sonidos/estallido_2.wav")]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
