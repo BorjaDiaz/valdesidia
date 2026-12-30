@@ -4,7 +4,7 @@ extends Node3D
 ## El radiocasete en primera persona, cogido con las dos manos. En reposo se le ven los altavoces;
 ## al disparar le da la vuelta y se lo planta en la cara al enemigo.
 
-const SITIO := Vector3(0.03, -0.285, -0.74)
+const SITIO := Vector3(0.03, -0.262, -0.74)
 const GIRO := Vector3(-13.0, -14.0, 3.0)
 const VUELTA := 0.16               ## Segundos en darle la vuelta; ahí empieza a sonar
 const SUENA := 1.35                ## Se queda hacia fuera, botando

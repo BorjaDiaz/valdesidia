@@ -116,83 +116,159 @@ func _apagar() -> void:
 # ---------------------------------------------------------------------------
 # Dibujo
 # ---------------------------------------------------------------------------
-## Mide 0,44 de ancho. Los altavoces miran a +Z y la pegatina va detrás.
+## El radiocasete negro de plástico que hay en cada bar, obra y peña. Mide 0,45 de ancho.
+## Los altavoces miran a +Z y la pegatina va detrás.
 static func dibujar() -> Node3D:
 	var todo := Node3D.new()
-	var amarillo := Desatascador._color(Color("eab420"))
-	var negro := Desatascador._color(Color("24262c"))
-	var gris := Desatascador._color(Color("8f959e"))
-	var claro := Desatascador._color(Color("cfd3d8"))
-	_caja(todo, amarillo, Vector3(0.44, 0.23, 0.11), Vector3.ZERO)
-	_caja(todo, negro, Vector3(0.45, 0.028, 0.116), Vector3(0, -0.108, 0))
-	_caja(todo, negro, Vector3(0.45, 0.03, 0.116), Vector3(0, 0.1, 0))
+	var plastico := Desatascador._color(Color("3a3d42"))
+	var panel := Desatascador._color(Color("4a4e54"))
+	var negro := Desatascador._color(Color("17181b"))
+	var rejilla := Desatascador._color(Color("747980"))
+	var hueco := Desatascador._color(Color("565a60"))
+	var plata := Desatascador._color(Color("d5d9de"))
+	var blanco := Desatascador._color(Color("f1efe6"))
+	_pastilla(todo, plastico, Vector3(0.225, 0.112, 0.064), Vector3.ZERO)
+	_pastilla(todo, negro, Vector3(0.14, 0.014, 0.058), Vector3(0, -0.113, 0))
+	# Altavoces: rejilla con sus rayas y el agudo brillante en medio
 	for lado: float in [-1.0, 1.0]:
-		_disco(todo, negro, 0.079, 0.02, Vector3(0.137 * lado, -0.004, 0.058))
-		_disco(todo, gris, 0.066, 0.02, Vector3(0.137 * lado, -0.004, 0.062))
-		_disco(todo, negro, 0.056, 0.02, Vector3(0.137 * lado, -0.004, 0.065))
-		_disco(todo, claro, 0.022, 0.024, Vector3(0.137 * lado, -0.004, 0.068))
-		# Asa
-		_caja(todo, negro, Vector3(0.022, 0.075, 0.03), Vector3(0.18 * lado, 0.148, 0))
-	_caja(todo, negro, Vector3(0.38, 0.024, 0.034), Vector3(0, 0.186, 0))
-	# Pletina con la cinta dentro
-	_caja(todo, negro, Vector3(0.112, 0.082, 0.012), Vector3(0, 0.018, 0.057))
-	_caja(todo, Desatascador._color(Color("f3efe2")), Vector3(0.09, 0.056, 0.012), Vector3(0, 0.018, 0.0605))
-	_caja(todo, Desatascador._color(Color("d3302a")), Vector3(0.09, 0.014, 0.012), Vector3(0, 0.037, 0.0612))
+		var x := 0.147 * lado
+		_pastilla(todo, negro, Vector3(0.066, 0.076, 0.006), Vector3(x, 0.002, 0.062))
+		_pastilla(todo, rejilla, Vector3(0.061, 0.071, 0.006), Vector3(x, 0.002, 0.0645))
+		for k in 9:
+			var y := -0.052 + 0.013 * k
+			_caja(todo, hueco, Vector3(0.112 - 9.0 * y * y, 0.0045, 0.003), Vector3(x, y + 0.002, 0.0705))
+		_disco(todo, plata, 0.017, 0.006, Vector3(x, 0.012, 0.0715))
+		_disco(todo, blanco, 0.007, 0.01, Vector3(x, 0.012, 0.0725))
+		# Mandos de arriba
+		_cilindro(todo, negro, 0.034, 0.014, Vector3(x, 0.105, 0.012))
+		_cilindro(todo, plata, 0.026, 0.026, Vector3(x, 0.12, 0.012))
+		_cilindro(todo, blanco, 0.018, 0.004, Vector3(x, 0.134, 0.012))
+	# Tapa del CD y teclas de la cinta
+	_cilindro(todo, plastico, 0.085, 0.012, Vector3(0, 0.113, -0.012))
+	_cilindro(todo, negro, 0.05, 0.004, Vector3(0, 0.12, -0.012))
+	for i in 6:
+		_caja(todo, plata, Vector3(0.027, 0.014, 0.024), Vector3(-0.0775 + 0.031 * i, 0.112, 0.052)).rotation.x = 0.35
+	# Frontal: pantalla y botones
+	_pastilla(todo, negro, Vector3(0.1, 0.026, 0.01), Vector3(0, 0.058, 0.063))
+	_caja(todo, Croqueta.luz(Color("c9d8b4")), Vector3(0.046, 0.025, 0.004), Vector3(0, 0.058, 0.074))
+	var pantalla := _letras(todo, "12", 40, 0.00058, Color("1b2416"), Vector3(0, 0.058, 0.0765))
+	pantalla.name = "Pantalla"
+	_disco(todo, Croqueta.luz(Color("ff2a1c")), 0.0035, 0.004, Vector3(0.032, 0.066, 0.0735))
+	for x: float in [-0.078, -0.06, -0.042, 0.046, 0.063, 0.08]:
+		_caja(todo, plata, Vector3(0.013, 0.014, 0.006), Vector3(x, 0.057, 0.073))
+	# Pletina, con la cinta a la vista en la ventanilla
+	_pastilla(todo, negro, Vector3(0.093, 0.061, 0.008), Vector3(0, -0.032, 0.062))
+	_pastilla(todo, panel, Vector3(0.088, 0.056, 0.008), Vector3(0, -0.032, 0.065))
+	_pastilla(todo, negro, Vector3(0.05, 0.018, 0.005), Vector3(0, -0.043, 0.0715))
 	for lado: float in [-1.0, 1.0]:
 		var rollo := Node3D.new()
 		rollo.name = "Rollo" + ("A" if lado < 0.0 else "B")
-		rollo.position = Vector3(0.023 * lado, 0.01, 0.068)
+		rollo.position = Vector3(0.024 * lado, -0.043, 0.0775)
 		todo.add_child(rollo)
-		_disco(rollo, negro, 0.013, 0.006, Vector3.ZERO)
-		_caja(rollo, claro, Vector3(0.02, 0.005, 0.008), Vector3.ZERO)
-	# Sintonizador y teclas
-	_caja(todo, claro, Vector3(0.11, 0.022, 0.012), Vector3(0, -0.055, 0.057))
-	_caja(todo, Desatascador._color(Color("e0301e")), Vector3(0.005, 0.024, 0.014), Vector3(0.018, -0.055, 0.058))
-	for i in 6:
-		_caja(todo, Desatascador._color(Color("e0301e")) if i == 0 else claro, Vector3(0.026, 0.018, 0.034), Vector3(-0.08 + 0.032 * i, 0.122, 0.02))
-	# Antena
+		_disco(rollo, blanco, 0.012, 0.003, Vector3.ZERO)
+		_caja(rollo, negro, Vector3(0.019, 0.005, 0.005), Vector3.ZERO)
+	_letras(todo, "SONÍO", 48, 0.00062, Color("e4e7ea"), Vector3(0, -0.006, 0.0745))
+	# Salpicaduras de pintura: ha estado en alguna obra
+	for p: Array in [[-0.09, 0.083, 0.007], [-0.075, 0.077, 0.004], [0.19, -0.075, 0.008], [0.175, -0.088, 0.005], [0.06, -0.078, 0.006], [-0.196, -0.066, 0.005]]:
+		_disco(todo, blanco, p[2], 0.004, Vector3(p[0], p[1], 0.0655 if absf(p[0]) > 0.09 or p[1] > 0.0 else 0.0735))
+	# Antena partida: doblada por la mitad, con cinta de embalar en el codo y la punta colgando
 	var antena := Node3D.new()
-	antena.position = Vector3(0.205, 0.11, -0.035)
-	antena.rotation.z = -0.5
+	antena.name = "Antena"
+	antena.position = Vector3(0.1, 0.1, -0.045)
 	todo.add_child(antena)
-	_caja(antena, claro, Vector3(0.008, 0.26, 0.008), Vector3(0, 0.13, 0))
-	_caja(antena, negro, Vector3(0.016, 0.016, 0.016), Vector3(0, 0.265, 0))
+	_disco(antena, negro, 0.012, 0.016, Vector3(0, 0.008, 0))
+	_palo(antena, plata, Vector3.ZERO, Vector3(0.03, 0.075, 0), 0.0095)
+	_palo(antena, plata, Vector3(0.03, 0.075, 0), Vector3(0.05, 0.125, 0), 0.0075)
+	_palo(antena, Desatascador._color(Color("b98a4e")), Vector3(0.046, 0.115, 0), Vector3(0.056, 0.133, 0), 0.017)
+	var punta := Node3D.new()
+	punta.name = "Punta"
+	punta.position = Vector3(0.053, 0.13, 0)
+	antena.add_child(punta)
+	_palo(punta, plata, Vector3.ZERO, Vector3(0.062, -0.012, 0), 0.006)
+	_palo(punta, plata, Vector3(0.062, -0.012, 0), Vector3(0.088, -0.05, 0), 0.0045)
+	_caja(punta, plata, Vector3(0.011, 0.011, 0.011), Vector3(0.089, -0.053, 0))
 	# Por detrás: tapa de las pilas y la pegatina
-	_caja(todo, negro, Vector3(0.2, 0.05, 0.008), Vector3(0, -0.055, -0.057))
-	_caja(todo, Desatascador._color(Color("f3efe2")), Vector3(0.26, 0.075, 0.006), Vector3(0, 0.032, -0.057))
-	var letras := Label3D.new()
-	letras.text = "PEÑA\nEL PORRÓN"
-	letras.font_size = 48
-	letras.line_spacing = -14
-	letras.outline_size = 0
-	letras.modulate = Color("b3201c")
-	letras.pixel_size = 0.00068
-	letras.position = Vector3(0, 0.032, -0.0615)
-	letras.rotation.y = PI
-	todo.add_child(letras)
+	_caja(todo, negro, Vector3(0.2, 0.036, 0.008), Vector3(0, -0.062, -0.063))
+	_caja(todo, blanco, Vector3(0.27, 0.085, 0.006), Vector3(0, 0.022, -0.064))
+	_letras(todo, "PEÑA\nEL PORRÓN", 48, 0.00072, Color("b3201c"), Vector3(0, 0.022, -0.069)).rotation.y = PI
 	return todo
 
 
-## Hace girar los rollos de la cinta.
+static func _letras(padre: Node3D, texto: String, cuerpo: int, pixel: float, color: Color, donde: Vector3) -> Label3D:
+	var l := Label3D.new()
+	l.text = texto
+	l.font_size = cuerpo
+	l.line_spacing = -14
+	l.outline_size = 0
+	l.modulate = color
+	l.pixel_size = pixel
+	l.position = donde
+	padre.add_child(l)
+	return l
+
+
+## Hace girar los rollos de la cinta y balancearse la antena rota. En la pantalla sale OLE cuando toca.
 static func girar(radio: Node3D, delta: float) -> void:
 	(radio.get_node("RolloA") as Node3D).rotate_z(-5.0 * delta)
 	(radio.get_node("RolloB") as Node3D).rotate_z(-5.0 * delta)
+	(radio.get_node("Antena/Punta") as Node3D).rotation.z = 0.3 * sin(Baile.golpes() * TAU)
+	(radio.get_node("Pantalla") as Label3D).text = "OLE" if fposmod(Baile.golpes(), 8.0) > 6.0 else "12"
 
 
-static func _caja(padre: Node3D, m: Material, tam: Vector3, donde: Vector3) -> void:
+## Bloque de contorno redondeado, como un jabón, con el canto rebajado. `semi` son sus medias medidas.
+static func _pastilla(padre: Node3D, m: Material, semi: Vector3, donde: Vector3) -> MeshInstance3D:
+	const LADOS := 28
+	var borde := minf(semi.z * 0.6, minf(semi.x, semi.y) * 0.2)
+	var capas: Array[Vector2] = [Vector2(-semi.z, borde), Vector2(-semi.z + borde, 0.0), Vector2(semi.z - borde, 0.0), Vector2(semi.z, borde)]
+	var aros: Array[PackedVector3Array] = []
+	for c in capas:
+		var aro := PackedVector3Array()
+		for i in LADOS:
+			var a := TAU * i / LADOS
+			var x := signf(cos(a)) * pow(absf(cos(a)), 0.55) * (semi.x - c.y)
+			var y := signf(sin(a)) * pow(absf(sin(a)), 0.55) * (semi.y - c.y)
+			aro.append(Vector3(x, y, c.x))
+		aros.append(aro)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in LADOS:
+		var s := (i + 1) % LADOS
+		for k in 3:
+			for v: Vector3 in [aros[k][i], aros[k + 1][i], aros[k + 1][s], aros[k][i], aros[k + 1][s], aros[k][s]]:
+				st.add_vertex(v)
+		for v: Vector3 in [Vector3(0, 0, semi.z), aros[3][s], aros[3][i], Vector3(0, 0, -semi.z), aros[0][i], aros[0][s]]:
+			st.add_vertex(v)
+	st.generate_normals()
+	return _poner(padre, st.commit(), m, donde)
+
+
+static func _cilindro(padre: Node3D, m: Material, radio: float, alto: float, donde: Vector3) -> void:
+	_disco(padre, m, radio, alto, donde).rotation = Vector3.ZERO
+
+
+## Varilla de un punto a otro.
+static func _palo(padre: Node3D, m: Material, a: Vector3, b: Vector3, grueso: float) -> void:
+	var p := _caja(padre, m, Vector3(grueso, a.distance_to(b) + 0.004, grueso), (a + b) / 2.0)
+	p.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
+
+
+static func _caja(padre: Node3D, m: Material, tam: Vector3, donde: Vector3) -> MeshInstance3D:
 	var b := BoxMesh.new()
 	b.size = tam
-	_poner(padre, b, m, donde)
+	return _poner(padre, b, m, donde)
 
 
-static func _disco(padre: Node3D, m: Material, radio: float, grueso: float, donde: Vector3) -> void:
+static func _disco(padre: Node3D, m: Material, radio: float, grueso: float, donde: Vector3) -> MeshInstance3D:
 	var c := CylinderMesh.new()
 	c.top_radius = radio
 	c.bottom_radius = radio
 	c.height = grueso
 	c.radial_segments = 14
 	c.rings = 1
-	_poner(padre, c, m, donde).rotation.x = PI / 2.0
+	var d := _poner(padre, c, m, donde)
+	d.rotation.x = PI / 2.0
+	return d
 
 
 static func _poner(padre: Node3D, forma: Mesh, m: Material, donde: Vector3) -> MeshInstance3D:

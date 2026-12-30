@@ -84,13 +84,17 @@ func _croqueta(c: Vector2, t: float) -> void:
 
 
 func _radio(c: Vector2) -> void:
-	draw_rect(Rect2(c + Vector2(-20, -21), Vector2(40, 12)), Color.BLACK, false, 5.0)
-	draw_rect(Rect2(c + Vector2(-30, -15), Vector2(60, 34)), Color.BLACK)
-	draw_rect(Rect2(c + Vector2(-27, -12), Vector2(54, 28)), Color("eab420"))
+	for borde: Array in [[Color.BLACK, 3.0], [Color("4a4e55"), 0.0]]:
+		draw_rect(Rect2(c + Vector2(-20 - borde[1], -13 - borde[1]), Vector2(40 + borde[1] * 2, 29 + borde[1] * 2)), borde[0])
+		for lado: float in [-1.0, 1.0]:
+			draw_circle(c + Vector2(17 * lado, 1.5), 14.5 + borde[1], borde[0])
 	for lado: float in [-1.0, 1.0]:
-		draw_circle(c + Vector2(16 * lado, 3), 10.5, Color("24262c"))
-		draw_circle(c + Vector2(16 * lado, 3), 4.0, Color("cfd3d8"))
-	draw_rect(Rect2(c + Vector2(-5, -8), Vector2(10, 8)), Color("f3efe2"))
+		draw_circle(c + Vector2(19 * lado, 2), 9.5, Color("9aa0a8"))
+		draw_circle(c + Vector2(19 * lado, 2), 3.5, Color.WHITE)
+	for i in 4:
+		draw_rect(Rect2(c + Vector2(-13 + 7 * i, -16), Vector2(5, 5)), Color("d5d9de"))
+	draw_rect(Rect2(c + Vector2(-6, -7), Vector2(12, 7)), Color("c9d8b4"))
+	draw_rect(Rect2(c + Vector2(-7, 5), Vector2(14, 6)), Color("17181b"))
 
 
 ## Desatascador de pie, con la goma abajo.
