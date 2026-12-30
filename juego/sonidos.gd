@@ -1,5 +1,5 @@
 extends Node
-## Efectos: casi todos generados por código; el bote y el chorrito son grabaciones CC0.
+## Efectos: casi todos generados por código; el bote y el chorrito son grabaciones CC0, y la patada las usa de base.
 
 const FRECUENCIA := 22050
 var _efectos := {}
@@ -12,9 +12,8 @@ func _ready() -> void:
 	_efectos["cremallera"] = [_crear_cremallera(), _crear_cremallera(), _crear_cremallera()]
 	_efectos["chorro"] = [load("res://sonidos/chorro_1.wav"), load("res://sonidos/chorro_2.wav"), load("res://sonidos/chorro_3.wav")]
 	_efectos["chof"] = _crear(0.18, 560.0, 150.0, 0.35, 0.5, 34.0)
-	# Balón: [golpe grave, timbre del cuero, chasquido, duración, volumen]
-	_efectos["chut"] = _crear_balonazo(105.0, 330.0, 0.5, 0.2, 0.85)
-	_efectos["chut_fuerte"] = _crear_balonazo(75.0, 210.0, 0.7, 0.24, 0.9)
+	_efectos["chut"] = [load("res://sonidos/patada_1.wav"), load("res://sonidos/patada_2.wav")]
+	_efectos["chut_fuerte"] = [load("res://sonidos/patadon_1.wav"), load("res://sonidos/patadon_2.wav")]
 	_efectos["bote"] = [load("res://sonidos/bote_1.wav"), load("res://sonidos/bote_2.wav"), load("res://sonidos/bote_3.wav")]
 	_efectos["plas"] = [_crear_plas(1.0, 0.0), _crear_plas(1.07, 0.0), _crear_plas(0.94, 0.0)]
 	_efectos["plas_fuerte"] = [_crear_plas(0.9, 1.0), _crear_plas(0.84, 1.0), _crear_plas(0.96, 1.0)]
@@ -77,27 +76,6 @@ func _crear(duracion: float, desde: float, hasta: float, ruido: float, volumen: 
 			v *= 0.55 + 0.45 * sin(float(i) / FRECUENCIA * gorjeo * TAU)
 		datos.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
 	return _envolver(datos)
-
-
-## Balón contra algo: golpe grave que cae, timbre hueco del cuero y el chasquido de la piel.
-func _crear_balonazo(grave: float, timbre: float, chasquido: float, duracion: float, volumen: float) -> AudioStreamWAV:
-	var n := int(duracion * FRECUENCIA)
-	var onda := PackedFloat32Array()
-	onda.resize(n)
-	var piel := PackedFloat32Array()
-	piel.resize(n)
-	var fase := 0.0
-	for i in n:
-		var t := float(i) / FRECUENCIA
-		fase += grave * (1.0 + 0.9 * exp(-t * 45.0)) * TAU / FRECUENCIA
-		var cola := minf((n - i) / 300.0, 1.0)
-		onda[i] = cola * (sin(fase) * exp(-t * 26.0) + 0.3 * sin(t * timbre * TAU) * exp(-t * 20.0) + 0.14 * sin(t * timbre * 1.73 * TAU) * exp(-t * 30.0))
-		# La palma no llega toda a la vez: tres chasquidos pegados
-		var golpe := exp(-t * 260.0) + 0.7 * float(t > 0.004) * exp(-maxf(t - 0.004, 0.0) * 200.0) + 0.5 * float(t > 0.009) * exp(-maxf(t - 0.009, 0.0) * 95.0)
-		piel[i] = randf_range(-1.0, 1.0) * golpe * chasquido
-		onda[i] += piel[i] * 0.22
-	_sumar_resonancia(onda, piel, 0, 1500.0, 1150.0, 1.6, 0.5)
-	return _normalizar(onda, volumen)
 
 
 ## Balón duro contra carne: manotazo seco en la piel, puñetazo grave debajo y el cuero que

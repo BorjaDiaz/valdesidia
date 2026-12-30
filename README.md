@@ -35,5 +35,5 @@ Prototipo de la calle Mayor en cajas grises, para comprobar si moverse y dispara
 
 Todo se genera por código salvo dos grabaciones libres (CC0):
 
-- `sonidos/bote_*.wav`: recortes de "Bouncy Ball 1", del paquete Retail Therapy de Benjamin Burnes ([abstractionmusic.com](https://abstractionmusic.com)), sacado de [free-sfx-library](https://github.com/Robj1925/free-sfx-library).
+- `sonidos/bote_*.wav`, `patada_*.wav` y `patadon_*.wav`: recortes y mezclas de "Bouncy Ball 1", "2" y "3", del paquete Retail Therapy de Benjamin Burnes ([abstractionmusic.com](https://abstractionmusic.com)), sacado de [free-sfx-library](https://github.com/Robj1925/free-sfx-library).
 - `sonidos/chorro_*.wav`: recortes de [Liquid flowing over the soil](https://bigsoundbank.com/liquid-flowing-over-the-soil-s0563.html), de Joseph Sardin (BigSoundBank).

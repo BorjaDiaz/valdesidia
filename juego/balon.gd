@@ -163,6 +163,7 @@ func _chocar(contra: Object, punto: Vector3, golpe: Vector3) -> void:
 		_cansar()
 	if is_instance_valid(contra) and contra.has_method("recibir_dano"):
 		if _gastado or golpe.length() < PELIGRO:
+			_sonar_bote(punto, golpe)      # ya no duele, pero se oye que le toca
 			return
 		_gastado = not loco or _botes >= BOTES_LOCO      # el normal solo da a uno
 		Sonidos.tocar("plas_fuerte" if loco else "plas", punto, 26.0)
@@ -171,8 +172,14 @@ func _chocar(contra: Object, punto: Vector3, golpe: Vector3) -> void:
 		else:
 			contra.call("recibir_dano", DANO_LOCO if loco else DANO, golpe.normalized(), "dolor_pavo")
 			contra.call("escocer", PICOR)
-	elif golpe.length() > 2.5:
-		Sonidos.tocar("bote", punto, clampf(golpe.length() * 0.4, 2.0, 10.0))
+	else:
+		_sonar_bote(punto, golpe)
+
+
+## Cuanto más rápido va, desde más lejos se oye.
+func _sonar_bote(punto: Vector3, golpe: Vector3) -> void:
+	if golpe.length() > 2.0:
+		Sonidos.tocar("bote", punto, clampf(golpe.length() * 0.8, 4.0, 18.0))
 
 
 ## Se le acaban los rebotes: pasa a ser un balón cualquiera que cae y rueda.
