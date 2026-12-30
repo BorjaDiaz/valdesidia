@@ -103,8 +103,6 @@ func _morir() -> void:
 	collision_layer = 0
 	collision_mask = 1
 	Sonidos.tocar("muerte_pavo", global_position + Vector3.UP * 0.7, 16.0)
-	# Solo plumas: el cuerpo se queda, cae y se borra poco a poco
-	_modelo._estallido(Vector2(0.09, 0.24), 16, [_modelo.color_cuerpo, _modelo.color_pecho, _modelo.color_cola, _modelo.color_crema], 1.4, 3.0, Vector3(0, -3.0, 0), 1.6)
 	MuerteEnemigo.desplomar(_modelo).terminada.connect(queue_free)
 	muerto.emit()
 
