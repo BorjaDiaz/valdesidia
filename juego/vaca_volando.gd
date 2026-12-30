@@ -10,8 +10,9 @@ const RADIO := 0.24
 const DANO := 1                    ## Al encasquetarse
 const DANO_PESO := 2               ## Cuando el enemigo ya no puede con ella
 const PUESTA := 2.3                ## Segundos de sombrero
-const TALLA := 0.95
-const TALLA_PUESTA := 1.25
+const TALLA := 1.25
+const TALLA_PUESTA := 1.75
+const CABE := 0.5                  ## Ancho de cabeza que cabe en el culo; las más grandes se encogen
 const HUMO := ["f4efe4", "d8cfc0"]
 
 var velocidad := Vector3.ZERO
@@ -22,6 +23,10 @@ var _estado := "vuela"             ## vuela, puesta o suelo
 var _reloj := 0.0
 var _botes := 0
 var _quien: Node3D
+var _cabeza: Node3D
+var _encoge := 1.0                 ## Cuánto se le queda la cabeza al que la lleva
+var _alto := 0.0                   ## Centro de su cráneo
+var _hondo := 0.0
 var _salida: Tween
 var _bola := SphereShape3D.new()
 
@@ -132,7 +137,10 @@ func _encasquetarse(quien: Node3D, cabeza: Node3D) -> void:
 	_vaca.scale = Vector3.ONE * TALLA_PUESTA
 	var craneo := cabeza.get_node("Craneo") as MeshInstance3D
 	var caja := craneo.transform * craneo.get_aabb()
-	transform = Transform3D(Basis.IDENTITY, Vector3(0, caja.get_center().y + 0.36 * TALLA_PUESTA, caja.get_center().z))
+	_cabeza = cabeza
+	_alto = caja.get_center().y
+	_hondo = caja.get_center().z
+	_encoge = clampf(CABE / _ancho(cabeza), 0.3, 1.0)
 	if quien.has_method("cegar"):
 		quien.call("cegar", PUESTA + 0.4)
 	quien.call("recibir_dano", DANO, rumbo)
@@ -140,10 +148,23 @@ func _encasquetarse(quien: Node3D, cabeza: Node3D) -> void:
 		_de_sombrero()
 
 
+## Lo que mide de ancho la cabeza, con gorro y todo.
+func _ancho(cabeza: Node3D) -> float:
+	var total := 0.1
+	for malla: MeshInstance3D in cabeza.find_children("*", "MeshInstance3D", false, false):
+		if not malla.is_in_group("clavados"):
+			total = maxf(total, (malla.transform * malla.get_aabb()).size.x)
+	return total
+
+
 func _de_sombrero() -> void:
 	# Entra a presión, con rebote, y luego se bambolea
 	var k := clampf(_reloj / 0.18, 0.0, 1.0)
 	var aplasta := 0.4 * sin(k * PI)
+	# La cabeza se le encoge al entrar; la vaca cuelga de ella, así que se compensa
+	var queda := lerpf(1.0, _encoge, k)
+	_cabeza.scale = Vector3.ONE * queda
+	transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE / queda), Vector3(0, _alto + 0.3 * TALLA_PUESTA / queda, _hondo))
 	_dibujo.scale = Vector3(1.0 + aplasta * 0.6, 1.0 - aplasta, 1.0 + aplasta * 0.6)
 	_dibujo.rotation.z = 0.13 * sin(_reloj * 8.0)
 	if _reloj > PUESTA:
@@ -156,6 +177,9 @@ func _de_sombrero() -> void:
 
 func _irse() -> void:
 	set_physics_process(false)
+	if is_instance_valid(_cabeza):
+		# Sale con un estirón y vuelve a su tamaño
+		_cabeza.create_tween().tween_property(_cabeza, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	name = "SeVa"
 	var mundo: Node = get_tree().current_scene
 	Polvareda.soltar(mundo, _dibujo.global_position, HUMO, 12, 0.24)

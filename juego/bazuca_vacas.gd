@@ -4,12 +4,14 @@ extends Node3D
 ## El bazuca de vacas en primera persona. Por la boca asoma la vaca cargada: de cabeza en el disparo
 ## normal y de culo en el secundario. Se esconde un momento antes del bazucazo.
 
-const SITIO := Vector3(0.15, -0.265, -0.52)
+const SITIO := Vector3(0.16, -0.305, -0.52)
 const GIRO := Vector3(7.0, 10.0, 0.0)
 const BOCA := Vector3(0, 0, -0.33)
 const AGACHAR := 0.16              ## Segundos que se esconde antes del disparo
 const RECARGA := 0.65              ## Cuándo asoma la siguiente
 const CAMBIO := 0.45
+const TALLA_CABEZA := 0.72
+const TALLA_CULO := 0.6
 
 var quedan := 0
 var de_culo := false
@@ -32,8 +34,7 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 	_tubo = tubo()
 	add_child(_tubo)
 	for i in 2:
-		var c := Vaca.cabeza() if i == 0 else Vaca.trasero()
-		c.scale = Vector3.ONE * (0.46 if i == 0 else 0.4)
+		var c := Vaca.cabeza(false) if i == 0 else Vaca.culo()
 		_tubo.add_child(c)
 		_cabezas.append(c)
 	# Una mano debajo, sujetando, y la otra atrás, en la palanca
@@ -63,7 +64,7 @@ static func tubo() -> Node3D:
 	Gallina._bulto(todo, Croqueta.luz(Color("ff5a3c")), Vector3(0.009, 0.009, 0.009), Vector3(0, 0.143, -0.12))
 	# Letrero, mirando a quien lo lleva
 	var placa := Node3D.new()
-	placa.position = Vector3(0, 0.118, 0.07)
+	placa.position = Vector3(0, 0.122, -0.02)
 	placa.rotation.x = -1.0
 	todo.add_child(placa)
 	Radiocasete._caja(placa, franja, Vector3(0.142, 0.06, 0.012), Vector3.ZERO)
@@ -87,9 +88,9 @@ static func suelto() -> Node3D:
 	c.scale = Vector3.ONE * 1.5
 	c.rotation.x = 0.35
 	todo.add_child(c)
-	var v := Vaca.cabeza()
-	v.scale = Vector3.ONE * 0.42
-	v.position = BOCA + Vector3(0, 0.03, -0.08)
+	var v := Vaca.cabeza(false)
+	v.scale = Vector3.ONE * 0.7
+	v.position = BOCA + Vector3(0, 0.06, -0.09)
 	c.add_child(v)
 	return todo
 
@@ -155,14 +156,16 @@ func animar(delta: float) -> void:
 	_tubo.rotation = GIRO * (PI / 180.0) + Vector3(0.42 * c, 0, 0.05 * sin(_reloj * 40.0) * c)
 	var f := _fuera * (1.0 - agacha)
 	var bote := f + 0.3 * sin(f * PI)
-	# De vez en cuando vuelve la cabeza para mirar a quien la lleva
-	var vuelve := smoothstep(0.55, 0.8, sin(_reloj * 0.8))
+	# Cada poco vuelve la cabeza para mirar a quien la lleva
+	var vuelve := smoothstep(0.1, 0.4, sin(_reloj * 1.1))
 	_cabezas[0].visible = _cual == 0 and f > 0.03
-	_cabezas[0].position = BOCA + Vector3(0, 0.055 * bote, lerpf(0.2, -0.1, bote))
-	_cabezas[0].rotation = Vector3(0.12 + 0.05 * sin(_reloj * 3.0), 2.3 * vuelve + 0.18 * sin(_reloj * 1.9), 0.06 * sin(_reloj * 2.3))
-	# De culo: hacia fuera, levantado para que se vea, y espantándose las moscas
+	_cabezas[0].position = BOCA + Vector3(0, 0.085 * bote, lerpf(0.25, -0.1, bote))
+	_cabezas[0].rotation = Vector3(0.12 + 0.05 * sin(_reloj * 3.0), 2.45 * vuelve + 0.18 * sin(_reloj * 1.9), 0.06 * sin(_reloj * 2.3))
+	_cabezas[0].scale = Vector3.ONE * TALLA_CABEZA * lerpf(0.55, 1.0, minf(f * 1.5, 1.0))
+	# En pompa, con el ojete a la vista, meneándolo y con la cola levantada a un lado
 	_cabezas[1].visible = _cual == 1 and f > 0.03
-	_cabezas[1].position = BOCA + Vector3(0, 0.085 * bote, lerpf(0.2, -0.07, bote))
-	_cabezas[1].rotation = Vector3(-0.35, PI + 0.22 * sin(_reloj * 5.0), 0)
-	(_cabezas[1].get_node("Cola") as Node3D).scale = Vector3(1, 0.7, 1)
-	(_cabezas[1].get_node("Cola") as Node3D).rotation = Vector3(-1.9, 0, 0.8 * sin(_reloj * 6.5))
+	_cabezas[1].position = BOCA + Vector3(0.022 * sin(_reloj * 5.0), 0.095 * bote, lerpf(0.25, -0.04, bote))
+	_cabezas[1].rotation = Vector3(-0.32, 0.2 * sin(_reloj * 5.0), 0.1 * sin(_reloj * 5.0))
+	_cabezas[1].scale = Vector3.ONE * TALLA_CULO * lerpf(0.55, 1.0, minf(f * 1.5, 1.0))
+	(_cabezas[1].get_node("Cola") as Node3D).scale = Vector3(1, 0.55, 1)
+	(_cabezas[1].get_node("Cola") as Node3D).rotation = Vector3(0, 0, -1.95 + 0.4 * sin(_reloj * 7.5))

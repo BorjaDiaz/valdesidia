@@ -43,28 +43,56 @@ static func dibujar() -> Node3D:
 	return todo
 
 
-## El culo, mirando a +Z, con su Cola. `tam` 1 es para asomar por el bazuca.
+## Lo que se ve de la vaca por detrás, mirando a +Z: el ojete rosa y la Cola.
 static func trasero(tam := 1.0) -> Node3D:
 	var t := Node3D.new()
-	var piel := Desatascador._color(BLANCO)
-	if tam >= 1.0:
-		for lado: float in [-1.0, 1.0]:
-			Gallina._bulto(t, piel, Vector3(0.15, 0.2, 0.16), Vector3(0.1 * lado, 0, -0.03))
-		Gallina._bulto(t, Desatascador._color(NEGRO), Vector3(0.09, 0.1, 0.09), Vector3(0.15, 0.09, 0.05))
 	var rosa := Desatascador._color(ROSA)
-	Gallina._bulto(t, rosa, Vector3(0.075, 0.09, 0.03) * lerpf(0.75, 1.0, tam), Vector3(0, 0.03, 0.02 if tam < 1.0 else 0.09))
-	Gallina._bulto(t, Desatascador._color(Color("7a3434")), Vector3(0.03, 0.034, 0.02) * lerpf(0.8, 1.0, tam), Vector3(0, 0.04, 0.045 if tam < 1.0 else 0.115))
+	Gallina._bulto(t, rosa, Vector3(0.075, 0.09, 0.03) * lerpf(0.75, 1.0, tam), Vector3(0, 0.03, 0.02))
+	Gallina._bulto(t, Desatascador._color(Color("7a3434")), Vector3(0.03, 0.034, 0.02) * lerpf(0.8, 1.0, tam), Vector3(0, 0.04, 0.045))
+	_cola(t, Vector3(0, 0.15, 0.0))
+	return t
+
+
+static func _cola(padre: Node3D, donde: Vector3) -> void:
 	var cola := Node3D.new()
 	cola.name = "Cola"
-	cola.position = Vector3(0, 0.15, 0.06)
-	t.add_child(cola)
-	Radiocasete._palo(cola, piel, Vector3.ZERO, Vector3(0, -0.32, 0.09), 0.03)
+	cola.position = donde
+	padre.add_child(cola)
+	Radiocasete._palo(cola, Desatascador._color(BLANCO), Vector3.ZERO, Vector3(0, -0.32, 0.09), 0.03)
 	Gallina._bulto(cola, Desatascador._color(NEGRO), Vector3(0.036, 0.075, 0.036), Vector3(0, -0.36, 0.1))
+
+
+## El culo entero para asomar por el bazuca, mirando a +Z: dos nalgas, ojete, ubres, patas y Cola.
+static func culo() -> Node3D:
+	var t := Node3D.new()
+	var piel := Desatascador._color(BLANCO)
+	var oscuro := Desatascador._color(NEGRO)
+	var rosa := Desatascador._color(ROSA)
+	for lado: float in [-1.0, 1.0]:
+		Gallina._bulto(t, piel, Vector3(0.125, 0.165, 0.15), Vector3(0.098 * lado, 0, 0))
+		# Patas abiertas, colgando por fuera de la boca
+		var pata := Node3D.new()
+		pata.position = Vector3(0.19 * lado, -0.06, 0.02)
+		pata.rotation.z = 0.95 * lado
+		t.add_child(pata)
+		Radiocasete._cilindro(pata, piel, 0.042, 0.2, Vector3(0, -0.12, 0))
+		Radiocasete._cilindro(pata, oscuro, 0.052, 0.065, Vector3(0, -0.245, 0))
+	Gallina._bulto(t, oscuro, Vector3(0.075, 0.085, 0.08), Vector3(0.15, 0.075, 0.075))
+	Gallina._bulto(t, oscuro, Vector3(0.055, 0.06, 0.05), Vector3(-0.165, -0.055, 0.1))
+	# La raja, el ojete con su borde y las ubres
+	Gallina._bulto(t, Desatascador._color(Color("cdb9ae")), Vector3(0.012, 0.14, 0.05), Vector3(0, 0.0, 0.085))
+	Gallina._bulto(t, rosa, Vector3(0.062, 0.07, 0.035), Vector3(0, 0.035, 0.118))
+	Gallina._bulto(t, Desatascador._color(Color("d97b74")), Vector3(0.04, 0.045, 0.02), Vector3(0, 0.035, 0.141))
+	Gallina._bulto(t, Croqueta.luz(Color("5c2020")), Vector3(0.022, 0.025, 0.012), Vector3(0, 0.035, 0.157))
+	Gallina._bulto(t, rosa, Vector3(0.075, 0.055, 0.06), Vector3(0, -0.135, 0.085))
+	for lado: float in [-1.0, 1.0]:
+		Gallina._bulto(t, rosa, Vector3(0.015, 0.032, 0.015), Vector3(0.032 * lado, -0.185, 0.1))
+	_cola(t, Vector3(0, 0.15, 0.06))
 	return t
 
 
 ## Cabeza con el giro en la nuca. Sirve también para asomar por la boca del bazuca.
-static func cabeza() -> Node3D:
+static func cabeza(cencerro := true) -> Node3D:
 	var c := Node3D.new()
 	c.name = "Cabeza"
 	var piel := Desatascador._color(BLANCO)
@@ -84,7 +112,8 @@ static func cabeza() -> Node3D:
 		Gallina._bulto(c, Croqueta.luz(Color.WHITE), Vector3(0.047, 0.053, 0.034), Vector3(0.057 * lado, 0.07, -0.175))
 		Gallina._bulto(c, Croqueta.luz(Color("15110f")), Vector3(0.015, 0.017, 0.009), Vector3(0.069 * lado, 0.066, -0.206))
 	Gallina._bulto(c, oscuro, Vector3(0.075, 0.085, 0.07), Vector3(0.075, 0.07, -0.105))
-	# Cencerro
+	if not cencerro:
+		return c
 	Radiocasete._cilindro(c, Desatascador._color(Color("8a3a22")), 0.128, 0.03, Vector3(0, -0.09, 0.06))
 	Radiocasete._cilindro(c, Desatascador._color(Color("d9a63a")), 0.045, 0.08, Vector3(0, -0.235, 0.0))
 	return c

@@ -6,7 +6,7 @@ extends Node3D
 const VELOCIDAD := 25.0
 const VIDA := 3.5
 const RADIO := 0.2
-const TALLA := 0.95
+const TALLA := 1.15
 
 var dueno: Jugador
 var velocidad := Vector3.ZERO
