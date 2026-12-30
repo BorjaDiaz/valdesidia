@@ -4,6 +4,7 @@ extends RigidBody3D
 
 const DANO := 1
 const VELOCIDAD_MINIMA := 5.0
+var _malla: MeshInstance3D
 var _ya_golpeados: Array[Node] = []
 
 
@@ -31,6 +32,7 @@ func _init() -> void:
 	m.albedo_color = Color("eceae0")
 	malla.material_override = m
 	add_child(malla)
+	_malla = malla
 	body_entered.connect(_al_chocar)
 
 
@@ -44,3 +46,10 @@ func _al_chocar(cuerpo: Node) -> void:
 		cuerpo.call("recibir_dano", DANO, linear_velocity.normalized())
 	elif linear_velocity.length() > 3.0:
 		Sonidos.tocar("bote", global_position)
+
+
+## Solo afecta al dibujo: la pelota sale de la mano y se junta enseguida con su
+## trayectoria real, que sigue partiendo de la cruceta.
+func dibujar_desde(punto: Vector3) -> void:
+	_malla.position = punto - global_position
+	create_tween().tween_property(_malla, "position", Vector3.ZERO, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)

@@ -59,7 +59,7 @@ func _ready() -> void:
 	camara.fov = VISION
 	add_child(camara)
 	camara.make_current()
-	_vista = VistaArma.new()
+	_vista = preload("res://juego/vista_arma.tscn").instantiate()
 	add_child(_vista)
 
 
@@ -186,6 +186,7 @@ func _soltar_pelota() -> void:
 	get_parent().add_child(p)
 	var frente := -camara.global_basis.z
 	p.global_position = camara.global_position + frente * 0.45
+	p.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov))
 	p.linear_velocity = frente * VELOCIDAD_PELOTA + Vector3.UP * 1.2
 	Sonidos.tocar("lanzar")
 
