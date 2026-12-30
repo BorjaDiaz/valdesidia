@@ -84,12 +84,11 @@ func _crear_soplido() -> AudioStreamWAV:
 	return _normalizar(onda, 0.6)
 
 
-## Bajar la cremallera y mear en la nieve. Los dos sonidos son golpecitos que hacen vibrar
-## unas cuantas resonancias fijas: los dientes van seguidos y las gotas, a trompicones.
+## Bajar la cremallera y mear en la nieve, en un solo sonido.
 func _crear_meada() -> AudioStreamWAV:
 	const CREMALLERA := 0.42
-	const CHORRO := 0.62
-	const HUECO := 0.03
+	const CHORRO := 0.76
+	const HUECO := 0.02
 	var onda := PackedFloat32Array()
 	onda.resize(int((CREMALLERA + HUECO + CHORRO + 0.04) * FRECUENCIA))
 
@@ -124,37 +123,41 @@ func _crear_meada() -> AudioStreamWAV:
 		onda[j] = lima
 	_nivelar(onda, 0, n, 0.062)
 
-	# Chorro: gotas irregulares con apretones, y al final se corta en tres goteos
-	var m := int(CHORRO * FRECUENCIA)
-	var gotas := PackedFloat32Array()
-	gotas.resize(m)
-	i = 0
-	while i < m:
-		var t := float(i) / m
-		var fuerza := (0.3 + 0.7 * pow(randf(), 1.6)) * (0.75 + 0.25 * sin(t * 21.0))
-		var espera := 0.0095 * randf_range(0.4, 1.6)
-		if t > 0.84:
-			fuerza = randf_range(0.35, 0.6) * (1.6 - t)
-			espera = 0.034
-		_sumar_chasquido(gotas, i, 0.12 + fuerza, randf_range(0.0015, 0.005))
-		i += int(espera * FRECUENCIA)
-	for j in m:
-		gotas[j] += randf_range(-0.03, 0.03) * (1.0 - smoothstep(0.75, 0.88, float(j) / m))
+	# Chorro: un siseo continuo de agua con borboteos graves encima. Afloja al final y
+	# se queda en tres goteos.
 	var desde := n + int(HUECO * FRECUENCIA)
-	_sumar_resonancia(onda, gotas, desde, 1250.0, 1350.0, 7.0, 0.35)
-	_sumar_resonancia(onda, gotas, desde, 1580.0, 1700.0, 8.0, 0.6)
-	_sumar_resonancia(onda, gotas, desde, 2350.0, 2450.0, 9.0, 0.45)
-	_sumar_resonancia(onda, gotas, desde, 3250.0, 3250.0, 8.0, 0.3)
-	_sumar_resonancia(onda, gotas, desde, 4700.0, 4700.0, 5.0, 0.12)
-	_sumar_resonancia(onda, gotas, desde, 720.0, 800.0, 5.0, 0.17)
-	# Sin el siseo de arriba, que lo hacía sonar a lija
-	var a := 0.0
-	var b := 0.0
-	for j in range(desde, onda.size()):
-		a += 0.55 * (onda[j] - a)
-		b += 0.55 * (a - b)
-		onda[j] = b
-	_nivelar(onda, desde, onda.size(), 0.042)
+	var m := int(CHORRO * FRECUENCIA)
+	var siseo := PackedFloat32Array()
+	siseo.resize(m)
+	var presion := 1.0
+	for j in m:
+		var t := float(j) / m
+		if j % 400 == 0:
+			presion = randf_range(0.75, 1.15)
+		siseo[j] = randf_range(-1.0, 1.0) * presion * minf(t * 12.0, 1.0) * (1.0 - smoothstep(0.62, 0.8, t))
+	i = 0
+	while i < m * 0.76:
+		_sumar_chasquido(siseo, i, randf_range(0.3, 1.5), 0.0015)
+		i += int(randf_range(0.002, 0.012) * FRECUENCIA)
+	var alto := 0.0
+	var bajo := 0.0
+	var mudo := 0.0
+	for j in m:
+		alto += 0.72 * (siseo[j] - alto)
+		bajo += 0.42 * (alto - bajo)
+		mudo += 0.1 * (alto - mudo)
+		onda[desde + j] += 0.3 * (alto - bajo) + 0.1 * (bajo - mudo)
+	i = 0
+	while i < m * 0.74:
+		var t := float(i) / m
+		var tono := randf_range(260.0, 480.0) if randf() < 0.78 else randf_range(550.0, 950.0)
+		_sumar_burbuja(onda, desde + i, tono, randf_range(0.12, 0.42) * minf(0.4 + t * 6.0, 1.0) * (1.0 - smoothstep(0.6, 0.85, t)))
+		i += int(randf_range(0.006, 0.034) * FRECUENCIA)
+	for k in 3:
+		var gota := desde + int(m * (0.8 + k * 0.066))
+		_sumar_burbuja(onda, gota, randf_range(480.0, 760.0), 0.24 - k * 0.05)
+		_sumar_chasquido(onda, gota, 0.1, 0.0015)
+	_nivelar(onda, desde, onda.size(), 0.045)
 	var pico := 0.0
 	for v in onda:
 		pico = maxf(pico, absf(v))
@@ -169,6 +172,17 @@ func _nivelar(onda: PackedFloat32Array, desde: int, hasta: int, medio: float) ->
 	var por := medio / sqrt(maxf(suma / (hasta - desde), 0.000001))
 	for i in range(desde, hasta):
 		onda[i] *= por
+
+
+## Borboteo del agua: una nota corta que sube un poco mientras se apaga.
+func _sumar_burbuja(onda: PackedFloat32Array, donde: int, tono: float, fuerza: float) -> void:
+	var dura := randf_range(0.007, 0.014)
+	var sube := randf_range(0.1, 0.5)
+	var fase := 0.0
+	for i in mini(int(dura * 4.0 * FRECUENCIA), onda.size() - donde):
+		var t := float(i) / FRECUENCIA
+		fase += tono * (1.0 + sube * minf(t / 0.03, 1.0)) * TAU / FRECUENCIA
+		onda[donde + i] += sin(fase) * fuerza * minf(t / 0.002, 1.0) * exp(-t / dura)
 
 
 ## Clic de un diente de metal: chasquido seco con dos tintineos que cambian en cada diente.
