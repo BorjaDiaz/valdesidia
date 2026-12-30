@@ -114,43 +114,82 @@ func _crear_plas(tono: float, fuerza: float) -> AudioStreamWAV:
 	return _normalizar(onda, 1.0)
 
 
-## Tapón de goma que sale a presión: "pop" hueco que cae de 640 a 190 Hz y bufido de gas detrás.
+## Tapón de goma que sale a presión, en tres partes: chasquido, "tonc" hueco que sube de 420 a
+## 610 Hz y se desploma, y la goma que se queda temblando ("brrr") unas 28 veces por segundo.
 func _crear_tapon(tono: float, fuerza: float) -> AudioStreamWAV:
-	var n := int((0.24 + 0.14 * fuerza) * FRECUENCIA)
+	var n := int((0.42 + 0.14 * fuerza) * FRECUENCIA)
 	var onda := PackedFloat32Array()
 	onda.resize(n)
 	var fase := 0.0
 	var suave := 0.0
 	var grueso := 0.0
+	var bajo := 0.0
+	var banda := 0.0
+	var aleteo := 0.0
 	for i in n:
 		var t := float(i) / FRECUENCIA
-		fase += (190.0 + 450.0 * exp(-t * 38.0)) * tono * TAU / FRECUENCIA
-		var pop := (sin(fase) + 0.45 * sin(fase * 2.0) + 0.2 * sin(fase * 3.0)) * exp(-t * (24.0 - 9.0 * fuerza))
-		suave += 0.62 * (randf_range(-1.0, 1.0) - suave)
-		grueso += 0.16 * (suave - grueso)
-		var gas := (suave - grueso) * (1.6 * exp(-t * 110.0) + (0.5 + 0.4 * fuerza) * exp(-t * 19.0))
-		onda[i] = tanh(1.9 * (pop + gas)) * minf((n - i) / 500.0, 1.0)
-	return _normalizar(onda, 0.85 + 0.15 * fuerza)
+		var ruido := randf_range(-1.0, 1.0)
+		# Tonc: sube mientras el tapón recorre el tubo y cae cuando sale
+		var f := lerpf(400.0, 620.0, minf(t / 0.045, 1.0)) if t < 0.045 else 190.0 + 430.0 * exp(-(t - 0.045) * 60.0)
+		fase += f * tono * TAU / FRECUENCIA
+		var forma := minf(t / 0.006, 1.0) * (1.0 if t < 0.05 else exp(-(t - 0.05) * (30.0 - 10.0 * fuerza)))
+		var tonc := (sin(fase) + 0.5 * sin(fase * 2.0) + 0.3 * sin(fase * 3.0)) * forma
+		# Aire comprimido de golpe
+		suave += 0.7 * (ruido - suave)
+		grueso += 0.18 * (suave - grueso)
+		var aire := (suave - grueso) * (3.0 * exp(-t * 90.0) + (1.5 + 0.4 * fuerza) * exp(-t * 26.0))
+		# Goma temblando: ruido alrededor de 2.200 Hz a golpecitos cada vez más flojos
+		var fg := 2.0 * sin(PI * 2200.0 * tono / FRECUENCIA)
+		bajo += fg * banda
+		banda += fg * (ruido - bajo - 0.4 * banda)
+		aleteo += (30.0 - 8.0 * t) / FRECUENCIA
+		var golpecito := exp(-fmod(aleteo, 1.0) * 5.0)
+		var cola := smoothstep(0.05, 0.1, t) * exp(-maxf(t - 0.1, 0.0) * (6.0 - 2.0 * fuerza))
+		var goma := (1.3 * banda + 0.6 * sin(t * 188.0 * tono * TAU)) * golpecito * cola
+		onda[i] = tanh(1.9 * (tonc + aire) + 0.95 * goma) * minf((n - i) / 600.0, 1.0)
+	return _normalizar(onda, 0.9 + 0.1 * fuerza)
 
 
-## Ventosa contra la carne o la pared: palmada mojada y un "chup" que sube.
+## Ventosa que se pega: palmada mojada con cuerpo, el aire que se escapa por los bordes
+## a borbotones y el "chup" final, cuando ya está agarrada.
 func _crear_ventosa(tono: float) -> AudioStreamWAV:
-	var n := int(0.24 * FRECUENCIA)
+	var n := int(0.36 * FRECUENCIA)
 	var onda := PackedFloat32Array()
 	onda.resize(n)
 	var fase := 0.0
+	var fase_chup := 0.0
 	var suave := 0.0
 	var grueso := 0.0
+	var bajo := 0.0
+	var banda := 0.0
+	var borbota := 0.0
+	var gordo := 1.0
 	for i in n:
 		var t := float(i) / FRECUENCIA
-		suave += 0.7 * (randf_range(-1.0, 1.0) - suave)
-		grueso += 0.22 * (suave - grueso)
-		var golpe := (suave - grueso) * 3.0 * exp(-t * 95.0) + 0.9 * sin(t * 240.0 * tono * TAU) * exp(-t * 45.0)
-		var u := clampf((t - 0.05) / 0.12, 0.0, 1.0)
-		fase += lerpf(330.0, 980.0, u * u) * tono * TAU / FRECUENCIA
-		var chup := (sin(fase) + 0.3 * sin(fase * 2.0)) * sin(u * PI) * 0.75
-		onda[i] = tanh(1.8 * (golpe + chup)) * minf((n - i) / 300.0, 1.0)
-	return _normalizar(onda, 0.95)
+		var ruido := randf_range(-1.0, 1.0)
+		# Palmada: piel entre 1.000 y 6.000 Hz y un golpe hueco debajo
+		suave += 0.75 * (ruido - suave)
+		grueso += 0.25 * (suave - grueso)
+		fase += (230.0 + 330.0 * exp(-t * 70.0)) * tono * TAU / FRECUENCIA
+		var palmada := (suave - grueso) * (3.6 * exp(-t * 130.0) + 0.5 * exp(-t * 38.0))
+		palmada += (1.1 * sin(fase) + 0.35 * sin(fase * 2.0)) * exp(-t * 34.0)
+		# Borbotones: burbujas de aire de tamaño irregular, cada vez más seguidas
+		var antes := floorf(borbota)
+		borbota += lerpf(45.0, 95.0, clampf((t - 0.04) / 0.12, 0.0, 1.0)) / FRECUENCIA
+		if floorf(borbota) > antes:
+			gordo = randf_range(0.45, 1.0)
+		var fb := 2.0 * sin(PI * lerpf(700.0, 1700.0, clampf((t - 0.04) / 0.13, 0.0, 1.0)) * tono / FRECUENCIA)
+		bajo += fb * banda
+		banda += fb * (ruido - bajo - 0.22 * banda)
+		var agua := banda * gordo * exp(-fmod(borbota, 1.0) * 3.0) * smoothstep(0.03, 0.06, t) * (1.0 - smoothstep(0.13, 0.19, t))
+		# Chup: el labio de goma se cierra de golpe, corto y agudo
+		var u := t - 0.175
+		var chup := 0.0
+		if u > 0.0:
+			fase_chup += (520.0 + 900.0 * smoothstep(0.0, 0.035, u)) * tono * TAU / FRECUENCIA
+			chup = (sin(fase_chup) + 0.35 * sin(fase_chup * 2.0) + 1.2 * (suave - grueso) * exp(-u * 200.0)) * minf(u / 0.003, 1.0) * exp(-u * 48.0)
+		onda[i] = tanh(2.0 * palmada + 1.3 * agua + 1.0 * chup) * minf((n - i) / 400.0, 1.0)
+	return _normalizar(onda, 1.0)
 
 
 ## Se despega: la goma se estira y suelta un "plop".
