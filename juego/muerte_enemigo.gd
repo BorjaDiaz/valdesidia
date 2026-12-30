@@ -2,7 +2,7 @@ class_name MuerteEnemigo
 extends Node
 ## Muerte común a todos los enemigos: sacudida, caída de lado con un pequeño bote,
 ## un momento quieto en el suelo y el modelo se va borrando poco a poco.
-## Quien muere con la vaca puesta no se desploma: se lo traga ella (ver VacaVolando.tragar).
+## A quien le queda poca vida y muere con la vaca puesta se lo traga ella (ver VacaVolando.tragar).
 ##
 ## Uso: MuerteEnemigo.desplomar(modelo).terminada.connect(queue_free)
 ## Vale para cualquier modelo con la misma estructura (nodos "Raiz" y "Sombra" y el

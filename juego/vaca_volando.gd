@@ -2,7 +2,8 @@ class_name VacaVolando
 extends Node3D
 ## La vaca disparada de culo. Al primero que pilla se le mete la cabeza en el culo de la vaca y
 ## corre a ciegas con ella puesta hasta que no puede más. Si falla, bota y se marcha en polvo.
-## Si muere con ella puesta, la vaca se lo traga por el culo y sale disparada de un pedo.
+## Si muere con ella puesta cuando ya le quedaba poca vida, la vaca se lo traga por el culo y sale
+## disparada de un pedo. Si no, cae como con cualquier otra arma.
 ## También hace de vaca chamuscada, la que cae después de que explote la vaca misil.
 
 const VELOCIDAD := 21.0
@@ -14,6 +15,7 @@ const PUESTA := 2.3                ## Segundos de sombrero
 const TALLA := 1.25
 const TALLA_PUESTA := 1.75
 const CABE := 0.5                  ## Ancho de cabeza que cabe en el culo; las más grandes se encogen
+const POCA_VIDA := 1               ## Corazones que le quedan, como mucho, para que se lo trague
 const BOCADOS: Array[float] = [0.12, 0.5, 0.88]   ## Cuándo da cada trago
 const TRAGO := 0.17                ## Lo que dura cada uno
 const TRAGADO := 1.05
@@ -33,6 +35,7 @@ var _reloj := 0.0
 var _botes := 0
 var _quien: Node3D
 var _cabeza: Node3D
+var _vida := 0                     ## La que tenía antes del último golpe
 var _encoge := 1.0                 ## Cuánto se le queda la cabeza al que la lleva
 var _alto := 0.0                   ## Centro de su cráneo
 var _hondo := 0.0
@@ -93,6 +96,7 @@ func _physics_process(delta: float) -> void:
 			if not is_instance_valid(_quien) or _quien.get("vida") <= 0:
 				_irse()
 			else:
+				_vida = _quien.get("vida")
 				_de_sombrero()
 
 
@@ -160,6 +164,7 @@ func _encasquetarse(quien: Node3D, cabeza: Node3D) -> void:
 	_encoge = clampf(CABE / _ancho(cabeza), 0.3, 1.0)
 	if quien.has_method("cegar"):
 		quien.call("cegar", PUESTA + 0.4)
+	_vida = quien.get("vida")
 	quien.call("recibir_dano", DANO, rumbo)
 	if is_inside_tree() and is_instance_valid(quien) and quien.get("vida") > 0:
 		_de_sombrero()
@@ -208,10 +213,10 @@ func _irse() -> void:
 # ---------------------------------------------------------------------------
 # Tragarse al que se muere con ella puesta
 # ---------------------------------------------------------------------------
-## La vaca que lleva puesta ese modelo, o null.
+## La vaca que se va a tragar a ese modelo, o null si no lleva ninguna o le quedaba vida de sobra.
 static func puesta_en(modelo: Node3D) -> VacaVolando:
 	for v in modelo.find_children("Sombrero", "", true, false):
-		if v is VacaVolando and v._estado == "puesta":
+		if v is VacaVolando and v._estado == "puesta" and v._vida <= POCA_VIDA:
 			return v
 	return null
 
