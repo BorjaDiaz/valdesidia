@@ -80,12 +80,14 @@ func _physics_process(delta: float) -> void:
 	if falta.length() < 0.7 and _i < RUTA.size() - 1:
 		_i += 1
 	var mira := presa.global_position + Vector3.UP * 0.8 if presa and not _quieto else meta + Vector3.UP * 1.1
+	# Sin enemigos, si le corta el paso un cartel, mira hacia arriba y lo tira
+	var tapado := presa == null and _j.is_on_wall() and _j.get_real_velocity().length() < 0.5
+	if tapado:
+		mira = _j.camara.global_position + falta.normalized() * 0.6 + Vector3.UP * 0.4
 	var dir := mira - _j.camara.global_position
 	var objetivo := atan2(-dir.x, -dir.z)
 	_j.rotation.y = rotate_toward(_j.rotation.y, objetivo, 5.0 * delta)
 	_j.camara.rotation.x = lerpf(_j.camara.rotation.x, atan2(dir.y, Vector2(dir.x, dir.z).length()), 0.2)
-	# Sin enemigos, dispara también si le corta el paso un cartel
-	var tapado := presa == null and _j.is_on_wall() and _j.get_real_velocity().length() < 0.5
 	_pulsar("disparar", (presa != null or tapado) and not _quieto and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
 	# Con enemigos cerca retrocede mientras dispara; si no, sigue la ruta.
 	var plano := falta.normalized()

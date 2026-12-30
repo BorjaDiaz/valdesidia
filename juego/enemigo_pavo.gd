@@ -15,7 +15,7 @@ const COLOR_ASCO := Color(1.0, 0.86, 0.25)
 const BRILLO_ASCO := Color(0.34, 0.27, 0.0)
 const COLOR_PICOR := Color(1.0, 0.45, 0.38)
 const BRILLO_PICOR := Color(0.34, 0.03, 0.02)
-const VUELTA := 1.25               ## Segundos que tarda en dar una vuelta cuando corre a ciegas
+const VUELTA := 1.0                ## Segundos que tarda en dar una vuelta cuando corre a ciegas
 const ARCADAS := 1.4               ## Segundos entre arcada y arcada
 
 var objetivo: Jugador

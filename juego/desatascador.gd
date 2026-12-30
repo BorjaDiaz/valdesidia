@@ -1,7 +1,8 @@
 class_name Desatascador
 extends Node3D
-## Desatascador en vuelo. Va recto y muy rápido, y se queda pegado a lo primero que toca.
-## El del Morreo (`morreo`) busca la cara: se la tapa al enemigo, que corre a ciegas un rato.
+## Desatascador en vuelo. Va recto y muy rápido, y se queda pegado justo donde da.
+## Si da en la cara, se la tapa al enemigo, que corre a ciegas un par de segundos.
+## En el gorro, la nuca, las patas o donde sea, solo se queda pegado. El del Morreo pega más.
 ##
 ## En sus ejes propios la ventosa mira a -Z y el palo sale hacia +Z.
 
@@ -9,7 +10,9 @@ const VELOCIDAD := 42.0
 const CAIDA := 3.0                 ## Gravedad suave: casi va en línea recta
 const DANO := 1
 const DANO_MORREO := 2
-const CIEGO := 5.0                 ## Segundos con la cara tapada
+const CIEGO := 2.0                 ## Segundos con la cara tapada
+const DE_FRENTE := 0.45            ## Cuánto hay que dar por delante en la cabeza para que sea la cara
+const NO_ES_CARA := [&"Gorro", &"Vuelta"]
 const PEGADO := 4.0                ## Segundos que aguanta en una pared o en un cuerpo
 const RADIO := 0.09
 const VIDA := 3.0
@@ -20,6 +23,7 @@ var _dibujo: Node3D
 var _estado := "vuela"             ## vuela, pegado o cae
 var _reloj := 0.0
 var _aguanta := PEGADO
+var _tapa_cara := false
 var _bola := SphereShape3D.new()
 
 
@@ -100,75 +104,141 @@ func _physics_process(delta: float) -> void:
 func _volar(delta: float) -> void:
 	velocidad.y -= CAIDA * delta
 	var paso := velocidad * delta
-	var espacio := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _bola
-	q.collision_mask = 1 | 4
+	q.collision_mask = 1
 	q.transform.origin = global_position
 	q.motion = paso
+	var espacio := get_world_3d().direct_space_state
 	var tramo := espacio.cast_motion(q)
+	var hasta: Vector3 = global_position + paso * tramo[1]
+	# Los enemigos se miran sobre el propio modelo, para saber en qué parte da
+	var golpe := _enemigo_en(global_position, hasta)
+	if not golpe.is_empty():
+		_pegar_a_enemigo(golpe)
+		return
 	if tramo[1] >= 1.0:
-		global_position += paso
+		global_position = hasta
 		apuntar()
 		return
-	q.transform.origin = global_position + paso * tramo[1]
+	q.transform.origin = hasta
 	q.motion = Vector3.ZERO
 	q.margin = 0.03
 	var toque := espacio.get_rest_info(q)
 	if toque.is_empty():
-		global_position += paso
+		global_position = hasta
 		return
-	_pegarse(instance_from_id(toque.collider_id) as Node3D, toque.point, toque.normal)
+	_pegar_a_pared(instance_from_id(toque.collider_id) as Node3D, toque.point, toque.normal)
 
 
-func _pegarse(contra: Node3D, punto: Vector3, normal: Vector3) -> void:
-	_estado = "pegado"
-	_reloj = 0.0
-	var rumbo := velocidad.normalized()
-	_dibujo.position = Vector3.ZERO
-	Sonidos.tocar("ventosa", punto, 12.0)
-	var enemigo := contra != null and contra.is_in_group("pavos")
-	if enemigo:
-		var cara := _cara(contra) if morreo else null
-		if cara:
-			_a_la_cara(cara)
-		else:
-			# Clavado en el cuerpo, siguiendo sus movimientos
-			global_position = punto + rumbo * 0.16
-			reparent(_buscar(contra, "Cuerpo", contra))
-		if morreo:
-			contra.call("cegar", CIEGO)
+## Primer trozo de enemigo que hay entre dos puntos: {quien, malla, punto, normal}, o vacío.
+## Prueba por el centro y, si no da, por el borde de la goma.
+func _enemigo_en(desde: Vector3, hasta: Vector3) -> Dictionary:
+	var cerca: Array[Node3D] = []
+	for p: Node3D in get_tree().get_nodes_in_group("pavos"):
+		var centro := p.global_position + Vector3.UP * 0.9
+		if Geometry3D.get_closest_point_to_segment(centro, desde, hasta).distance_to(centro) < 1.6:
+			cerca.append(p)
+	if cerca.is_empty():
+		return {}
+	for borde: Vector3 in [Vector3.ZERO, Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT]:
+		var lado := global_basis.orthonormalized() * borde * RADIO
+		var mejor := {}
+		var menos := INF
+		for p in cerca:
+			for malla: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+				if malla.name == &"Sombra" or malla.is_in_group("clavados") or not malla.is_visible_in_tree():
+					continue
+				var al_mundo := malla.global_transform
+				var a_malla := al_mundo.affine_inverse()
+				var a := a_malla * (desde + lado)
+				var b := a_malla * (hasta + lado)
+				if not malla.get_aabb().grow(0.01).intersects_segment(a, b):
+					continue
+				var t := malla.mesh.generate_triangle_mesh().intersect_segment(a, b)
+				if t.is_empty():
+					continue
+				var punto: Vector3 = al_mundo * t.position
+				var lejos := punto.distance_to(desde)
+				if lejos < menos:
+					menos = lejos
+					mejor = {quien = p, malla = malla, punto = punto, normal = (al_mundo.basis * t.normal).normalized()}
+		if not mejor.is_empty():
+			return mejor
+	return {}
+
+
+func _pegar_a_enemigo(golpe: Dictionary) -> void:
+	var rumbo := _clavarse(golpe.punto)
+	var quien: Node3D = golpe.quien
+	var malla: MeshInstance3D = golpe.malla
+	var pieza := malla.get_parent() as Node3D
+	var cabeza := _buscar(quien, "Cabeza")
+	var en_cara := cabeza != null and cabeza.is_ancestor_of(malla) and _es_cara(cabeza, malla, golpe.punto)
+	if en_cara and not _lleva_en_la_cara(cabeza):
+		_a_la_cara(cabeza)
 	else:
-		global_position = punto + normal * 0.005
-		if absf(normal.y) < 0.99:
-			look_at(global_position - normal)
-		else:
-			look_at(global_position - normal, Vector3.RIGHT)
-		if contra:
-			reparent(contra)
+		# La goma se apoya en la superficie, inclinada hacia el lado del que viene
+		var normal: Vector3 = golpe.normal
+		if normal.dot(rumbo) > 0.0:
+			normal = -normal
+		var palo := (normal - rumbo * 0.7).normalized()
+		global_position = golpe.punto - palo * 0.02
+		look_at(global_position - palo, Vector3.UP if absf(palo.y) < 0.99 else Vector3.RIGHT)
+		reparent(pieza)
+	if en_cara:
+		quien.call("cegar", CIEGO)
+	_temblar()
+	quien.call("recibir_dano", DANO_MORREO if morreo else DANO, rumbo)
+
+
+## La cara es la parte de delante de la cabeza, sin contar el gorro.
+static func _es_cara(cabeza: Node3D, malla: MeshInstance3D, punto: Vector3) -> bool:
+	if malla.name in NO_ES_CARA:
+		return false
+	var craneo := cabeza.get_node("Craneo") as MeshInstance3D
+	var centro := (craneo.transform * craneo.get_aabb()).get_center()
+	var donde := cabeza.to_local(punto) - centro
+	if malla.name == &"Rojo" and donde.y > 0.0:
+		return false                # la cresta del pavo; el moco sí cuenta
+	return -donde.normalized().z > DE_FRENTE
+
+
+func _pegar_a_pared(contra: Node3D, punto: Vector3, normal: Vector3) -> void:
+	var rumbo := _clavarse(punto)
+	global_position = punto + normal * 0.005
+	look_at(global_position - normal, Vector3.UP if absf(normal.y) < 0.99 else Vector3.RIGHT)
+	if contra:
+		reparent(contra)
 	_temblar()
 	if contra and contra.has_method("recibir_dano"):
 		contra.call("recibir_dano", DANO_MORREO if morreo else DANO, rumbo)
 
 
-static func _buscar(quien: Node3D, nombre: String, si_no: Node3D = null) -> Node3D:
-	var n := quien.find_child(nombre, true, false) as Node3D
-	return n if n else si_no
+## Deja de volar y devuelve hacia dónde iba.
+func _clavarse(punto: Vector3) -> Vector3:
+	_estado = "pegado"
+	_reloj = 0.0
+	_dibujo.position = Vector3.ZERO
+	Sonidos.tocar("ventosa", punto, 12.0)
+	return velocidad.normalized()
 
 
-## La cabeza del enemigo, si todavía tiene la cara libre.
-func _cara(quien: Node3D) -> Node3D:
-	var cabeza := _buscar(quien, "Cabeza")
-	if cabeza == null:
-		return null
+static func _buscar(quien: Node3D, nombre: String) -> Node3D:
+	return quien.find_child(nombre, true, false) as Node3D
+
+
+## Si ya tiene uno en la cara, le dura más.
+func _lleva_en_la_cara(cabeza: Node3D) -> bool:
 	for d in cabeza.get_children():
-		if d is Desatascador:
-			(d as Desatascador)._reloj = 0.0       # ya lleva uno: le dura más
-			return null
-	return cabeza
+		if d is Desatascador and d._tapa_cara and d._estado == "pegado":
+			d._reloj = 0.0
+			return true
+	return false
 
 
 func _a_la_cara(cabeza: Node3D) -> void:
+	_tapa_cara = true
 	_aguanta = CIEGO
 	reparent(cabeza)
 	var craneo := cabeza.get_node("Craneo") as MeshInstance3D
