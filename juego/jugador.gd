@@ -164,6 +164,7 @@ func alternar_disparo() -> void:
 		_espera = maxf(_espera, _vista.tumbar_tubos(modos[2] == 1))
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
+		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
 	modo_cambiado.emit(MODOS[arma][modos[arma]])
 	cambio.emit()
 
@@ -355,6 +356,8 @@ func _soltar_croquetas() -> void:
 	Sonidos.tocar("lanzar_ardiendo" if ardiendo else "punado")
 	if not municion_infinita:
 		croquetas -= 1
+	if croquetas > 0:
+		Sonidos.tocar_luego("hurgar", 0.22, Vector3.INF)
 	cambio.emit()
 
 
