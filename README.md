@@ -33,7 +33,8 @@ Prototipo de la calle Mayor en cajas grises, para comprobar si moverse y dispara
 
 ## Sonidos
 
-Todo se genera por código salvo dos grabaciones libres (CC0):
+Todo se genera por código salvo estas grabaciones libres (CC0 o dominio público):
 
 - `sonidos/bote_*.wav`, `patada_*.wav` y `patadon_*.wav`: recortes y mezclas de "Bouncy Ball 1", "2" y "3", del paquete Retail Therapy de Benjamin Burnes ([abstractionmusic.com](https://abstractionmusic.com)), sacado de [free-sfx-library](https://github.com/Robj1925/free-sfx-library).
 - `sonidos/chorro_*.wav`: recortes de [Liquid flowing over the soil](https://bigsoundbank.com/liquid-flowing-over-the-soil-s0563.html), de Joseph Sardin (BigSoundBank).
+- `sonidos/tapon_*.wav`, `ventosa_*.wav` y `despegar_1.wav`: mezclas de "Champagne cork pop", "Party popper pop with air rush", "Pop lip cork" y "Clean mouth pop", de [soundkit](https://github.com/soundza/soundkit) (Soundza), y "Slap", de [plopsnd](https://github.com/plopgrizzly/plopsnd) (Plop Grizzly), sacados de free-sfx-library.
