@@ -3,7 +3,7 @@ extends Node3D
 ## Una rata del arma experimental. Sale como una bala, corre a por el enemigo más cercano, le salta
 ## encima y se engancha: muerde MORDISCOS veces y cada BOCADO_DUELE le quita un corazón. En cada
 ## enemigo caben CABEN; las demás buscan a otro.
-## Cuando se harta, se suelta y se va. Si da en una pared se estrella como un huevo (ver Tartazo), y si remata a
+## Cuando se harta, se suelta y se va. Si da en una pared revienta en cachos (ver Tartazo), y si remata a
 ## alguien a mordiscos se lo comen entre todas (ver FestinRatas). Mira a -Z.
 
 const GRIS := Color("7d7480")
@@ -17,21 +17,17 @@ const BOCADO_DUELE := 3
 const CADA := 0.42                 ## Segundos entre mordisco y mordisco
 const RADIO := 0.13
 const CABEN := 6
-const ESTAMPADA := 0.6            ## Segundos pegada a la pared antes de escurrirse
-const PEGATINAS := 14              ## Las que caben a la vez aplastadas
 const SEPARA := 0.105              ## De la piel al centro de la rata, para que agarre con las patas
 const SUELTAS := 26               ## Más que estas a la vez, y la más vieja se aburre
 
 var velocidad := Vector3.ZERO
 var _dibujo: Node3D
-var _estado := "vuela"             ## vuela, corre, salta, muerde, huye, aplastada, festin
+var _estado := "vuela"             ## vuela, corre, salta, muerde, huye, rota, festin
 var _reloj := 0.0
 var _vida := 0.0
 var _presa: Node3D
 var _mordiscos := 0
 var _desfase := randf() * 10.0
-var _pared := Vector3.UP           ## Hacia dónde mira la pared en la que se ha estampado
-var _suelo := 0.0
 var _tweens: Array[Tween] = []
 var _bola := SphereShape3D.new()
 static var _molde: PackedScene          ## La rata ya hecha, para copiarla
@@ -183,8 +179,6 @@ func _physics_process(delta: float) -> void:
 			_mover(delta, true)
 		"muerde":
 			_comer()
-		"aplastada":
-			_escurrirse(delta)
 		"huye":
 			correr(_dibujo, _vida, 8.0)
 			_mover(delta, false)
@@ -229,7 +223,7 @@ func _mover(delta: float, agarra: bool, cae := 16.0) -> void:
 		var n: Vector3 = toque.normal
 		# De frente contra algo, se estampa; de refilón por el suelo, sigue corriendo
 		if _estado == "vuela" and (n.y <= 0.6 or -velocidad.dot(n) > 9.0):
-			_aplastarse(instance_from_id(toque.collider_id) as Node3D, toque.point, n)
+			_reventar(instance_from_id(toque.collider_id) as Node3D, toque.point, n)
 			return
 		if n.y > 0.6 and _estado in ["vuela", "salta"]:
 			_dibujo.rotation = Vector3.ZERO
@@ -363,64 +357,15 @@ static func _piel(quien: Node3D, desde: Vector3, hasta: Vector3) -> Dictionary:
 	return mejor
 
 
-## Contra una pared (o lo que sea que no muerda): se queda plana, con las patas abiertas.
-func _aplastarse(contra: Node3D, punto: Vector3, n: Vector3) -> void:
-	_estado = "aplastada"
-	_reloj = 0.0
-	_pared = n
-	var viejas := get_tree().get_nodes_in_group("pegatinas")
-	if viejas.size() >= PEGATINAS:
-		viejas[0].queue_free()
-	add_to_group("pegatinas")
-	var arriba := Vector3.UP - n * n.y
-	if arriba.length() < 0.2:
-		arriba = Vector3(velocidad.x, 0, velocidad.z)
-	arriba = (arriba - n * arriba.dot(n)).normalized().rotated(n, randf_range(-0.7, 0.7))
-	global_transform = Transform3D(Basis.looking_at(arriba, n), punto + n * 0.03)
-	var rayo := PhysicsRayQueryParameters3D.create(global_position + n * 0.1, global_position + n * 0.1 + Vector3.DOWN * 12.0, 1)
-	var abajo := get_world_3d().direct_space_state.intersect_ray(rayo)
-	_suelo = abajo.position.y + 0.12 if abajo else global_position.y - 3.0
-	velocidad = Vector3.ZERO
-	# La posición aún la estaba llevando la salida del cañón
-	for t in _tweens:
-		t.kill()
-	_dibujo.position = Vector3.ZERO
-	_dibujo.rotation = Vector3.ZERO
+## Contra una pared (o lo que sea que no muerda): se parte en cachos.
+func _reventar(contra: Node3D, punto: Vector3, n: Vector3) -> void:
 	Sonidos.tocar("estampar", punto, 10.0)
 	Tartazo.dar(contra, punto, n, get_tree())
-	Polvareda.soltar(get_tree().current_scene, punto + n * 0.1, ["c9a29b", "c9a29b", "9c2f31"], 5, 0.045, n * 1.2, 0.35)
+	Polvareda.soltar(get_tree().current_scene, punto + n * 0.08, ["c4506f", "f0a0ac"], 3, 0.03, n * 1.2, 0.3)
 	if contra and contra.has_method("recibir_dano"):
-		reparent(contra)
 		contra.call("recibir_dano", 1, -n)
-	_escurrirse(0.0)
-
-
-func _escurrirse(delta: float) -> void:
-	var t := _reloj
-	var k := minf(t / 0.06, 1.0)
-	var tiembla := 0.22 * exp(-t * 9.0) * cos(t * 45.0)
-	var ancho := lerpf(1.25, 2.15 + 1.6 * tiembla, k)
-	var largo := lerpf(1.25, 1.75 + tiembla, k)
-	for i in 4:
-		var lado := 1.0 if i % 2 else -1.0
-		(_dibujo.get_node("Pata%d" % i) as Node3D).rotation = Vector3((0.7 if i < 2 else -0.7), 0, 1.4 * lado + 0.12 * sin(t * 40.0 + i) * float(t < 0.5))
-	(_dibujo.get_node("Cabeza") as Node3D).rotation = Vector3(0, 0.35 * sin(_desfase), 0)
-	_cola(_dibujo, _desfase + minf(t, 0.4), 0.8)
-	var fin := 1.0
-	if t > ESTAMPADA:
-		if _pared.y < 0.6 and global_position.y > _suelo:
-			# Se escurre pared abajo, estirándose
-			velocidad.y = maxf(velocidad.y - 1.6 * delta, -0.9)      # pringosa: baja despacio
-			global_position += (velocidad - _pared * velocidad.dot(_pared)) * delta
-			largo *= 1.0 + minf(-velocidad.y * 0.12, 0.4)
-			_vida = 0.0
-		else:
-			velocidad = Vector3.ZERO
-			fin = 1.0 - _vida / 0.35 if _pared.y < 0.6 else 1.0 - (t - ESTAMPADA) / 0.35
-			if fin <= 0.0:
-				queue_free()
-				return
-	_dibujo.scale = Vector3(ancho, lerpf(1.25, 0.16, k), largo) * maxf(fin, 0.01)
+	_estado = "rota"
+	queue_free()
 
 
 func _comer() -> void:

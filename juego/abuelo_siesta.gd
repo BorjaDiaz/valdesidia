@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 
 func _roncar(delta: float) -> void:
 	if _aire <= 0.0:
-		Sonidos.tocar("ronquido", global_position, 5.0)
+		Sonidos.tocar("ronquido", global_position, 3.0)
 	_aire += delta / RONQUIDO
 	if _aire >= 1.0:
 		_aire = 0.0

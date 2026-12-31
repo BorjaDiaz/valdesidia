@@ -2,6 +2,29 @@ extends Node
 ## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos, el abuelo, la churrera, la Pupamatic y el arma experimental salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
+## Decibelios que se le quitan a cada sonido, medidos para que ninguno se coma a los demás: lo que
+## más se oye son los golpes y las explosiones, luego los disparos y muy por debajo los ronquidos.
+const NIVEL := {
+	ronquido = -24,
+	rayo_encoger = -17, rata = -17,
+	cloqueo = -15, rayo_botijo = -15,
+	mugido = -14, vaca_misil = -14,
+	premio = -16,
+	grito_gallina = -12, verbena = -12, tapon = -12, encoger = -12, pasodoble = -12, poner_fuerte = -12, apreton = -12, poner = -12, pavo = -12, huesos = -12, rafaga_ratas = -18,
+	queja = -11,
+	tapon_fuerte = -10, misil = -10, crujido = -10, romper_barro = -10, dardo = -10, cargar_dardos = -10,
+	dolor_pavo = -9, plas = -9, golpe_pavo = -9, arcada = -9, huevo = -9, quemar = -9, castaneteo = -9, pedito = -9,
+	lanzar_ardiendo = -8, estampar = -14, festin = -8, punado = -8, cinta = -8, dardo_da = -8,
+	plas_fuerte = -7, muerte_pavo = -7, pisoton = -7, ventosa = -7, botijo = -7, despegar = -7, prender = -7, hurgar = -7, llenar = -7,
+	pedorron = -6, encasquetar = -6, mordisco = -6,
+	estallido = -7, gas = -5, ruleta = -12, churro = -5,
+	bazucazo = -6, chut = -4, ahogado = -4, lanzar = -4, recoger = -4, churro_da = -4,
+	estallido_vaca = -6, misil_da = -3, golpe_vaca = -3, eructo = -3,
+	chut_fuerte = -2,
+}
+## Para bajar o subir todos los efectos y la música a la vez.
+const GENERAL := 0.0
+
 var _pasodoble: AudioStreamPlayer
 var _bajada: Tween
 var _chocolate: AudioStreamPlayer
@@ -90,6 +113,16 @@ func _ready() -> void:
 	_efectos["recoger"] = _crear(0.18, 520.0, 1040.0, 0.0, 0.35)
 
 
+func nivel(nombre: String) -> float:
+	return GENERAL + (NIVEL.get(nombre, 0) as float)
+
+
+## Sin el tope, lo que suena cerca se oiría más fuerte de lo que le toca.
+func _ajustar(a: AudioStreamPlayer3D, nombre: String) -> void:
+	a.volume_db = nivel(nombre)
+	a.max_db = a.volume_db
+
+
 ## `alcance` es la distancia a la que empieza a oírse más flojo.
 func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 	if nombre == "":
@@ -99,12 +132,14 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 	if donde == Vector3.INF:
 		var a := AudioStreamPlayer.new()
 		a.stream = sonido
+		a.volume_db = nivel(nombre)
 		a.pitch_scale = tono
 		_soltar(a)
 		a.play()
 	else:
 		var b := AudioStreamPlayer3D.new()
 		b.stream = sonido
+		_ajustar(b, nombre)
 		b.pitch_scale = tono
 		b.unit_size = alcance
 		_soltar(b)
@@ -123,6 +158,7 @@ func tocar_agudo(nombre: String, donde: Vector3, tono: float, alcance := 8.0) ->
 func seguir(nombre: String, quien: Node3D, alcance := 8.0) -> AudioStreamPlayer3D:
 	var a := AudioStreamPlayer3D.new()
 	a.stream = _efectos[nombre].pick_random() if _efectos[nombre] is Array else _efectos[nombre]
+	_ajustar(a, nombre)
 	a.unit_size = alcance
 	quien.add_child(a)
 	a.play()
@@ -134,7 +170,9 @@ func musica(nombre: String, donde: Node3D = null) -> Node:
 	var a: Node = AudioStreamPlayer3D.new() if donde else AudioStreamPlayer.new()
 	a.set("stream", _efectos[nombre])
 	a.add_to_group("musica")
+	a.set("volume_db", nivel(nombre))
 	if donde:
+		_ajustar(a as AudioStreamPlayer3D, nombre)
 		a.set("unit_size", 12.0)
 		donde.add_child(a)
 	else:
@@ -155,7 +193,7 @@ func pasodoble(segundos: float) -> void:
 		Baile.empieza_musica()
 	if _bajada:
 		_bajada.kill()
-	_pasodoble.volume_db = 0.0
+	_pasodoble.volume_db = nivel("pasodoble")
 	_bajada = _pasodoble.create_tween()
 	_bajada.tween_interval(segundos - 0.4)
 	_bajada.tween_property(_pasodoble, "volume_db", -40.0, 0.5)
@@ -187,7 +225,7 @@ func chorro_chocolate(si: bool) -> void:
 		add_child(_chocolate)
 	if si and not _chocolate.playing:
 		_chocolate.play()
-	_chocolate.volume_db = move_toward(_chocolate.volume_db, -4.0 if si else -60.0, 14.0 if si else 6.0)
+	_chocolate.volume_db = move_toward(_chocolate.volume_db, -8.0 + GENERAL if si else -60.0, 14.0 if si else 6.0)
 	if not si and _chocolate.volume_db <= -59.0:
 		_chocolate.stop()
 

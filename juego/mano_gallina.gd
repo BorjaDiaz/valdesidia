@@ -140,8 +140,9 @@ func animar(delta: float) -> void:
 	# La cabeza va encogida y, con el susto, sale disparada hacia arriba con los ojos fuera
 	var s := _susto * _susto * (3.0 - 2.0 * _susto)
 	_mover_cabeza(_cabeza, s, aprieta)
-	_cabeza.position = Vector3(0, -0.055 + 0.085 * s, 0.14 + 0.02 * s)
-	_cabeza.rotation = Vector3(-0.28 - 0.1 * s + 0.12 * aprieta, 0.22 * sin(_reloj * 0.9) * (1.0 - s), 0.12 * signf(sin(_reloj * 1.7)) * (1.0 - s))
+	# Siempre por delante del pecho, para que no asome a través del cuerpo
+	_cabeza.position = Vector3(0, -0.012 + 0.047 * s, 0.215 + 0.01 * s)
+	_cabeza.rotation = Vector3(-0.1 - 0.12 * s + 0.12 * aprieta, 0.22 * sin(_reloj * 0.9) * (1.0 - s), 0.12 * signf(sin(_reloj * 1.7)) * (1.0 - s))
 	for i in 2:
 		var lado := -1.0 if i == 0 else 1.0
 		var bate := _susto * (0.75 + 0.55 * sin(_reloj * 42.0))
