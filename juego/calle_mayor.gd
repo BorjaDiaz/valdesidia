@@ -1,4 +1,4 @@
-extends Node3D
+extends Mapa
 ## Prototipo en cajas grises: de la parada del autobús al bar Manolo.
 ## La calle va hacia -Z. Para cambiar el recorrido, edita las listas de aquí abajo.
 
@@ -51,145 +51,36 @@ const MOMENTOS := [
 	[-87.0, "whatsapp", "parte"],
 ]
 
-var _jugador: Jugador
-var _ui: Interfaz
-var _momento := 0
-var _control := Vector3(0, 0.1, 3.0)
-var _tiempo := 0.0
-var _caidas := 0
-var _pavos_muertos := 0
-var _comentado := {}
-var _carteles := 0
-var _acabado := false
-
-
-func _enter_tree() -> void:
-	Controles.registrar()
-
-
 func _ready() -> void:
-	Engine.time_scale = 1.0
+	_control = Vector3(0, 0.1, 3.0)
 	_luz()
 	_calle()
 	_bar()
-	_jugador = Jugador.new()
-	_jugador.position = _control
-	add_child(_jugador)
-	_ui = Interfaz.new()
-	_ui.jugador = _jugador
-	add_child(_ui)
-	_jugador.cambio.connect(func() -> void: _ui.actualizar(_jugador))
-	_jugador.herido.connect(_ui.herida)
-	_jugador.disparo.connect(_ui.disparo)
-	_jugador.cargando.connect(_ui.cargando)
-	_jugador.caido.connect(_al_caer)
-	_jugador.modo_cambiado.connect(_al_cambiar_modo)
-	_ui.repetir.connect(_repetir)
-	_ui.actualizar(_jugador)
-	_ui.modo("Juegas con %s\nP: cambiar de protagonista · Q: cambiar disparo" % Pandilla.nombre(), 8.0)
+	_empezar()
 	for p: Array in PAVOS:
-		var e := EnemigoPavo.new()
-		e.objetivo = _jugador
-		e.position = Vector3(p[0], 0.05, p[1])
-		e.rotation.y = PI + randf_range(-0.6, 0.6)
-		e.golpeado.connect(_ui.acierto)
-		e.muerto.connect(_al_morir_pavo)
-		add_child(e)
+		_poner_enemigo(EnemigoPavo.new(), Vector3(p[0], 0.05, p[1]))
 	for o: Array in OBJETOS:
-		var r := Recogible.new()
-		r.tipo = o[0]
-		r.position = Vector3(o[1], 0.7, o[2])
-		r.recogido.connect(_al_recoger)
-		add_child(r)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_poner_objeto(o[0], Vector3(o[1], 0.7, o[2]))
 
 
-func _process(delta: float) -> void:
-	if _acabado:
-		return
-	_tiempo += delta
-	while _momento < MOMENTOS.size() and _jugador.global_position.z < MOMENTOS[_momento][0]:
-		var m: Array = MOMENTOS[_momento]
-		var textos: Array = Pandilla.frases(m[2]) if m[2] is String else m[2]
-		if m[1] == "decir":
-			_ui.decir(textos)
-		else:
-			_ui.whatsapp("\n".join(PackedStringArray(textos)))
-		_momento += 1
-	if _jugador.vivo and _jugador.global_position.z < FIN - 2.0:
-		_terminar()
+func _momentos() -> Array:
+	return MOMENTOS
 
 
-func _al_morir_pavo() -> void:
-	_pavos_muertos += 1
-	_ui.sumar(100)
-	# Parón brevísimo para que el golpe se note.
-	Engine.time_scale = 0.08
-	get_tree().create_timer(0.05, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
-
-
-func _al_cambiar_modo(nombre: String) -> void:
-	_ui.modo(nombre)
-	_comentar(nombre)
+func _llegado() -> bool:
+	return _jugador.global_position.z < FIN - 2.0
 
 
 func _al_recoger(tipo: String) -> void:
 	if tipo == "balon":
 		_control = Vector3(-3.0, 0.1, -47.0)
-	_comentar(tipo)
-
-
-## Cada arma y cada disparo se comentan una sola vez.
-func _comentar(que: String) -> void:
-	var frases := Pandilla.frases(que)
-	if frases and not _comentado.has(que):
-		_comentado[que] = true
-		_ui.decir(frases)
-
-
-## En la parada, antes de echar a andar, se puede cambiar de protagonista.
-func _unhandled_key_input(evento: InputEvent) -> void:
-	if Pandilla.toca(evento) and _momento < 2 and not _acabado:
-		Pandilla.siguiente()
-		get_tree().reload_current_scene()
-
-
-func _al_caer() -> void:
-	_caidas += 1
-	_ui.decir(["Se te ha acabado la Paciencia."])
-	await get_tree().create_timer(1.8, false).timeout
-	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
-		p.reiniciar()
-	if _jugador.tiene_balon:
-		_jugador.municion = maxi(_jugador.municion, 5)
-	if _jugador.tiene_desatascador:
-		_jugador.desatascadores = maxi(_jugador.desatascadores, 6)
-	if _jugador.tiene_tupper:
-		_jugador.croquetas = maxi(_jugador.croquetas, 4)
-	if _jugador.tiene_radio:
-		_jugador.pilas = maxi(_jugador.pilas, 3)
-	if _jugador.tiene_gallina:
-		_jugador.huevos = maxi(_jugador.huevos, 8)
-	if _jugador.tiene_bazuca:
-		_jugador.vacas = maxi(_jugador.vacas, 3)
-	if _jugador.tiene_muneco:
-		_jugador.munecos = maxi(_jugador.munecos, 4)
-	if _jugador.tiene_churrera:
-		_jugador.masa = maxi(_jugador.masa, 60)
-	if _jugador.tiene_dardos:
-		_jugador.dardos = maxi(_jugador.dardos, 60)
-	_jugador.reaparecer(_control)
+	super(tipo)
 
 
 func _terminar() -> void:
 	_acabado = true
 	_ui.final("Bar Manolo", "\n".join(PackedStringArray(Pandilla.frases("final"))) + "\n\nTiempo: %d:%02d\nPavos: %d de %d · Carteles: %d de 3 · Caídas: %d\n\nFin del prototipo." % [
 		int(_tiempo) / 60, int(_tiempo) % 60, _pavos_muertos, PAVOS.size(), _carteles, _caidas])
-
-
-func _repetir() -> void:
-	get_tree().paused = false
-	get_tree().reload_current_scene()
 
 
 # ---------------------------------------------------------------------------
@@ -288,35 +179,3 @@ func _bar() -> void:
 	lampara.light_color = Color("ffd9a0")
 	lampara.omni_range = 9.0
 	add_child(lampara)
-
-
-func _caja(centro: Vector3, tam: Vector3, color: String, solida := true) -> void:
-	var malla := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = tam
-	malla.mesh = b
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(color)
-	malla.material_override = m
-	malla.position = centro
-	add_child(malla)
-	if solida:
-		var cuerpo := StaticBody3D.new()
-		var forma := CollisionShape3D.new()
-		var s := BoxShape3D.new()
-		s.size = tam
-		forma.shape = s
-		cuerpo.add_child(forma)
-		malla.add_child(cuerpo)
-
-
-func _letrero(texto: String, donde: Vector3, giro: float, color: Color, pixel: float) -> void:
-	var l := Label3D.new()
-	l.text = texto
-	l.font_size = 64
-	l.outline_size = 14
-	l.modulate = color
-	l.pixel_size = pixel
-	l.position = donde
-	l.rotation.y = giro
-	add_child(l)

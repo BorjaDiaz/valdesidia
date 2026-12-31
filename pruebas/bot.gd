@@ -14,6 +14,7 @@ extends Node
 ##   -- dardos, -- supositorio   juega con la Pupamatic desde el principio
 ##   -- prototipo   juega con el arma experimental y gira la ruleta cada 6 segundos
 ##   -- jabali   cambia todos los pavos por jabalíes
+##   -- camino   juega el mapa 1, de la parada a la entrada del pueblo
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -25,6 +26,7 @@ const RUTA := [
 const LIMITE := 240.0
 
 var _nivel: Node3D
+var _ruta: Array[Vector2] = []
 var _j: Jugador
 var _i := 0
 var _bailones := {}                ## Los que han bailado alguna vez
@@ -41,7 +43,12 @@ func _ready() -> void:
 	_quieto = "quieto" in OS.get_cmdline_user_args()
 	_fotos = "fotos" in OS.get_cmdline_user_args()
 	seed(7)
-	_nivel = load("res://juego/calle_mayor.tscn").instantiate()
+	if "camino" in OS.get_cmdline_user_args():
+		_nivel = load("res://juego/camino.tscn").instantiate()
+		_ruta.assign(range(-6, -160, -8).map(func(z: int) -> Vector2: return Vector2(_nivel._centro(z) + (3.6 if z < -98 and z > -116 else 0.0), z)))
+	else:
+		_nivel = load("res://juego/calle_mayor.tscn").instantiate()
+		_ruta.assign(RUTA)
 	add_child(_nivel)
 	_j = _nivel._jugador
 	if "jabali" in OS.get_cmdline_user_args():
@@ -151,10 +158,10 @@ func _physics_process(delta: float) -> void:
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
 		if p.baila():
 			_bailones[p] = true
-	var meta := Vector3(RUTA[_i].x, 0, RUTA[_i].y)
+	var meta := Vector3(_ruta[_i].x, 0, _ruta[_i].y)
 	var falta := meta - _j.global_position
 	falta.y = 0
-	if falta.length() < 0.7 and _i < RUTA.size() - 1:
+	if falta.length() < 0.7 and _i < _ruta.size() - 1:
 		_i += 1
 	var mira := presa.global_position + Vector3.UP * 0.8 if presa and not _quieto else meta + Vector3.UP * 1.1
 	# Sin enemigos, si le corta el paso un cartel, mira hacia arriba y lo tira
