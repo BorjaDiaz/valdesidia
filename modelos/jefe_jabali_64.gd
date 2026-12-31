@@ -9,6 +9,7 @@ extends Jabali64
 const TALLA := 4.0                 ## Casi cinco metros hasta la corona
 const ALZA := 0.17                 ## Lo que sube la grupa respecto al jabalí raso
 const ERGUIDO := 0.3               ## Y lo que se endereza el lomo
+const LARGO := 1.32                ## Lo que se estira el tronco
 const HUEVOS := 0.78               ## Tamaño de lo que le cuelga
 const ORO := Color("e6b431")
 const PIEL := Color("bd7f6c")
@@ -42,14 +43,14 @@ func construir() -> void:
 	# --- Tronco: cruz alta, tripa y grupa redonda ---
 	_malla(_cuerpo, "Tronco", _mat.cuerpo, func(st: SurfaceTool) -> void:
 		_torno(st, [Vector2(0, -0.13), Vector2(0.11, -0.118), Vector2(0.21, -0.075), Vector2(0.3, 0.01), Vector2(0.355, 0.12), Vector2(0.385, 0.25),
-				Vector2(0.392, 0.38), Vector2(0.36, 0.5), Vector2(0.29, 0.6), Vector2(0.17, 0.67), Vector2(0, 0.7)], 16, 0.95))
+				Vector2(0.392, 0.38), Vector2(0.36, 0.5), Vector2(0.29, 0.6), Vector2(0.17, 0.67), Vector2(0, 0.7)].map(func(v: Vector2) -> Vector2: return Vector2(v.x, v.y * LARGO)), 16, 0.95))
 	# --- Crin en dos hileras, que se acaba antes de la corona ---
 	_malla(_cuerpo, "Crin", _mat.crin, func(st: SurfaceTool) -> void:
-		for k in 8:
-			var a := 0.05 + 0.053 * k
-			var z := 0.95 * _ancho_tronco(a) - 0.03
+		for k in 11:
+			var a := (0.05 + 0.0375 * k) * LARGO
+			var z := 0.95 * _ancho_tronco(a / LARGO) - 0.03
 			for lado: float in [-1.0, 1.0]:
-				_torno(st, [Vector2(0.055, -0.04), Vector2(0.045, 0.05), Vector2(0, 0.13 + 0.02 * sin(k * 2.1) + 0.05 * sin(PI * k / 7.0))], 5, 1.3,
+				_torno(st, [Vector2(0.055, -0.04), Vector2(0.045, 0.05), Vector2(0, 0.13 + 0.02 * sin(k * 2.1) + 0.05 * sin(PI * k / 10.0))], 5, 1.3,
 						Transform3D(Basis.from_euler(Vector3(0.95, 0, -0.28 * lado)), Vector3(0.035 * lado, a + 0.02 * lado, z))))
 	# --- Rabo de sacacorchos, corto ---
 	_malla(_cola, "Rabo", _mat.pelo, func(st: SurfaceTool) -> void:
@@ -65,14 +66,15 @@ func construir() -> void:
 	# --- Patas: las de atrás más largas, para que no vaya con el culo caído ---
 	for vieja: Node3D in [_brazo_i, _brazo_d, _pierna_i, _pierna_d]:
 		vieja.free()
-	_brazo_i = _pata_jefe(_cuerpo, "BrazoIzquierdo", Vector3(-0.35, 0.5, -0.02), 0.1, 0.48, 1.35)
-	_brazo_d = _pata_jefe(_cuerpo, "BrazoDerecho", Vector3(0.35, 0.5, -0.02), 0.1, 0.48, 1.35)
+	_brazo_i = _pata_jefe(_cuerpo, "BrazoIzquierdo", Vector3(-0.35, 0.5 * LARGO, -0.02), 0.1, 0.48, 1.35)
+	_brazo_d = _pata_jefe(_cuerpo, "BrazoDerecho", Vector3(0.35, 0.5 * LARGO, -0.02), 0.1, 0.48, 1.35)
 	_pierna_i = _pata_jefe(_raiz, "PiernaIzquierda", Vector3(-0.2, CADERA + ALZA, 0.0), 0.11, CADERA + ALZA, 1.6)
 	_pierna_d = _pata_jefe(_raiz, "PiernaDerecha", Vector3(0.2, CADERA + ALZA, 0.0), 0.11, CADERA + ALZA, 1.6)
 	_malla(_brazo_i, "Brazalete", _mat.brazalete, func(st: SurfaceTool) -> void:
 		_torno(st, [Vector2(0.1, -0.27), Vector2(0.121, -0.268), Vector2(0.13, -0.14), Vector2(0.1, -0.138)], 10, 1.0,
 				Transform3D(Basis.from_euler(Vector3(0, PI / 2.0, 0)), Vector3.ZERO), 2.0))
 	_cuerpo.position.y = CADERA + ALZA
+	_cabeza.position.y = 0.7 * LARGO - 0.15
 	# Cuelgan altos y hacia atrás, justo debajo del rabo, como en los verracos de verdad
 	_huevos = _pivote(_raiz, "Huevos", Vector3(0, CADERA + ALZA + 0.12, 0.145))
 	_huevo_i = _huevo("HuevoIzquierdo", -1.0, 1.0)
@@ -237,11 +239,12 @@ func animate(time: float, state: String) -> void:
 			super(time, state)
 	if state == "dolor_hocico":
 		_raiz.position.y -= ALZA * smoothstep(0.1, 0.35, time)       # sentado, la grupa toca el suelo
-	else:
-		_cuerpo.rotation.x -= ERGUIDO
-		_cabeza.rotation.x += ERGUIDO
-		_brazo_i.rotation.x += ERGUIDO
-		_brazo_d.rotation.x += ERGUIDO
+	_cuerpo.rotation.x -= ERGUIDO
+	_cabeza.rotation.x += ERGUIDO
+	_brazo_i.rotation.x += ERGUIDO
+	_brazo_d.rotation.x += ERGUIDO
+	_raiz.position.z += 0.35 * (LARGO - 1.0)       # para que siga centrado sobre su sombra
+	_sombra.scale.z *= 1.22
 	_huevos.rotation = vaiven
 	_huevos.scale = Vector3.ONE * bulto * HUEVOS
 	_huevo_i.rotation.z = -separa
