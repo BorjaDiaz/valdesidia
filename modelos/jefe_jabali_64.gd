@@ -7,6 +7,9 @@ extends Jabali64
 ## Estados nuevos: dolor_hocico y dolor_huevos.
 
 const TALLA := 4.0                 ## Casi cinco metros hasta la corona
+const ALZA := 0.17                 ## Lo que sube la grupa respecto al jabalí raso
+const ERGUIDO := 0.3               ## Y lo que se endereza el lomo
+const HUEVOS := 0.78               ## Tamaño de lo que le cuelga
 const ORO := Color("e6b431")
 const PIEL := Color("bd7f6c")
 const HINCHADO := Color("ff5a48")
@@ -30,8 +33,14 @@ func _crear_materiales() -> void:
 
 func construir() -> void:
 	super()
+	# Patas traseras más largas, para que no vaya con el culo caído
+	_pierna_i.free()
+	_pierna_d.free()
+	_pierna_i = _extremidad(_raiz, "PiernaIzquierda", Vector3(-0.19, CADERA + ALZA, 0.02), 0.125, CADERA + ALZA)
+	_pierna_d = _extremidad(_raiz, "PiernaDerecha", Vector3(0.19, CADERA + ALZA, 0.02), 0.125, CADERA + ALZA)
+	_cuerpo.position.y = CADERA + ALZA
 	# Cuelgan altos y hacia atrás, justo debajo del rabo, como en los verracos de verdad
-	_huevos = _pivote(_raiz, "Huevos", Vector3(0, CADERA + 0.16, 0.2))
+	_huevos = _pivote(_raiz, "Huevos", Vector3(0, CADERA + ALZA + 0.12, 0.145))
 	_huevo_i = _huevo("HuevoIzquierdo", -1.0, 1.0)
 	_huevo_d = _huevo("HuevoDerecho", 1.0, 0.93)
 	animate(desfase, estado)
@@ -119,8 +128,15 @@ func animate(time: float, state: String) -> void:
 			separa = 0.3 * exp(-time * 2.0)
 		_:
 			super(time, state)
+	if state == "dolor_hocico":
+		_raiz.position.y -= ALZA * smoothstep(0.1, 0.35, time)       # sentado, la grupa toca el suelo
+	else:
+		_cuerpo.rotation.x -= ERGUIDO
+		_cabeza.rotation.x += ERGUIDO
+		_brazo_i.rotation.x += ERGUIDO
+		_brazo_d.rotation.x += ERGUIDO
 	_huevos.rotation = vaiven
-	_huevos.scale = Vector3.ONE * bulto
+	_huevos.scale = Vector3.ONE * bulto * HUEVOS
 	_huevo_i.rotation.z = -separa
 	_huevo_d.rotation.z = separa
 	_punta.scale = Vector3.ONE * morro
