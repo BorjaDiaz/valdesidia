@@ -2,6 +2,7 @@ class_name MuerteEnemigo
 extends Node
 ## Muerte común a todos los enemigos: sacudida, caída de lado con un pequeño bote,
 ## un momento quieto en el suelo y el modelo se va borrando poco a poco.
+## Al que rematan las ratas a mordiscos se lo comen (ver FestinRatas).
 ## A quien le queda poca vida y muere con la vaca puesta se lo traga ella (ver VacaVolando.tragar).
 ##
 ## Uso: MuerteEnemigo.desplomar(modelo).terminada.connect(queue_free)
@@ -23,6 +24,7 @@ var _materiales: Array[BaseMaterial3D] = []
 var _reloj := 0.0
 var _lado := 1.0                   ## Hacia qué costado cae
 var _grueso := 0.0                 ## Medio ancho del tronco: a esa altura queda tumbado
+var _se_borra := true
 var _centro := 0.0                 ## Altura del tronco cuando está de pie
 
 
@@ -40,6 +42,7 @@ static func desplomar(modelo: Node3D) -> MuerteEnemigo:
 		vaca.tragar(modelo, m)
 	else:
 		m._medir()
+		m._se_borra = not FestinRatas.empezar(modelo, m)
 	return m
 
 
@@ -82,6 +85,8 @@ func _process(delta: float) -> void:
 	if _sombra:
 		_sombra.position.x = -_centro * 0.5 * _lado * s
 		_sombra.scale = Vector3(1.0 + 0.35 * s, 1.0, 1.0)
+	if not _se_borra:
+		return                      # el cuerpo es cosa de las ratas
 	var borra := clampf((t - SACUDIDA - CAIDA - QUIETO) / DESAPARECE, 0.0, 1.0)
 	if borra > 0.0:
 		_borrar(1.0 - borra)

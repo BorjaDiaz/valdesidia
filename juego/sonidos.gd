@@ -69,6 +69,11 @@ func _ready() -> void:
 	_efectos["mordisco"] = [load("res://sonidos/mordisco_1.wav"), load("res://sonidos/mordisco_2.wav")]
 	_efectos["rayo_encoger"] = load("res://sonidos/rayo_encoger.wav")
 	_efectos["rayo_botijo"] = load("res://sonidos/rayo_botijo.wav")
+	_efectos["estampar"] = [load("res://sonidos/estampar_1.wav"), load("res://sonidos/estampar_2.wav")]
+	_efectos["festin"] = load("res://sonidos/festin_1.wav")
+	_efectos["eructo"] = load("res://sonidos/eructo_1.wav")
+	_efectos["huesos"] = load("res://sonidos/huesos_1.wav")
+	_efectos["castaneteo"] = load("res://sonidos/castaneteo_1.wav")
 	_efectos["rafaga_ratas"] = [load("res://sonidos/rafaga_ratas_1.wav"), load("res://sonidos/rafaga_ratas_2.wav"), load("res://sonidos/rafaga_ratas_3.wav")]
 	_efectos["encoger"] = load("res://sonidos/encoger_1.wav")
 	_efectos["botijo"] = load("res://sonidos/botijo_1.wav")

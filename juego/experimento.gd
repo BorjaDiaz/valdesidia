@@ -65,9 +65,9 @@ func _empezar(quien: Node3D) -> void:
 	quien.connect("muerto", _al_morir)
 	Desatascador.limpiar(quien)
 	quien.set_meta("supositorio", null)
-	for r in quien.get_children():
-		if r is Rata:
-			(r as Rata)._huir()
+	for r: Rata in get_tree().get_nodes_in_group("ratas"):
+		if r._presa == quien and r._estado == "muerde":
+			r._huir()
 	var centro := quien.global_position + Vector3.UP * _medidas.y * 0.5
 	if tipo == "encoger":
 		quien.set("encogido", true)
