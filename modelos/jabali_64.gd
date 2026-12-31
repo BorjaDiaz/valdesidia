@@ -8,6 +8,8 @@ extends PavoFurioso64
 ## Lleva de casco el cascabillo de una bellota y un brazalete con la bellota nacional.
 ##
 ## Estados: idle, walk, peck (cabezazo), hit, escarbar, embestir y mareado.
+##
+## De aquí salen el jabato, el aduanero y el jefe: cambian las medidas en _init() y añaden lo suyo.
 
 const CADERA := 0.33
 const TUMBADO := 1.2               ## Cuánto se inclina el tronco para ir a cuatro patas
@@ -22,6 +24,18 @@ const MARFIL := Color("f3e9cf")
 const CASCO := Color("8a6a35")
 const BRAZALETE := Color("3f8a4a")
 
+## Los que ya se han dibujado, para no repetir las texturas en cada jabalí
+static var _guardados := {}
+
+var _largo := 1.16                 ## Lo que se estira el tronco
+var _alza := 0.1                   ## Lo que sube la grupa
+var _erguido := 0.2                ## Lo que se endereza el lomo
+var _pelo := PELO
+var _tripa := TRIPA
+var _colmillo := 0.8               ## Tamaño de los colmillos; 0, sin ellos
+var _cerdas := 0.8                 ## Largo de la crin
+var _tuerto := false
+var _punta: Node3D                 ## El morro, aparte para que se pueda hinchar
 var _brazo_i: Node3D
 var _brazo_d: Node3D
 var _pierna_i: Node3D
@@ -30,18 +44,30 @@ var _pierna_d: Node3D
 
 func _crear_materiales() -> void:
 	_azar.seed = 1998
+	var clave: String = get_script().resource_path
+	if not _guardados.has(clave):
+		_mat = {}
+		_fabricar_materiales()
+		_guardados[clave] = _mat
+	_mat = _guardados[clave]
+
+
+func _fabricar_materiales() -> void:
 	_mat = {
-		"cuerpo": _material(_tex_cerdas(true)),
-		"pelo": _material(_tex_cerdas(false)),
-		"cara": _material(_tex_cara()),
+		"cuerpo": _material(_tex_pelaje()),
+		"pelo": _material(_tex_cerdas()),
+		"cara": _material(_tex_cara_jabali(false)),
+		"cara_dolor": _material(_tex_cara_jabali(true)),
 		"crin": _material(_tex_grano(CRIN, 0.12, 8)),
 		"morro": _material(_tex_grano(MORRO, 0.05, 8)),
+		"punta": _material(_tex_grano(MORRO, 0.05, 8)),
 		"negro": _material(_tex_grano(PEZUNA, 0.08, 8)),
 		"marfil": _material(_tex_grano(MARFIL, 0.03, 8)),
 		"casco": _material(_tex_casco()),
 		"brazalete": _material(_tex_brazalete()),
 	}
 	_mat.cara.texture_repeat = false
+	_mat.cara_dolor.texture_repeat = false
 
 
 func construir() -> void:
@@ -53,32 +79,43 @@ func construir() -> void:
 	_raiz = _pivote(self, "Raiz", Vector3.ZERO)
 	_cuerpo = _pivote(_raiz, "Cuerpo", Vector3(0, CADERA, 0))
 
-	# --- Tronco de tonel, más ancho de hombros que de cadera ---
+	# --- Tronco: cruz alta, tripa y grupa redonda ---
 	_malla(_cuerpo, "Tronco", _mat.cuerpo, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(0, -0.09), Vector2(0.2, -0.06), Vector2(0.33, 0.06), Vector2(0.385, 0.22), Vector2(0.395, 0.38),
-				Vector2(0.35, 0.53), Vector2(0.24, 0.64), Vector2(0, 0.69)], 12, 0.92))
-	# --- Crin de cerdas tiesas por todo el lomo ---
+		_torno(st, [Vector2(0, -0.13), Vector2(0.11, -0.118), Vector2(0.21, -0.075), Vector2(0.3, 0.01), Vector2(0.355, 0.12), Vector2(0.385, 0.25),
+				Vector2(0.392, 0.38), Vector2(0.36, 0.5), Vector2(0.29, 0.6), Vector2(0.17, 0.67), Vector2(0, 0.7)].map(func(v: Vector2) -> Vector2: return Vector2(v.x, v.y * _largo)), 16, 0.95))
+	# --- Crin en dos hileras, que se acaba antes de la corona ---
 	_malla(_cuerpo, "Crin", _mat.crin, func(st: SurfaceTool) -> void:
-		for i in 5:
-			var a := 0.12 + 0.125 * i
-			var z: float = [0.27, 0.34, 0.355, 0.33, 0.25][i]
-			_torno(st, [Vector2(0.075, -0.05), Vector2(0.055, 0.05), Vector2(0, [0.13, 0.16, 0.19, 0.2, 0.18][i])], 5, 1.5,
-					Transform3D(Basis.from_euler(Vector3(0.75, 0, 0)), Vector3(0, a, z))))
-
+		for k in 11:
+			var a := (0.05 + 0.0375 * k) * _largo
+			var z := 0.95 * _ancho_tronco(a / _largo) - 0.03
+			for lado: float in [-1.0, 1.0]:
+				_torno(st, [Vector2(0.055, -0.04), Vector2(0.045, 0.05), Vector2(0, (0.13 + 0.02 * sin(k * 2.1) + 0.05 * sin(PI * k / 10.0)) * _cerdas)], 5, 1.3,
+						Transform3D(Basis.from_euler(Vector3(0.95, 0, -0.28 * lado)), Vector3(0.035 * lado, a + 0.02 * lado, z))))
 	_crear_cabeza()
 
+	# --- Rabo de sacacorchos, corto ---
 	_cola = _pivote(_cuerpo, "Cola", Vector3(0, 0.04, 0.29))
 	_malla(_cola, "Rabo", _mat.pelo, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(0.028, 0), Vector2(0.018, 0.22)], 5))
+		var pts: Array[Vector3] = [Vector3(0, -0.04, 0)]
+		var gordo: Array[float] = [0.036]
+		for k in 11:
+			var a := k * 0.85
+			pts.append(Vector3(sin(a) * 0.045, 0.04 + 0.016 * k, 0.045 - cos(a) * 0.045))
+			gordo.append(0.032 - 0.0014 * k)
+		_tubo(st, pts, gordo, 6))
 	_malla(_cola, "Borla", _mat.crin, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(0.018, 0.19), Vector2(0.045, 0.25), Vector2(0, 0.36)], 5))
-
-	_brazo_i = _extremidad(_cuerpo, "BrazoIzquierdo", Vector3(-0.36, 0.5, -0.02), 0.095, 0.48)
-	_brazo_d = _extremidad(_cuerpo, "BrazoDerecho", Vector3(0.36, 0.5, -0.02), 0.095, 0.48)
-	_pierna_i = _extremidad(_raiz, "PiernaIzquierda", Vector3(-0.18, CADERA, 0), 0.115, CADERA)
-	_pierna_d = _extremidad(_raiz, "PiernaDerecha", Vector3(0.18, CADERA, 0), 0.115, CADERA)
+		_torno(st, [Vector2(0.012, -0.01), Vector2(0.042, 0.04), Vector2(0.03, 0.08), Vector2(0, 0.13)], 6, 1.0, Transform3D(Basis.from_euler(Vector3(0.3, 0, -0.5)), Vector3(0.03, 0.2, 0.07))))
+	# --- Patas: las de atrás más largas, para que no vaya con el culo caído ---
+	var hombro := CADERA + _alza + 0.5 * _largo * cos(TUMBADO + _erguido) - 0.02 * sin(TUMBADO + _erguido)
+	_brazo_i = _pata(_cuerpo, "BrazoIzquierdo", Vector3(-0.35, 0.5 * _largo, -0.02), 0.1, hombro, 1.35)
+	_brazo_d = _pata(_cuerpo, "BrazoDerecho", Vector3(0.35, 0.5 * _largo, -0.02), 0.1, hombro, 1.35)
+	_pierna_i = _pata(_raiz, "PiernaIzquierda", Vector3(-0.2, CADERA + _alza, 0.0), 0.11, CADERA + _alza, 1.6)
+	_pierna_d = _pata(_raiz, "PiernaDerecha", Vector3(0.2, CADERA + _alza, 0.0), 0.11, CADERA + _alza, 1.6)
 	_malla(_brazo_i, "Brazalete", _mat.brazalete, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(0.112, -0.19), Vector2(0.118, -0.06)], 9, 1.0, Transform3D(Basis.from_euler(Vector3(0, PI / 2.0, 0)), Vector3.ZERO), 2.0))
+		_torno(st, [Vector2(0.1, -0.27), Vector2(0.121, -0.268), Vector2(0.13, -0.14), Vector2(0.1, -0.138)], 10, 1.0,
+				Transform3D(Basis.from_euler(Vector3(0, PI / 2.0, 0)), Vector3.ZERO), 2.0))
+	_cuerpo.position.y = CADERA + _alza
+	_cabeza.position.y = 0.7 * _largo - 0.15
 	animate(desfase, estado)
 
 
@@ -88,23 +125,20 @@ func _crear_cabeza() -> void:
 		_torno(st, _esfera(0.3, 0.28, 8), 12, 0.95, Transform3D(Basis(), Vector3(0, 0.18, 0)), 2.0))
 	var al_frente := Basis(Quaternion(Vector3.UP, Vector3.FORWARD))
 	_malla(_cabeza, "Hocico", _mat.pelo, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(0.185, -0.02), Vector2(0.155, 0.1), Vector2(0.128, 0.23)], 10, 0.88, Transform3D(al_frente, HOCICO)))
-	_malla(_cabeza, "Morro", _mat.morro, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(0.128, 0.215), Vector2(0.15, 0.235), Vector2(0.15, 0.27), Vector2(0.125, 0.285), Vector2(0, 0.29)], 10, 0.86,
-				Transform3D(al_frente, HOCICO)))
-	_malla(_cabeza, "Agujeros", _mat.negro, func(st: SurfaceTool) -> void:
+		_torno(st, [Vector2(0, -0.2), Vector2(0.14, -0.17), Vector2(0.195, -0.06), Vector2(0.18, 0.04), Vector2(0.148, 0.14), Vector2(0.128, 0.235)], 12, 0.88, Transform3D(al_frente, HOCICO)))
+	# Mandíbula y boca torcida hacia abajo
+	_malla(_cabeza, "Mandibula", _mat.pelo, func(st: SurfaceTool) -> void:
+		_torno(st, _esfera(0.12, 0.055, 6), 10, 1.35, Transform3D(Basis.from_euler(Vector3(0.12, 0, 0)), HOCICO + Vector3(0, -0.145, -0.045))))
+	_malla(_cabeza, "Boca", _mat.negro, func(st: SurfaceTool) -> void:
+		_torno(st, _esfera(0.123, 0.018, 4), 10, 1.3, Transform3D(Basis.from_euler(Vector3(0.12, 0, 0)), HOCICO + Vector3(0, -0.118, -0.055))))
+	if _colmillo > 0.0:
+		_crear_colmillos()
+	_punta = _pivote(_cabeza, "Punta", HOCICO + Vector3(0, 0, -0.22))
+	_malla(_punta, "Morro", _mat.punta, func(st: SurfaceTool) -> void:
+		_torno(st, [Vector2(0.128, -0.005), Vector2(0.15, 0.015), Vector2(0.15, 0.05), Vector2(0.125, 0.065), Vector2(0, 0.07)], 12, 0.86, Transform3D(al_frente, Vector3.ZERO)))
+	_malla(_punta, "Narices", _mat.negro, func(st: SurfaceTool) -> void:
 		for lado: float in [-1.0, 1.0]:
-			_torno(st, _esfera(0.03, 0.045, 4), 6, 0.35, Transform3D(Basis(), HOCICO + Vector3(0.052 * lado, 0.012, -0.288)))
-		# La boca, apretada bajo el morro
-		_torno(st, _esfera(0.095, 0.014, 4), 7, 0.9, Transform3D(Basis(), HOCICO + Vector3(0, -0.118, -0.1))))
-	# --- Colmillos: salen de la boca hacia fuera y se curvan hacia arriba ---
-	_malla(_cabeza, "Colmillos", _mat.marfil, func(st: SurfaceTool) -> void:
-		for lado: float in [-1.0, 1.0]:
-			var base := HOCICO + Vector3(0.115 * lado, -0.07, -0.13)
-			_torno(st, [Vector2(0.036, -0.03), Vector2(0.032, 0.08)], 6, 1.0,
-					Transform3D(Basis.from_euler(Vector3(-0.35, 0, -0.75 * lado)), base))
-			_torno(st, [Vector2(0.032, 0), Vector2(0.021, 0.09), Vector2(0, 0.16)], 6, 1.0,
-					Transform3D(Basis.from_euler(Vector3(-0.1, 0, 0.12 * lado)), base + Vector3(0.05 * lado, 0.055, -0.026))))
+			_torno(st, _esfera(0.032, 0.048, 4), 6, 0.35, Transform3D(Basis(), Vector3(0.054 * lado, 0.012, -0.071))))
 	# --- Orejas de punta, hacia fuera ---
 	for lado: float in [-1.0, 1.0]:
 		var giro := Basis.from_euler(Vector3(0.15, 0.25 * lado, -0.75 * lado))
@@ -113,7 +147,11 @@ func _crear_cabeza() -> void:
 			_torno(st, [Vector2(0.055, -0.04), Vector2(0.09, 0.07), Vector2(0.062, 0.16), Vector2(0, 0.26)], 7, 0.45, Transform3D(giro, sitio)))
 		_malla(_cabeza, "OrejaDentro", _mat.morro, func(st: SurfaceTool) -> void:
 			_torno(st, [Vector2(0, 0.0), Vector2(0.056, 0.07), Vector2(0.036, 0.15), Vector2(0, 0.215)], 6, 0.3, Transform3D(giro, sitio + giro * Vector3(0, 0, -0.03))))
-	# --- Casco: el cascabillo de una bellota, con su rabito ---
+	_crear_gorro()
+
+
+## Casco: el cascabillo de una bellota, con su rabito ---
+func _crear_gorro() -> void:
 	_malla(_cabeza, "Casco", _mat.casco, func(st: SurfaceTool) -> void:
 		_torno(st, [Vector2(0.225, 0.0), Vector2(0.255, 0.02), Vector2(0.25, 0.075), Vector2(0.195, 0.15), Vector2(0.1, 0.195), Vector2(0, 0.21)], 12, 1.0,
 				Transform3D(Basis.from_euler(Vector3(0.1, 0, 0.07)), Vector3(0, 0.345, 0.03))))
@@ -122,16 +160,80 @@ func _crear_cabeza() -> void:
 				Transform3D(Basis.from_euler(Vector3(0.1, 0, -0.25)), Vector3(-0.01, 0.54, 0.05))))
 
 
-## Pata corta y gorda con pezuña partida. Cuelga de su pivote.
-func _extremidad(padre: Node3D, nombre: String, donde: Vector3, radio: float, largo: float) -> Node3D:
+## De una pieza: salen de la boca hacia fuera y se curvan hacia arriba.
+func _crear_colmillos() -> void:
+	_malla(_cabeza, "Colmillos", _mat.marfil, func(st: SurfaceTool) -> void:
+		for lado: float in [-1.0, 1.0]:
+			var pts: Array[Vector3] = []
+			for c: Vector3 in [Vector3(0.06, -0.09, -0.09), Vector3(0.14, -0.105, -0.13), Vector3(0.21, -0.075, -0.165), Vector3(0.252, -0.01, -0.185), Vector3(0.262, 0.07, -0.185), Vector3(0.245, 0.145, -0.165), Vector3(0.215, 0.205, -0.13)]:
+				c = Vector3(0.1, -0.09, -0.1) + (c - Vector3(0.1, -0.09, -0.1)) * _colmillo
+				pts.append(HOCICO + Vector3(c.x * lado, c.y, c.z))
+			var gordo: Array[float] = [0.04, 0.046, 0.045, 0.04, 0.032, 0.019, 0.0]
+			for k in gordo.size():
+				gordo[k] *= lerpf(1.0, _colmillo, 0.7)
+			_tubo(st, pts, gordo, 8))
+
+
+func _quitar(padre: Node, nombres: Array) -> void:
+	for parte: Node in padre.get_children():
+		for n: String in nombres:
+			if String(parte.name).begins_with(n):
+				parte.free()
+				break
+
+
+## Radio del tronco a esa altura, para apoyar cosas encima.
+func _ancho_tronco(y: float) -> float:
+	const PERFIL := [[-0.13, 0.0], [-0.118, 0.11], [-0.075, 0.21], [0.01, 0.3], [0.12, 0.355], [0.25, 0.385], [0.38, 0.392], [0.5, 0.36], [0.6, 0.29]]
+	for i in PERFIL.size() - 1:
+		if y <= PERFIL[i + 1][0]:
+			return remap(y, PERFIL[i][0], PERFIL[i + 1][0], PERFIL[i][1], PERFIL[i + 1][1])
+	return 0.2
+
+
+## Pata con muslo, caña y calcetín de cerdas que tapa la junta con la pezuña partida.
+func _pata(padre: Node3D, nombre: String, donde: Vector3, radio: float, largo: float, muslo: float) -> Node3D:
 	var p := _pivote(padre, nombre, donde)
 	_malla(p, "Pata", _mat.pelo, func(st: SurfaceTool) -> void:
-		_torno(st, [Vector2(radio * 0.72, 0.09 - largo), Vector2(radio * 0.8, -largo * 0.5), Vector2(radio, -0.03), Vector2(radio * 0.7, 0.06), Vector2(0, 0.08)], 8))
+		_torno(st, [Vector2(radio * 0.8, 0.07 - largo), Vector2(radio * 0.82, -largo * 0.62), Vector2(radio * 1.02, -largo * 0.42), Vector2(radio * muslo * 0.92, -largo * 0.2),
+				Vector2(radio * muslo, 0.0), Vector2(radio * muslo * 0.8, 0.1), Vector2(radio * muslo * 0.4, 0.155), Vector2(0, 0.17)], 10))
+	_malla(p, "Calcetin", _mat.crin, func(st: SurfaceTool) -> void:
+		_torno(st, [Vector2(radio * 0.7, 0.07 - largo), Vector2(radio * 1.12, 0.085 - largo), Vector2(radio * 1.06, 0.12 - largo), Vector2(radio * 0.78, 0.165 - largo)], 10, 1.08,
+				Transform3D(Basis(), Vector3(0, 0, -radio * 0.08))))
 	_malla(p, "Pezuna", _mat.negro, func(st: SurfaceTool) -> void:
 		for lado: float in [-1.0, 1.0]:
-			_torno(st, [Vector2(0, 0), Vector2(radio * 0.58, 0), Vector2(radio * 0.45, 0.1), Vector2(0, 0.11)], 6, 1.7,
-					Transform3D(Basis.from_euler(Vector3(0, -0.16 * lado, 0)), Vector3(radio * 0.42 * lado, -largo, -radio * 0.25))))
+			_torno(st, [Vector2(0, 0), Vector2(radio * 0.62, 0), Vector2(radio * 0.5, 0.1), Vector2(0, 0.11)], 8, 1.6,
+					Transform3D(Basis.from_euler(Vector3(0, -0.12 * lado, 0)), Vector3(radio * 0.5 * lado, -largo, -radio * 0.28))))
 	return p
+
+
+## Tubo que sigue una línea de puntos, cada uno con su radio: colmillos y rabo salen de una pieza.
+func _tubo(st: SurfaceTool, pts: Array[Vector3], radios: Array[float], lados: int) -> void:
+	var anillos: Array = []
+	var x := Vector3.ZERO
+	for i in pts.size():
+		var va := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		if x == Vector3.ZERO:
+			x = va.cross(Vector3.UP if absf(va.y) < 0.9 else Vector3.RIGHT).normalized()
+		x = (x - va * x.dot(va)).normalized()
+		var y := va.cross(x)
+		var anillo: Array = []
+		for k in lados + 1:
+			var a := TAU * k / lados
+			var n := x * cos(a) + y * sin(a)
+			anillo.append([pts[i] + n * radios[i], n, Vector2(float(k) / lados, float(i) / (pts.size() - 1))])
+		anillos.append(anillo)
+	for i in anillos.size() - 1:
+		for k in lados:
+			for tri: Array in [[anillos[i][k], anillos[i + 1][k], anillos[i + 1][k + 1]], [anillos[i][k], anillos[i + 1][k + 1], anillos[i][k + 1]]]:
+				var cruz: Vector3 = (tri[1][0] - tri[0][0]).cross(tri[2][0] - tri[0][0])
+				if cruz.length_squared() < 1e-12:
+					continue
+				var orden := [0, 1, 2] if cruz.dot(tri[0][1] + tri[1][1] + tri[2][1]) < 0.0 else [0, 2, 1]
+				for o: int in orden:
+					st.set_normal(tri[o][1])
+					st.set_uv(tri[o][2])
+					st.add_vertex(tri[o][0])
 
 
 # ---------------------------------------------------------------------------
@@ -239,21 +341,29 @@ func animate(time: float, state: String) -> void:
 	_pierna_d.rotation.x = pierna_d
 	_raiz.position = Vector3(0, alto, atras)
 	_raiz.scale = Vector3(2.0 - estirar, estirar, 2.0 - estirar)
-	_sombra.scale = Vector3(1.0, 1.0, 1.25) * (1.0 - maxf(alto, 0.0) * 0.8)
+	_sombra.scale = Vector3(1.0, 1.0, 1.07 * _largo) * (1.0 - maxf(alto, 0.0) * 0.8)
+	_cuerpo.rotation.x -= _erguido
+	_cabeza.rotation.x += _erguido
+	_brazo_i.rotation.x += _erguido
+	_brazo_d.rotation.x += _erguido
+	_raiz.position.z += 0.35 * (_largo - 1.0)      # para que siga centrado sobre su sombra
+	if state == "mareado":
+		_raiz.position.y -= _alza * smoothstep(0.1, 0.35, time)      # sentado, la grupa toca el suelo
+	_gesto(state == "hit" or state == "mareado")
+
+
+## Con los ojos apretados o normal.
+func _gesto(dolor: bool) -> void:
+	(_cabeza.get_node("Craneo") as MeshInstance3D).material_override = _mat.cara_dolor if dolor else null
 
 
 # ---------------------------------------------------------------------------
 # Texturas
 # ---------------------------------------------------------------------------
-## Cerdas: trazos verticales cortos, claros y oscuros. Con `tripa`, mancha clara al frente.
-func _tex_cerdas(tripa: bool) -> ImageTexture:
+## Cerdas: trazos verticales cortos, claros y oscuros.
+func _tex_cerdas() -> ImageTexture:
 	var n := RES * 2
-	var img := _img_grano(PELO, 0.05, 4, n)
-	if tripa:
-		for y in n:
-			for x in n:
-				if Vector2((x - n / 2.0 + 0.5) / 20.0, (y - 74.0) / 42.0).length_squared() < 1.0:
-					img.set_pixel(x, y, TRIPA)
+	var img := _img_grano(_pelo, 0.05, 4, n)
 	for i in 330:
 		var x := _azar.randi_range(0, n - 3)
 		var y := _azar.randi_range(0, n - 14)
@@ -261,22 +371,58 @@ func _tex_cerdas(tripa: bool) -> ImageTexture:
 	return _textura(img)
 
 
-## Ojos blancos y juntos por encima del hocico y cejas negras de enfado.
-func _tex_cara() -> ImageTexture:
-	var n := RES * 2
-	var img := _img_grano(PELO, 0.05, 4, n)
-	for i in 200:
+## Pelaje de cuerpo entero: lomo oscuro, tripa clara y cerdas que siguen el cuerpo.
+func _tex_pelaje() -> ImageTexture:
+	var n := RES * 4
+	var img := _img_grano(_pelo, 0.05, 6, n)
+	for y in n:
+		for x in n:
+			var u := absf(x / float(n) - 0.5) * 2.0           # 0 en la tripa y 1 en el lomo
+			var borde := 0.2 + 0.05 * sin(y * 0.21) + 0.03 * sin(y * 0.53 + 1.0)
+			var c := img.get_pixel(x, y)
+			c = c.lerp(_tripa, 0.85 * (1.0 - smoothstep(borde - 0.05, borde + 0.05, u)))
+			img.set_pixel(x, y, c.lerp(CRIN, 0.55 * smoothstep(0.72, 1.0, u)))
+	for i in 1500:
 		var x := _azar.randi_range(0, n - 3)
-		var y := _azar.randi_range(0, n - 10)
-		img.fill_rect(Rect2i(x, y, 2, _azar.randi_range(5, 10)), _tono(img.get_pixel(x, y), _azar.randf_range(-0.22, 0.12)))
+		var y := _azar.randi_range(0, n - 20)
+		img.fill_rect(Rect2i(x, y, 2, _azar.randi_range(8, 18)), _tono(img.get_pixel(x, y), _azar.randf_range(-0.24, 0.15)))
+	return _textura(img)
+
+
+## La cara al doble de detalle. Con `dolor`, los ojos apretados: > <
+func _tex_cara_jabali(dolor: bool) -> ImageTexture:
+	var n := RES * 4
+	var img := _img_grano(_pelo, 0.05, 6, n)
+	for i in 650:
+		var x := _azar.randi_range(0, n - 3)
+		var y := _azar.randi_range(0, n - 18)
+		img.fill_rect(Rect2i(x, y, 3, _azar.randi_range(8, 17)), _tono(img.get_pixel(x, y), _azar.randf_range(-0.22, 0.12)))
 	var c := n / 2
+	var negro := Color("17110d")
 	for lado: int in [-1, 1]:
-		_ovalo(img, Vector2(c - 0.5 + lado * 10.5, 47), Vector2(9.4, 13.0), Color.WHITE)
-		_ovalo(img, Vector2(c - 0.5 + lado * 7.5, 50), Vector2(2.7, 4.6), Color("120d0a"))
-		for i in 25:
-			var x := c + lado * i - (1 if lado < 0 else 0)
-			img.fill_rect(Rect2i(x, 37 - int(i * 0.7), 1, 10), Color("17110d"))
+		var ojo := Vector2(c - 0.5 + lado * 21, 94)
+		if dolor:
+			_ovalo(img, ojo, Vector2(19, 22), _tono(_pelo, 0.16))
+			for i in 27:
+				for s: int in [-1, 1]:
+					img.fill_rect(Rect2i(c + lado * (8 + i) - (5 if lado < 0 else 0), 92 + s * int(i * 0.72), 5, 7), negro)
+		else:
+			_ovalo(img, ojo, Vector2(20.5, 27.5), _tono(_pelo, -0.45))
+			_ovalo(img, ojo, Vector2(18.8, 26), Color("f7f3e6") if lado > 0 or not _tuerto else Color("d9dccb"))
+			# Al tuerto, el ojo se le quedó velado
+			_ovalo(img, Vector2(c - 0.5 + lado * 15, 100), Vector2(5.6, 9.4), Color("120d0a") if lado > 0 or not _tuerto else Color("9fa89c"))
+			if lado > 0 or not _tuerto:
+				_ovalo(img, Vector2(c + lado * 15 - 2, 96), Vector2(1.8, 2.6), Color.WHITE)
+			for i in 50:
+				var x := c + lado * i - (1 if lado < 0 else 0)
+				img.fill_rect(Rect2i(x, 74 - int(i * 0.7), 1, 20), negro)
+	_marcar_cara(img)
 	return _textura(img, 1)
+
+
+## Para que el jefe añada su cicatriz.
+func _marcar_cara(_img: Image) -> void:
+	pass
 
 
 ## Cascabillo: escamas pequeñas en hileras.
