@@ -1,5 +1,5 @@
 extends Node
-## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos, el abuelo y la churrera salen de grabaciones libres (ver README).
+## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos, el abuelo, la churrera y la Pupamatic salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
 var _pasodoble: AudioStreamPlayer
@@ -60,6 +60,11 @@ func _ready() -> void:
 	_efectos["churro_da"] = [load("res://sonidos/churro_da_1.wav"), load("res://sonidos/churro_da_2.wav"), load("res://sonidos/churro_da_3.wav")]
 	_efectos["quemar"] = [load("res://sonidos/quemar_1.wav"), load("res://sonidos/quemar_2.wav")]
 	_efectos["llenar"] = load("res://sonidos/llenar_1.wav")
+	_efectos["dardo"] = [load("res://sonidos/dardo_1.wav"), load("res://sonidos/dardo_2.wav"), load("res://sonidos/dardo_3.wav")]
+	_efectos["dardo_da"] = [load("res://sonidos/dardo_da_1.wav"), load("res://sonidos/dardo_da_2.wav"), load("res://sonidos/dardo_da_3.wav")]
+	_efectos["misil"] = load("res://sonidos/misil_1.wav")
+	_efectos["misil_da"] = [load("res://sonidos/misil_da_1.wav"), load("res://sonidos/misil_da_2.wav")]
+	_efectos["cargar_dardos"] = load("res://sonidos/cargar_dardos_1.wav")
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
@@ -145,7 +150,6 @@ func tocar_luego(nombre: String, espera: float, donde: Vector3, alcance := 8.0) 
 	tocar(nombre, donde, alcance)
 
 
-## Se baja la cremallera y mea.
 ## El chorro de la churrera: suena en bucle mientras se le pida y se corta con un suspiro.
 func chorro_chocolate(si: bool) -> void:
 	if _chocolate == null:
@@ -165,6 +169,7 @@ func chorro_chocolate(si: bool) -> void:
 		_chocolate.stop()
 
 
+## Se baja la cremallera y mea.
 func mear() -> void:
 	tocar("cremallera")
 	await get_tree().create_timer(0.44, false).timeout

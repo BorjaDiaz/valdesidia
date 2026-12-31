@@ -11,6 +11,7 @@ extends Node
 ##   -- misil, -- deculo   juega con el bazuca de vacas desde el principio
 ##   -- muneco, -- abuelo   juega con los pedos desde el principio
 ##   -- churros, -- chocolate   juega con la churrera desde el principio
+##   -- dardos, -- supositorio   juega con la Pupamatic desde el principio
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -106,6 +107,12 @@ func _physics_process(delta: float) -> void:
 		_j.masa = maxi(_j.masa, 20)
 		_j.elegir_arma(8)
 		if "chocolate" in OS.get_cmdline_user_args() and _j.arma == 8 and _j.modos[8] == 0:
+			_j.alternar_disparo()
+	if "dardos" in OS.get_cmdline_user_args() or "supositorio" in OS.get_cmdline_user_args():
+		_j.tiene_dardos = true
+		_j.dardos = maxi(_j.dardos, 20)
+		_j.elegir_arma(9)
+		if "supositorio" in OS.get_cmdline_user_args() and _j.arma == 9 and _j.modos[9] == 0:
 			_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):

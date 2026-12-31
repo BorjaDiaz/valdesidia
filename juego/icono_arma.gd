@@ -82,6 +82,18 @@ func _draw() -> void:
 				for b: Array in [[Color.BLACK, 13.0], [Color("d9963f"), 8.0], [Color("f0c070"), 2.5]]:
 					draw_line(c + Vector2(-7, 19), c + Vector2(7, -19), b[0], b[1])
 		return
+	if arma == 9:
+		if modo == 1:
+			_supositorio(Vector2(58, 28))
+		else:
+			for i in 3:
+				var c := Vector2(38 + 19 * i, 28)
+				var d := Vector2(5, -17)
+				for b: Array in [[Color.BLACK, 3.0], [Color(Dardo.ESPUMA[i]), 0.0]]:
+					var g: float = b[1]
+					draw_line(c - d - d.normalized() * g, c + d, b[0], 8.0 + g * 2.0)
+					draw_circle(c + d * 1.15, 7.0 + g, b[0] if g > 0.0 else Color("e8452c"))
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -142,6 +154,20 @@ func _abuelo(c: Vector2, dormido: bool) -> void:
 			draw_circle(c + Vector2(6 * lado, -4), 1.8, Color("15110f"))
 		draw_line(c + Vector2(0, 8), c + Vector2(13 * lado, 12), Color("f4f2ec"), 6.0)
 	draw_circle(c + Vector2(0, 3), 5.5, Color("d98f6c"))
+
+
+func _supositorio(c: Vector2) -> void:
+	var d := Vector2(0.88, -0.47)
+	var n := d.orthogonal()
+	for b: Array in [[Color.BLACK, 3.5], [Color("ff7a1f"), 0.0]]:
+		draw_line(c - d * 22 - n * 15, c - d * 22 + n * 15, b[0], 9.0 + (b[1] as float) * 2.0)
+	for b: Array in [[Color.BLACK, 3.5], [Color("fbf5e6"), 0.0]]:
+		var g: float = b[1]
+		var punta := PackedVector2Array()
+		for p: Vector2 in [Vector2(-24 - g, -9 - g), Vector2(12, -12 - g), Vector2(25, -7 - g * 0.8), Vector2(32 + g, 0), Vector2(25, 7 + g * 0.8), Vector2(12, 12 + g), Vector2(-24 - g, 9 + g)]:
+			punta.append(c + d * p.x + n * p.y)
+		draw_colored_polygon(punta, b[0])
+	draw_line(c - d * 8 - n * 11, c - d * 8 + n * 11, Color("ff7a1f"), 6.0)
 
 
 func _taza(c: Vector2) -> void:

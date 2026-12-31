@@ -52,6 +52,8 @@ func _ready() -> void:
 	_jugador.tiene_muneco = true
 	_jugador.masa = 150
 	_jugador.tiene_churrera = true
+	_jugador.dardos = 150
+	_jugador.tiene_dardos = true
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -144,7 +146,7 @@ func _puesto(arma: int) -> void:
 	add_child(muestra)
 	create_tween().set_loops().tween_property(muestra, "rotation:y", TAU, 4.0).from(0.0)
 	var nombres: Array = Jugador.MODOS[arma]
-	var nombre := _letrero("%d · %s" % [arma + 1, nombres[0]] + ("\nQ · " + nombres[1] if nombres.size() > 1 else ""), sitio + Vector3(0, 1.55, 0), Color.WHITE, 0.0032)
+	var nombre := _letrero("%d · %s" % [(arma + 1) % 10, nombres[0]] + ("\nQ · " + nombres[1] if nombres.size() > 1 else ""), sitio + Vector3(0, 1.55, 0), Color.WHITE, 0.0032)
 	nombre.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	# Basta con acercarse para llevarla en la mano
 	var zona := Area3D.new()
@@ -193,6 +195,8 @@ func _muestra(arma: int) -> MeshInstance3D:
 			malla.add_child(Abuelo.suelto())
 		8:
 			malla.add_child(Churrera.suelta())
+		9:
+			malla.add_child(Lanzadardos.suelta())
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3

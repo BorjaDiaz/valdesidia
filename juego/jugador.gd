@@ -41,6 +41,10 @@ const CADENCIA_MUNECO := 0.95
 const CADENCIA_ABUELO := 0.95
 const CADENCIA_CHURROS := 0.085       ## Automática: mientras se mantenga el clic
 const CADENCIA_CHOCOLATE := 0.045
+const CADENCIA_DARDOS := 0.07        ## Automática también
+const CADENCIA_SUPOSITORIO := 0.95
+const GASTA_SUPOSITORIO := 5         ## Lo que cuesta, en dardos
+const ABRE_DARDOS := 4.4           ## Grados; apuntando, la mitad
 const ABRE_CHURROS := 2.6          ## Grados que se abre la ráfaga; apuntando, la mitad
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
 
@@ -50,7 +54,7 @@ const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"]
 		["Puñado de croquetas", "Croqueta ardiendo"],
 		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"],
 		["Vacazuca", "De culo"], ["Muñeco del abuelo", "Abuelo de la siesta"],
-		["Churrera", "Chocolate hirviendo"]]
+		["Churrera", "Chocolate hirviendo"], ["Pupamatic", "Supositorio"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -93,6 +97,11 @@ var masa := 0:                      ## Lo que le queda a la churrera, de masa y 
 		masa = v
 		if _vista:
 			_vista.queda_masa(v)
+var dardos := 0:                    ## Los de la Pupamatic
+	set(v):
+		dardos = v
+		if _vista:
+			_vista.quedan_dardos(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
@@ -102,8 +111,9 @@ var tiene_gallina := false
 var tiene_bazuca := false
 var tiene_muneco := false
 var tiene_churrera := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas, 7 = muñeco del abuelo, 8 = churrera
-var modos := [0, 0, 0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_dardos := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas, 7 = muñeco del abuelo, 8 = churrera, 9 = Pupamatic
+var modos := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -166,6 +176,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(7)
 	elif evento.is_action_pressed("arma_9"):
 		elegir_arma(8)
+	elif evento.is_action_pressed("arma_10"):
+		elegir_arma(9)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -180,12 +192,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca) or (cual == 7 and tiene_muneco) or (cual == 8 and tiene_churrera)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca) or (cual == 7 and tiene_muneco) or (cual == 8 and tiene_churrera) or (cual == 9 and tiene_dardos)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas, munecos, masa][arma]
+	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas, munecos, masa, dardos][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -235,6 +247,9 @@ func alternar_disparo() -> void:
 	elif arma == 8:
 		_espera = maxf(_espera, _vista.cambiar_masa(modos[8] == 1))
 		Sonidos.tocar_luego("llenar", 0.15, Vector3.INF)
+	elif arma == 9:
+		_espera = maxf(_espera, _vista.cambiar_dardos(modos[9] == 1))
+		Sonidos.tocar_luego("cargar_dardos", 0.2, Vector3.INF)
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -297,6 +312,13 @@ func coger_churrera(cuanta: int) -> void:
 	tiene_churrera = true
 	masa += cuanta
 	elegir_arma(8)
+	cambio.emit()
+
+
+func coger_dardos(cuantos: int) -> void:
+	tiene_dardos = true
+	dardos += cuantos
+	elegir_arma(9)
 	cambio.emit()
 
 
@@ -412,6 +434,10 @@ func _disparar() -> void:
 	elif arma == 8 and masa > 0:
 		_espera = CADENCIA_CHOCOLATE if modos[8] == 1 else CADENCIA_CHURROS
 		_pelota_en = _vista.churrear()
+		disparo.emit()
+	elif arma == 9 and dardos >= (GASTA_SUPOSITORIO if modos[9] == 1 else 1):
+		_espera = CADENCIA_SUPOSITORIO if modos[9] == 1 else CADENCIA_DARDOS
+		_pelota_en = _vista.soltar_dardo()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
@@ -610,6 +636,37 @@ func _churrear() -> void:
 	cambio.emit()
 
 
+## Un dardo de la ráfaga, o el supositorio.
+func _soltar_dardo() -> void:
+	var frente := -camara.global_basis.z
+	var boca := camara.global_transform * _vista.origen_pelota(camara.fov)
+	var gasta := 1
+	if modos[9] == 1:
+		var s := Supositorio.new()
+		get_parent().add_child(s)
+		s.global_position = camara.global_position + frente * 0.2
+		s.velocidad = frente * Supositorio.RAPIDO + Vector3.UP * 0.5
+		s.apuntar()
+		s.dibujar_desde(boca)
+		Sonidos.tocar("misil")
+		_temblor = maxf(_temblor, 0.5)
+		gasta = GASTA_SUPOSITORIO
+	else:
+		var d := Dardo.new()
+		get_parent().add_child(d)
+		var abre := tan(deg_to_rad(ABRE_DARDOS * (0.5 if Input.is_action_pressed("apuntar") else 1.0))) * sqrt(randf())
+		var a := randf() * TAU
+		d.global_position = camara.global_position
+		d.velocidad = (frente + camara.global_basis * Vector3(cos(a), sin(a), 0) * abre).normalized() * Dardo.RAPIDO + Vector3.UP * 0.9
+		d.apuntar()
+		d.dibujar_desde(boca)
+		Sonidos.tocar("dardo")
+		_temblor = maxf(_temblor, 0.14)
+	if not municion_infinita:
+		dardos -= gasta
+	cambio.emit()
+
+
 ## Con el francotirador siempre mira por la cola, menos cuando corre.
 func _por_la_cola() -> bool:
 	return arma == 5 and modos[5] == 1 and vivo
@@ -634,6 +691,9 @@ func _soltar_pelota() -> void:
 		return
 	if arma == 8:
 		_churrear()
+		return
+	if arma == 9:
+		_soltar_dardo()
 		return
 	if arma == 5:
 		_poner_huevo()
