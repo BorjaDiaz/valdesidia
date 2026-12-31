@@ -24,6 +24,7 @@ La velocidad, el salto y las armas se ajustan al principio de `juego/jugador.gd`
 - `juego/`: el prototipo. El escenario son cajas grises a propósito.
 - `pruebas/`: un bot que recorre el nivel. Uso: `godot --headless --path . --fixed-fps 60 res://pruebas/bot.tscn`.
 - `juego/camino.tscn`: mapa 1, de la parada de la guaga a la entrada del pueblo. Ábrela y pulsa F6. Enemigos, objetos y diálogos, en las listas del principio de `camino.gd`; lo común a todos los mapas, en `mapa.gd`.
+- `juego/fase1.tscn`: mapa 1, fase 1 entera (pueblo, feria, campo y barranco), de momento sin enemigos. Calles, casas y camino están en las listas del principio de `fase1.gd`, en metros sobre el plano.
 - `pruebas/campo_pruebas.tscn`: campo de pruebas con los modelos y las armas en fila y munición infinita. Ábrela en Godot y pulsa F6. Para añadir un modelo o un arma, edita las listas del principio de `campo_pruebas.gd`.
 - `modelos/`: los tres modelos definitivos, generados por código. No se modifican.
 - `docs/capturas/`: capturas de los modelos en Godot.

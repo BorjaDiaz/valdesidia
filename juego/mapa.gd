@@ -10,12 +10,15 @@ var _ui: Interfaz
 var _guion: Array = []             ## Los _momentos() de este mapa
 var _momento := 0
 var _control := Vector3(0, 0.1, 3.0)          ## Dónde se reaparece
+var _giro_control := 0.0
 var _tiempo := 0.0
 var _caidas := 0
 var _pavos_muertos := 0
 var _comentado := {}
 var _carteles := 0
 var _acabado := false
+var _amigos: Array[Amigo] = []          ## Los que ya van contigo
+var _pasos: PackedVector3Array = []     ## Por dónde has pasado, para que te sigan
 
 
 func _enter_tree() -> void:
@@ -41,6 +44,7 @@ func _empezar() -> void:
 	_jugador = Jugador.new()
 	_jugador.position = _control
 	add_child(_jugador)
+	_pasos = [_control]
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -77,6 +81,10 @@ func _process(delta: float) -> void:
 	if _acabado:
 		return
 	_tiempo += delta
+	if _jugador.vivo and _jugador.global_position.distance_to(_pasos[-1]) > 0.3:
+		_pasos.append(_jugador.global_position)
+		if _pasos.size() > 60:
+			_pasos.remove_at(0)
 	while _momento < _guion.size() and _jugador.global_position.z < _guion[_momento][0]:
 		var m: Array = _guion[_momento]
 		var textos: Array = Pandilla.frases(m[2]) if m[2] is String else m[2]
@@ -91,6 +99,34 @@ func _process(delta: float) -> void:
 		_momento += 1
 	if _jugador.vivo and _llegado():
 		_terminar()
+
+
+## Por dónde pasó el jugador hace tantos metros.
+func rastro(metros: float) -> Vector3:
+	var antes := _jugador.global_position
+	for i in range(_pasos.size() - 1, -1, -1):
+		var tramo := antes.distance_to(_pasos[i])
+		if tramo >= metros:
+			return antes.lerp(_pasos[i], metros / tramo)
+		metros -= tramo
+		antes = _pasos[i]
+	return antes
+
+
+func _poner_amigo(quien: int, donde: Vector3) -> void:
+	var a := Amigo.new()
+	a.quien = quien
+	a.jugador = _jugador
+	a.mapa = self
+	a.position = donde
+	a.encontrado.connect(_al_encontrar.bind(a))
+	add_child(a)
+
+
+func _al_encontrar(_quien: int, a: Amigo) -> void:
+	a.puesto = _amigos.size()
+	a.charlar(7.0)
+	_amigos.append(a)
 
 
 func _al_morir_pavo() -> void:
@@ -149,7 +185,10 @@ func _al_caer() -> void:
 		_jugador.masa = maxi(_jugador.masa, 60)
 	if _jugador.tiene_dardos:
 		_jugador.dardos = maxi(_jugador.dardos, 60)
-	_jugador.reaparecer(_control)
+	_jugador.reaparecer(_control, _giro_control)
+	_pasos = [_control]
+	for a in _amigos:
+		a.global_position = _control + Vector3(0, 0, 1.7 + Amigo.SEPARACION * a.puesto).rotated(Vector3.UP, _giro_control)
 
 
 func _repetir() -> void:

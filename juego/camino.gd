@@ -44,8 +44,6 @@ const ENCUENTROS := [
 	["tupper", ["{yo}: ¿Qué haces en la guaga?", "Manu: Tiene calefacción.", "{yo}: Está destrozada.", "Manu: También tiene ventanas.", "Manu: Coge croquetas. Son las del mes que viene."]],
 ]
 
-var _amigos: Array[Amigo] = []
-var _pasos: PackedVector3Array = []
 var _guardias := 0
 var _barrera: Node3D
 var _cierre: StaticBody3D
@@ -73,35 +71,8 @@ func _ready() -> void:
 	for i in Pandilla.NOMBRES.size():
 		if i == Pandilla.quien:
 			continue
-		var a := Amigo.new()
-		a.quien = i
-		a.jugador = _jugador
-		a.mapa = self
-		a.position = _en(ESPERAN[sitio][0], ESPERAN[sitio][1])
-		a.encontrado.connect(_al_encontrar.bind(a))
-		add_child(a)
+		_poner_amigo(i, _en(ESPERAN[sitio][0], ESPERAN[sitio][1]))
 		sitio += 1
-	_pasos.append(_jugador.position)
-
-
-func _process(delta: float) -> void:
-	super(delta)
-	if _jugador.vivo and _jugador.global_position.distance_to(_pasos[-1]) > 0.3:
-		_pasos.append(_jugador.global_position)
-		if _pasos.size() > 60:
-			_pasos.remove_at(0)
-
-
-## Por dónde pasó el jugador hace tantos metros.
-func rastro(metros: float) -> Vector3:
-	var antes := _jugador.global_position
-	for i in range(_pasos.size() - 1, -1, -1):
-		var tramo := antes.distance_to(_pasos[i])
-		if tramo >= metros:
-			return antes.lerp(_pasos[i], metros / tramo)
-		metros -= tramo
-		antes = _pasos[i]
-	return antes
 
 
 ## El centro del camino a esa altura del mapa.
@@ -137,9 +108,7 @@ func _momentos() -> Array:
 
 
 func _al_encontrar(quien: int, a: Amigo) -> void:
-	a.puesto = _amigos.size()
-	a.charlar(7.0)
-	_amigos.append(a)
+	super(quien, a)
 	_control = _en(0, a.position.z + 1.0, 0.1)
 	var trae: String = ENCUENTROS[quien][0]
 	_ui.decir((ENCUENTROS[quien][1] as Array).map(func(f: String) -> String: return f.replace("{yo}", Pandilla.nombre())))
@@ -150,13 +119,6 @@ func _al_encontrar(quien: int, a: Amigo) -> void:
 		"dardos": _jugador.coger_dardos(150)
 		"tupper": _jugador.coger_croquetas(8)
 	Sonidos.tocar("recoger")
-
-
-func _al_caer() -> void:
-	await super()
-	_pasos = [_control + Vector3(0, 0, 0.5), _control]
-	for a in _amigos:
-		a.global_position = _control + Vector3(0, 0, 1.7 + Amigo.SEPARACION * a.puesto)
 
 
 func _al_caer_guardia() -> void:
@@ -334,7 +296,7 @@ func _adornos() -> void:
 		var p := _en(x, z, y)
 		match i % 5:
 			0, 1:
-				_olivo(o, p, o.azar.randf_range(0.8, 1.25))
+				o.olivo(p, o.azar.randf_range(0.8, 1.25))
 			2:
 				var h := o.azar.randf_range(3.6, 5.5)
 				o.cono(p, p + Vector3.UP * h, 0.17, 0.1, Color("7b5538"), 6, "madera")
@@ -356,7 +318,7 @@ func _adornos() -> void:
 		var base := _en(al[0], al[1])
 		for piso in al[3]:
 			var corre := Vector3(0.1 * piso, 0, -0.08 * piso)
-			_alpaca(o, base + corre + Vector3.UP * (0.36 + piso * 0.72), al[2] + piso * 0.15)
+			o.alpaca(base + corre + Vector3.UP * (0.36 + piso * 0.72), al[2] + piso * 0.15)
 		o.choque(base + Vector3.UP * 0.36 * al[3], Vector3(1.75, 0.72 * al[3], 0.95), al[2])
 	# Postes de la luz, con el cable colgando
 	var antes := Vector3.INF
@@ -373,11 +335,11 @@ func _adornos() -> void:
 				o.cono(a, b, 0.018, 0.018, Color("3c3a38"), 3)
 		antes = arriba
 	for l: Array in LETREROS:
-		_tablon(o, _en(l[0], l[1]), -signf(l[0]) * 0.45, l[2])
+		o.tablon(_en(l[0], l[1]), -signf(l[0]) * 0.45, l[2])
 	# El cazador, subido a su puesto y sin ganas de cazar
 	var puesto := _en(-5.2, -62.0)
-	_alpaca(o, puesto + Vector3(0, 0.36, 0), 0.1)
-	_alpaca(o, puesto + Vector3(0, 1.08, 0.05), -0.05)
+	o.alpaca(puesto + Vector3(0, 0.36, 0), 0.1)
+	o.alpaca(puesto + Vector3(0, 1.08, 0.05), -0.05)
 	o.choque(puesto + Vector3.UP * 0.72, Vector3(1.75, 1.44, 0.95), 0.1)
 	o.poner(self)
 	var cazador := PersonajeAdulto64.new()
@@ -385,32 +347,6 @@ func _adornos() -> void:
 	cazador.position = puesto + Vector3(0, 1.44, 0)
 	cazador.rotation.y = PI + 0.75
 	add_child(cazador)
-
-
-func _olivo(o: Obra, p: Vector3, k: float) -> void:
-	var tronco := Color("8a7458")
-	o.cono(p, p + Vector3(0.12, 0.8, 0.05) * k, 0.26 * k, 0.17 * k, tronco, 6, "madera")
-	for s: float in [-1.0, 1.0]:
-		o.cono(p + Vector3(0.12, 0.75, 0.05) * k, p + Vector3(0.12 + s * 0.55, 1.5, 0.1 * s) * k, 0.13 * k, 0.07 * k, tronco, 5, "madera")
-		o.bola(p + Vector3(0.12 + s * 0.6, 1.85, 0.12 * s) * k, Vector3(0.95, 0.7, 0.9) * k, Color("7f8f5e").darkened(o.azar.randf() * 0.12))
-	o.bola(p + Vector3(0.1, 2.25, 0) * k, Vector3(0.9, 0.6, 0.85) * k, Color("8b9a69"))
-
-
-func _alpaca(o: Obra, p: Vector3, giro: float) -> void:
-	o.caja(p, Vector3(1.7, 0.7, 0.9), Color("d9b45a").darkened(o.azar.randf() * 0.1), Vector3(0, giro, 0), "pelo")
-	var b := Basis(Vector3.UP, giro)
-	for s: float in [-0.45, 0.45]:
-		o.caja(p + b * Vector3(s, 0, 0), Vector3(0.05, 0.73, 0.93), Color("9c5a3a"), Vector3(0, giro, 0))
-
-
-## Letrero de tablas torcidas, pintado a pezuña.
-func _tablon(o: Obra, p: Vector3, giro: float, texto: String) -> void:
-	var b := Basis(Vector3.UP, giro)
-	for s: float in [-0.75, 0.75]:
-		o.cono(p + b * Vector3(s, 0, -0.08), p + b * Vector3(s * 0.96, 1.75, -0.08), 0.06, 0.05, Color("7a5a3a"), 5, "madera")
-	for i in 3:
-		o.caja(p + b * Vector3(0.03 * (i - 1), 0.82 + i * 0.34, 0), Vector3(2.25 - 0.08 * i, 0.32, 0.07), Color("b98d57").darkened(o.azar.randf() * 0.14), Vector3(0, giro, 0.02 * (i - 1)), "madera")
-	_letrero(texto, p + b * Vector3(0, 1.17, 0.06), giro, Color("5a1f14"), 0.0042, 0)
 
 
 ## La guaga del colegio, cruzada en el camino y con el morro en la cuneta.
@@ -467,7 +403,7 @@ func _entrada() -> void:
 		for i in 3:
 			var x := s * (3.3 + i * 1.45)
 			for piso in (3 if i else 2):
-				_alpaca(o, _en(x, z, 0.36 + piso * 0.72), 0.06 * (piso - 1) * s)
+				o.alpaca(_en(x, z, 0.36 + piso * 0.72), 0.06 * (piso - 1) * s)
 		o.choque(_en(s * 4.9, z, 2.0), Vector3(4.8, 4.0, 1.0))
 	o.cono(_en(2.3, z), _en(2.3, z, 1.25), 0.14, 0.12, Color("8a8f94"), 7)
 	# Letrero oficial, corregido

@@ -15,6 +15,7 @@ extends Node
 ##   -- prototipo   juega con el arma experimental y gira la ruleta cada 6 segundos
 ##   -- jabali   cambia todos los pavos por jabalíes
 ##   -- camino   juega el mapa 1, de la parada a la entrada del pueblo
+##   -- fase1   recorre la primera fase del mapa 1
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -43,7 +44,10 @@ func _ready() -> void:
 	_quieto = "quieto" in OS.get_cmdline_user_args()
 	_fotos = "fotos" in OS.get_cmdline_user_args()
 	seed(7)
-	if "camino" in OS.get_cmdline_user_args():
+	if "fase1" in OS.get_cmdline_user_args():
+		_nivel = load("res://juego/fase1.tscn").instantiate()
+		_ruta.assign(_nivel.ruta().map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z)))
+	elif "camino" in OS.get_cmdline_user_args():
 		_nivel = load("res://juego/camino.tscn").instantiate()
 		_ruta.assign(range(-6, -160, -8).map(func(z: int) -> Vector2: return Vector2(_nivel._centro(z) + (3.6 if z < -98 and z > -116 else 0.0), z)))
 	else:
