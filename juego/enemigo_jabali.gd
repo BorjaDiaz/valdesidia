@@ -25,6 +25,15 @@ func _init() -> void:
 	_voces = {pavo = "jabali", golpe_pavo = "golpe_jabali", dolor_pavo = "golpe_jabali", muerte_pavo = "muerte_jabali"}
 
 
+func _ready() -> void:
+	super()
+	# Va a cuatro patas: es más bajo que un pavo
+	for forma: CollisionShape3D in find_children("*", "CollisionShape3D", false, false):
+		(forma.shape as CapsuleShape3D).radius = 0.47
+		(forma.shape as CapsuleShape3D).height = 1.12
+		forma.position.y = 0.57
+
+
 func _crear_modelo() -> PavoFurioso64:
 	return Jabali64.new()
 
@@ -140,7 +149,7 @@ func _soltar_polvo(delta: float, cada: float, cuantas: int) -> void:
 ## Tres bellotas que le dan vueltas a la cabeza mientras está mareado.
 func _crear_bellotas() -> Node3D:
 	var rueda := Node3D.new()
-	rueda.position = Vector3(0, 1.38, 0.05)
+	rueda.position = Vector3(0, 1.2, -0.3)
 	_modelo.add_child(rueda)
 	for i in 3:
 		var b := Node3D.new()

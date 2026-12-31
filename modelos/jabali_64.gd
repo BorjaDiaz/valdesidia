@@ -3,13 +3,14 @@ class_name Jabali64
 extends PavoFurioso64
 ## Jabalí raso del ejército independentista, con el mismo estilo que el resto de los modelos.
 ##
-## Anda a dos patas, que para eso es un pueblo con derechos, y se pone a cuatro para embestir.
+## Va siempre a cuatro patas. Solo se levanta si le ponen un pasodoble (ver Baile).
 ## Reutiliza del pavo solo las herramientas de dibujo (torno, texturas, sombra): no lo cambia.
 ## Lleva de casco el cascabillo de una bellota y un brazalete con la bellota nacional.
 ##
 ## Estados: idle, walk, peck (cabezazo), hit, escarbar, embestir y mareado.
 
 const CADERA := 0.33
+const TUMBADO := 1.2               ## Cuánto se inclina el tronco para ir a cuatro patas
 const HOCICO := Vector3(0, 0.075, -0.24)
 
 const PELO := Color("6b4a33")
@@ -72,8 +73,8 @@ func construir() -> void:
 	_malla(_cola, "Borla", _mat.crin, func(st: SurfaceTool) -> void:
 		_torno(st, [Vector2(0.018, 0.19), Vector2(0.045, 0.25), Vector2(0, 0.36)], 5))
 
-	_brazo_i = _extremidad(_cuerpo, "BrazoIzquierdo", Vector3(-0.36, 0.5, -0.02), 0.095, 0.4)
-	_brazo_d = _extremidad(_cuerpo, "BrazoDerecho", Vector3(0.36, 0.5, -0.02), 0.095, 0.4)
+	_brazo_i = _extremidad(_cuerpo, "BrazoIzquierdo", Vector3(-0.36, 0.5, -0.02), 0.095, 0.48)
+	_brazo_d = _extremidad(_cuerpo, "BrazoDerecho", Vector3(0.36, 0.5, -0.02), 0.095, 0.48)
 	_pierna_i = _extremidad(_raiz, "PiernaIzquierda", Vector3(-0.18, CADERA, 0), 0.115, CADERA)
 	_pierna_d = _extremidad(_raiz, "PiernaDerecha", Vector3(0.18, CADERA, 0), 0.115, CADERA)
 	_malla(_brazo_i, "Brazalete", _mat.brazalete, func(st: SurfaceTool) -> void:
@@ -139,106 +140,106 @@ func _extremidad(padre: Node3D, nombre: String, donde: Vector3, radio: float, la
 func animate(time: float, state: String) -> void:
 	if _raiz == null:
 		return
+	# La postura de partida es a cuatro patas; cada estado la mueve desde ahí
 	var alto := 0.0
-	var atras := 0.0
+	var atras := 0.3
 	var estirar := 1.0
-	var cuerpo := Vector3.ZERO                 # X negativo = se inclina hacia delante
-	var cabeza := Vector3.ZERO
-	var brazo_i := Vector3(0.1, 0, -0.32)
-	var brazo_d := Vector3(0.1, 0, 0.32)
+	var cuerpo := Vector3(-TUMBADO, 0, 0)      # X negativo = tronco hacia delante
+	var cabeza := Vector3(1.12, 0, 0)          # X positivo = levanta el morro
+	var brazo_i := Vector3(TUMBADO, 0, -0.06)
+	var brazo_d := Vector3(TUMBADO, 0, 0.06)
 	var pierna_i := 0.0
 	var pierna_d := 0.0
 	var cola := 0.3 * sin(time * 6.0)
 
 	match state:
 		"walk":
-			# Desfila: paso corto, pecho fuera y braceo exagerado
-			var f := time * 9.5
+			# Trote corto: van a la vez las patas cruzadas y la cabeza va marcando el paso
+			var f := time * 10.0
 			var s := sin(f)
-			alto = absf(cos(f)) * 0.05
-			cuerpo = Vector3(-0.08, -s * 0.14, s * 0.11)
-			cabeza = Vector3(0.05 * sin(f * 2.0), s * 0.12, -s * 0.09)
-			pierna_i = s * 0.7
-			pierna_d = -s * 0.7
-			brazo_i.x = -s * 0.85
-			brazo_d.x = s * 0.85
+			alto = absf(cos(f)) * 0.045
+			cuerpo += Vector3(0.03 * sin(f * 2.0), 0.05 * s, 0.05 * s)
+			cabeza += Vector3(0.09 * sin(f * 2.0), 0.06 * s, -0.05 * s)
+			brazo_i.x += 0.6 * s
+			brazo_d.x -= 0.6 * s
+			pierna_i = -0.6 * s
+			pierna_d = 0.6 * s
 		"escarbar":
-			# Se pone a cuatro, baja la cabeza y rasca el suelo con una mano
+			# Baja la cabeza y rasca el suelo con una mano
 			var k := smoothstep(0.0, 0.16, time)
 			var tira := fmod(time * 3.4, 1.0)
 			var raspa := smoothstep(0.0, 0.3, tira) - smoothstep(0.3, 0.95, tira)
-			cuerpo = Vector3(-1.12 * k, 0, 0.05 * sin(time * 30.0) * k)
-			cabeza = Vector3((0.72 + 0.12 * raspa) * k, 0, 0.05 * sin(time * 34.0) * k)
-			brazo_i = Vector3(1.2 * k, 0, -0.12)
-			brazo_d = Vector3((1.0 + 0.95 * raspa) * k, 0, 0.12)
-			atras = (0.28 + 0.06 * smoothstep(0.3, 0.7, time)) * k
+			cuerpo += Vector3(-0.05 * k, 0, 0.05 * sin(time * 30.0) * k)
+			cabeza += Vector3((-0.42 + 0.12 * raspa) * k, 0, 0.05 * sin(time * 34.0) * k)
+			brazo_d.x += (-0.25 + 1.0 * raspa) * k
+			atras += 0.08 * smoothstep(0.3, 0.7, time)
 			cola = 0.5 * sin(time * 28.0)
 		"embestir":
-			# Galope a cuatro patas, con los colmillos por delante
+			# Galope, con los colmillos por delante
 			var f := time * 21.0
 			var s := sin(f)
 			var c := cos(f)
-			cuerpo = Vector3(-1.17 + 0.14 * s, 0, 0.04 * c)
-			cabeza = Vector3(0.86 - 0.16 * s, 0, 0)
+			cuerpo += Vector3(0.14 * s, 0, 0.04 * c)
+			cabeza += Vector3(-0.28 - 0.16 * s, 0, 0)
 			alto = 0.03 + 0.09 * maxf(0.0, c)
-			atras = 0.3
-			brazo_i = Vector3(1.17 + 0.85 * s, 0, -0.1)
-			brazo_d = Vector3(1.17 + 0.85 * sin(f + 0.5), 0, 0.1)
+			brazo_i.x += 0.85 * s
+			brazo_d.x += 0.85 * sin(f + 0.5)
 			pierna_i = 0.85 * sin(f + PI)
 			pierna_d = 0.85 * sin(f + PI + 0.5)
 			estirar = 1.0 + 0.03 * s
 			cola = 0.0
 		"mareado":
-			# Rebota hacia atrás, se queda sentado y la cabeza le da vueltas
+			# Sale rebotado, cae sentado sobre los cuartos traseros y la cabeza le da vueltas
 			var golpe := 1.0 - smoothstep(0.0, 0.35, time)
 			var sentado := smoothstep(0.1, 0.35, time)
 			var g := time * 4.6
 			alto = 0.32 * sin(clampf(time / 0.35, 0.0, 1.0) * PI) - 0.2 * sentado
-			cuerpo = Vector3(0.4 * golpe + 0.1 + 0.09 * cos(g), 0, 0.14 * sin(g) * sentado)
-			cabeza = Vector3(0.22 * cos(g + 0.6), 0.2 * sin(g), 0.3 * sin(g + 0.6)) * sentado
-			brazo_i = Vector3(0.3 + 0.9 * golpe, 0, -0.6 - 0.8 * golpe)
-			brazo_d = Vector3(0.3 + 0.9 * golpe, 0, 0.6 + 0.8 * golpe)
+			cuerpo = Vector3(-0.68 + 0.5 * golpe + 0.05 * cos(g), 0, 0.1 * sin(g) * sentado)
+			cabeza = Vector3(0.62, 0, 0) + Vector3(0.22 * cos(g + 0.6), 0.2 * sin(g), 0.3 * sin(g + 0.6)) * sentado
+			brazo_i = Vector3(0.75 + 0.7 * golpe, 0, -0.22 - 0.6 * golpe)
+			brazo_d = Vector3(0.75 + 0.7 * golpe, 0, 0.22 + 0.6 * golpe)
 			pierna_i = 1.35 * sentado
 			pierna_d = 1.35 * sentado
+			atras = lerpf(0.3, 0.15, sentado)
 		"peck":
 			# Cabezazo de abajo arriba, enganchando con los colmillos
 			var carga := smoothstep(0.0, 0.14, time)
 			var golpe := smoothstep(0.14, 0.24, time)
 			var vuelta := 1.0 - smoothstep(0.28, DURACION.peck, time)
-			cuerpo.x = lerpf(-0.5 * carga, -0.2 * vuelta, golpe)
-			cabeza.x = lerpf(-0.5 * carga, 0.6 * vuelta, golpe)
-			brazo_i.x = -0.9 * carga * vuelta
-			brazo_d.x = -0.9 * carga * vuelta
-			alto = 0.12 * golpe * vuelta
+			var sube := lerpf(-0.08 * carga, 0.32 * vuelta, golpe)
+			cuerpo.x += sube
+			brazo_i.x += sube * -0.5
+			brazo_d.x += sube * -0.5
+			cabeza.x += lerpf(-0.6 * carga, 0.35 * vuelta, golpe)
+			atras += lerpf(0.1 * carga, -0.18 * vuelta, golpe)
 		"hit":
 			var t := clampf(time / DURACION.hit, 0.0, 1.0)
 			var g := (1.0 - t) * (1.0 - t) * smoothstep(0.0, 0.08, t)
-			cuerpo = Vector3(0.45 * g, 0, sin(time * 40.0) * 0.15 * g)
-			cabeza = Vector3(0.35 * g, 0, sin(time * 47.0) * 0.25 * g)
-			brazo_i = Vector3(0.1 + 1.2 * g, 0, -0.32 - 1.0 * g)
-			brazo_d = Vector3(0.1 + 1.2 * g, 0, 0.32 + 1.0 * g)
+			cuerpo += Vector3(0.4 * g, 0, sin(time * 40.0) * 0.15 * g)
+			cabeza += Vector3(0.35 * g, 0, sin(time * 47.0) * 0.25 * g)
+			brazo_i += Vector3(0.5 * g, 0, -0.5 * g)
+			brazo_d += Vector3(0.5 * g, 0, 0.5 * g)
 			alto = 0.1 * g
 			estirar = 1.0 - 0.1 * g
 		_:
-			# Vigila: brazos en jarras, olisquea y mira a los lados
+			# Olisquea el suelo, levanta la cabeza y mira a los lados
 			var n := floorf(time * 0.7)
 			var k := smoothstep(0.0, 0.2, time * 0.7 - n)
-			cabeza.y = lerpf(sin((n - 1.0) * 2.4), sin(n * 2.4), k) * 0.4
-			cabeza.x = 0.05 + 0.05 * sin(time * 17.0) * maxf(0.0, sin(time * 1.9))
+			var baja := maxf(0.0, sin(time * 1.1))
+			cabeza.y = lerpf(sin((n - 1.0) * 2.4), sin(n * 2.4), k) * 0.35
+			cabeza.x += -0.3 * baja + 0.05 * sin(time * 17.0) * baja
 			estirar = 1.0 + 0.015 * sin(time * 2.6)
-			brazo_i.z -= 0.03 * sin(time * 2.6)
-			brazo_d.z += 0.03 * sin(time * 2.6)
 
 	_cuerpo.rotation = cuerpo
 	_cabeza.rotation = cabeza
-	_cola.rotation = Vector3(0.85, 0, cola)
+	_cola.rotation = Vector3(1.5, 0, cola)
 	_brazo_i.rotation = brazo_i
 	_brazo_d.rotation = brazo_d
 	_pierna_i.rotation.x = pierna_i
 	_pierna_d.rotation.x = pierna_d
 	_raiz.position = Vector3(0, alto, atras)
 	_raiz.scale = Vector3(2.0 - estirar, estirar, 2.0 - estirar)
-	_sombra.scale = Vector3.ONE * (1.0 - maxf(alto, 0.0) * 0.8)
+	_sombra.scale = Vector3(1.0, 1.0, 1.25) * (1.0 - maxf(alto, 0.0) * 0.8)
 
 
 # ---------------------------------------------------------------------------
