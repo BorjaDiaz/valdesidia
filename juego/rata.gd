@@ -3,7 +3,7 @@ extends Node3D
 ## Una rata del arma experimental. Sale como una bala, corre a por el enemigo más cercano, le salta
 ## encima y se engancha: muerde MORDISCOS veces y cada BOCADO_DUELE le quita un corazón. En cada
 ## enemigo caben CABEN; las demás buscan a otro.
-## Cuando se harta, se suelta y se va. Si da en una pared revienta como una tarta (ver Tartazo), y si remata a
+## Cuando se harta, se suelta y se va. Si da en una pared se estrella como un huevo (ver Tartazo), y si remata a
 ## alguien a mordiscos se lo comen entre todas (ver FestinRatas). Mira a -Z.
 
 const GRIS := Color("7d7480")
@@ -32,7 +32,6 @@ var _mordiscos := 0
 var _desfase := randf() * 10.0
 var _pared := Vector3.UP           ## Hacia dónde mira la pared en la que se ha estampado
 var _suelo := 0.0
-var _tartazo: Tartazo
 var _tweens: Array[Tween] = []
 var _bola := SphereShape3D.new()
 static var _molde: PackedScene          ## La rata ya hecha, para copiarla
@@ -388,8 +387,8 @@ func _aplastarse(contra: Node3D, punto: Vector3, n: Vector3) -> void:
 	_dibujo.position = Vector3.ZERO
 	_dibujo.rotation = Vector3.ZERO
 	Sonidos.tocar("estampar", punto, 10.0)
-	_tartazo = Tartazo.dar(contra, punto, n, get_tree())
-	Polvareda.soltar(get_tree().current_scene, punto + n * 0.1, ["c81822", "8f0f18", "e2484a"], 9, 0.06, n * 1.6, 0.45)
+	Tartazo.dar(contra, punto, n, get_tree())
+	Polvareda.soltar(get_tree().current_scene, punto + n * 0.1, ["c9a29b", "c9a29b", "9c2f31"], 5, 0.045, n * 1.2, 0.35)
 	if contra and contra.has_method("recibir_dano"):
 		reparent(contra)
 		contra.call("recibir_dano", 1, -n)
@@ -413,8 +412,6 @@ func _escurrirse(delta: float) -> void:
 			# Se escurre pared abajo, estirándose
 			velocidad.y = maxf(velocidad.y - 1.6 * delta, -0.9)      # pringosa: baja despacio
 			global_position += (velocidad - _pared * velocidad.dot(_pared)) * delta
-			if is_instance_valid(_tartazo):
-				_tartazo.rastro = global_position
 			largo *= 1.0 + minf(-velocidad.y * 0.12, 0.4)
 			_vida = 0.0
 		else:

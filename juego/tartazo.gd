@@ -1,20 +1,19 @@
 class_name Tartazo
 extends Node3D
-## La mancha que deja una rata al reventar contra algo, como un tartazo: un manchurrón de sangre de
-## dibujos con churretes, gotas sueltas, chorretones que bajan y el rastro de la rata al escurrirse.
+## La mancha que deja una rata al reventar contra algo, como un huevo estrellado: un charquito
+## redondo de babilla con el centro rojo, que se descuelga despacio, y dos hilos que gotean.
 ## Mira hacia +Y y tiene -Z hacia arriba de la pared.
 
-const RADIO := 0.4
+const RADIO := 0.25
 const PICOS := 72                 ## Puntos del borde
-const DEDOS := 11                  ## Chorros redondeados que salen del centro
+const DEDOS := 7                   ## Bultos redondos del borde
 const DURA := 6.0                  ## Segundos en la pared antes de irse
 const SE_VA := 1.2
 const CABEN := 16
-const OSCURA := Color("7d0d16")
-const SANGRE := Color("b8151f")
-const CLARA := Color("dd3a3c")
+const BORDE := Color("a87c78")
+const BABILLA := Color("c9a29b")
+const YEMA := Color("9c2f31")
 
-var rastro := Vector3.ZERO         ## Hasta dónde ha bajado la rata, en coordenadas del mundo
 var _reloj := 0.0
 var _material: StandardMaterial3D
 var _mancha: MeshInstance3D
@@ -37,7 +36,6 @@ static func dar(contra: Node3D, punto: Vector3, n: Vector3, arbol: SceneTree) ->
 	# Cada una un pelo más afuera que la anterior, para que no parpadeen al cruzarse
 	var capa := 0.004 + 0.0012 * (Engine.get_physics_frames() % 9)
 	t.global_transform = Transform3D(Basis.looking_at(arriba, n), punto + n * capa)
-	t.rastro = t.global_position
 	t._corre = 1.0 if n.y < 0.6 else 0.0
 	t._pintar(n)
 	if contra is Cartel:
@@ -53,34 +51,37 @@ func _pintar(n: Vector3) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
-	# Un centro gordo y churretes de punta redonda, recortados donde se acaba la pared
+	# Redonda y con algún bulto, recortada donde se acaba la pared
 	var dedos: Array[Vector3] = []     # ángulo, medio ancho y largo
 	for d in DEDOS:
-		dedos.append(Vector3(TAU * (d + randf_range(-0.35, 0.35)) / DEDOS, randf_range(0.1, 0.2), randf_range(0.25, 0.95)))
+		dedos.append(Vector3(TAU * (d + randf_range(-0.35, 0.35)) / DEDOS, randf_range(0.4, 0.65), randf_range(0.05, 0.4)))
 	var borde: Array[float] = []
 	for i in PICOS:
-		var r := 0.56 + 0.04 * sin(i * 0.7)
+		var r := 0.85
 		for d in dedos:
 			var lejos := absf(angle_difference(TAU * i / PICOS, d.x)) / d.y
 			if lejos < 1.0:
-				r = maxf(r, 0.56 + d.z * pow(1.0 - lejos * lejos, 0.45))
+				r = maxf(r, 0.85 + d.z * (0.5 + 0.5 * cos(lejos * PI)))
 		borde.append(_cabe(i, RADIO * r, n))
-	for capa: Array in [[OSCURA, 1.0, 0.0], [SANGRE, 0.9, 0.0006], [CLARA, 0.36, 0.0012]]:
+	for capa: Array in [[BORDE, 1.0, 0.0], [BABILLA, 0.92, 0.0006], [YEMA, 0.0, 0.0012]]:
 		st.set_color(capa[0])
 		for i in PICOS:
 			var j := (i + 1) % PICOS
 			var a: Vector3 = _en(i, borde[i] * capa[1]) + Vector3.UP * capa[2]
 			var b: Vector3 = _en(j, borde[j] * capa[1]) + Vector3.UP * capa[2]
+			if capa[1] == 0.0:             # el centro, redondo como una yema
+				a += _en(i, minf(RADIO * 0.34, borde[i] * 0.7))
+				b += _en(j, minf(RADIO * 0.34, borde[j] * 0.7))
 			for v: Vector3 in [Vector3.UP * capa[2], a, b]:
 				st.add_vertex(v)
 	# Gotas sueltas alrededor, más pequeñas cuanto más lejos
-	st.set_color(SANGRE)
-	for g in 11:
+	st.set_color(BABILLA)
+	for g in 4:
 		var i := randi() % PICOS
-		var lejos := RADIO * randf_range(1.3, 2.3)
+		var lejos := RADIO * randf_range(1.4, 1.9)
 		if _cabe(i, lejos + 0.05, n) < lejos + 0.04:
 			continue
-		var talla := randf_range(0.014, 0.045) * (1.6 - lejos / RADIO * 0.45)
+		var talla := randf_range(0.012, 0.024)
 		var centro := _en(i, lejos)
 		var fuera := centro.normalized()
 		for k in 8:
@@ -91,8 +92,8 @@ func _pintar(n: Vector3) -> void:
 	_mancha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var hilos := Radiocasete._poner(self, _mojado, _material, Vector3.UP * 0.0004)
 	hilos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 4:
-		_chorros.append(Vector3(randf_range(-0.28, 0.28), randf_range(0.05, 0.2), randf_range(0.2, 0.75)))
+	for i in 2:
+		_chorros.append(Vector3(randf_range(0.03, 0.14) * (i * 2 - 1), 0.12, randf_range(0.2, 0.5)))
 	_process(0.0)
 
 
@@ -122,6 +123,10 @@ func _process(delta: float) -> void:
 	# Se abre de golpe, se pasa un poco y se queda
 	var k := minf(t / 0.07, 1.0)
 	_mancha.scale = Vector3.ONE * (0.25 + 0.75 * k + 0.16 * sin(clampf((t - 0.05) / 0.2, 0.0, 1.0) * PI))
+	# Y se descuelga por su peso
+	var cuelga := _corre * (1.0 - exp(-maxf(t - 0.3, 0.0) * 0.9))
+	_mancha.scale.z *= 1.0 + 0.4 * cuelga
+	_mancha.position.z = 0.1 * cuelga
 	if t > DURA:
 		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_material.albedo_color.a = 1.0 - (t - DURA) / SE_VA
@@ -130,13 +135,7 @@ func _process(delta: float) -> void:
 		return
 	_mojado.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	_mojado.surface_set_normal(Vector3.UP)
-	var baja := to_local(rastro)
-	if baja.z > 0.05:
-		_mojado.surface_set_color(SANGRE)
-		# Dos patinazos desiguales, no un brochazo
-		_tira(Vector3(-0.06, 0, 0), Vector3(baja.x - 0.05, 0, baja.z), 0.07, 0.035)
-		_tira(Vector3(0.08, 0, 0), Vector3(baja.x + 0.07, 0, baja.z * 0.8), 0.045, 0.012)
-	_mojado.surface_set_color(OSCURA)
+	_mojado.surface_set_color(BABILLA)
 	for c in _chorros:
 		var largo := c.z * (1.0 - exp(-maxf(t - 0.15, 0.0) * 1.1))
 		var fin := Vector3(c.x, 0, c.y + largo)
