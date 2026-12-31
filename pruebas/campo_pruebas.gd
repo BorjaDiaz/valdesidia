@@ -50,6 +50,8 @@ func _ready() -> void:
 	_jugador.tiene_bazuca = true
 	_jugador.munecos = 8
 	_jugador.tiene_muneco = true
+	_jugador.masa = 150
+	_jugador.tiene_churrera = true
 	_ui = Interfaz.new()
 	_ui.jugador = _jugador
 	add_child(_ui)
@@ -189,6 +191,8 @@ func _muestra(arma: int) -> MeshInstance3D:
 			malla.add_child(BazucaVacas.suelto())
 		7:
 			malla.add_child(Abuelo.suelto())
+		8:
+			malla.add_child(Churrera.suelta())
 		_:
 			malla.mesh = BoxMesh.new()     # arma sin dibujo todavía
 			malla.scale = Vector3.ONE * 0.3

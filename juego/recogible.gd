@@ -1,7 +1,7 @@
 class_name Recogible
 extends Area3D
 ## Objeto que se coge al pasar por encima: "croqueta", "balones" (una red), "balon" (el primero),
-## "desatascador", "tupper", "radiocasete", "gallina", "bazuca" o "muneco".
+## "desatascador", "tupper", "radiocasete", "gallina", "bazuca", "muneco" o "churrera".
 
 signal recogido(tipo: String)
 
@@ -52,6 +52,8 @@ func _ready() -> void:
 			_malla.add_child(BazucaVacas.suelto())
 		"muneco":
 			_malla.add_child(Abuelo.suelto())
+		"churrera":
+			_malla.add_child(Churrera.suelta())
 		_:
 			_malla.mesh = Balon.esfera(0.26)
 	if tipo == "croqueta":
@@ -83,6 +85,7 @@ func _al_entrar(cuerpo: Node3D) -> void:
 		"gallina": j.coger_gallina(20)
 		"bazuca": j.coger_bazuca(6)
 		"muneco": j.coger_munecos(8)
+		"churrera": j.coger_churrera(150)
 	Sonidos.tocar("recoger")
 	recogido.emit(tipo)
 	queue_free()

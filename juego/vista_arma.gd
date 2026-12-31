@@ -72,7 +72,8 @@ var _radio: ManoRadio
 var _gallina: ManoGallina
 var _bazuca: BazucaVacas
 var _muneco: ManoMuneco
-var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador, 3 tupper, 4 radiocasete, 5 gallina, 6 bazuca de vacas, 7 muñeco del abuelo)
+var _churrera: Churrera
+var _visible := 0                  ## Arma que se está viendo (0 bola, 1 balón, 2 desatascador, 3 tupper, 4 radiocasete, 5 gallina, 6 bazuca de vacas, 7 muñeco del abuelo, 8 churrera)
 var _pedida := 0
 var _meada := false                ## Bola que se está viendo
 var _meada_pedida := false
@@ -153,6 +154,10 @@ func _ready() -> void:
 	_vm.add_child(_muneco)
 	_muneco.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
 	_muneco.visible = false
+	_churrera = Churrera.new()
+	_vm.add_child(_churrera)
+	_churrera.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
+	_churrera.visible = false
 	# La mano de la pelota va aparte: palma arriba y bola suelta encima.
 	_palma = ManoPalma.new()
 	_vm.add_child(_palma)
@@ -327,6 +332,19 @@ func quedan_munecos(cuantas: int) -> void:
 	_muneco.quedan = cuantas
 
 
+## Un churro o un trago más: sigue girando la manivela. Sale en el acto.
+func churrear() -> float:
+	return _churrera.dar()
+
+
+func cambiar_masa(si: bool) -> float:
+	return _churrera.cambiar(si)
+
+
+func queda_masa(cuanta: int) -> void:
+	_churrera.quedan = cuanta
+
+
 func quedan_balones(si: bool) -> void:
 	_patio.quedan = si
 
@@ -358,6 +376,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 			_gallina.cancelar()
 			_bazuca.cancelar()
 			_muneco.cancelar()
+			_churrera.cancelar()
 	elif _visible == 0 and _meada != _meada_pedida:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
@@ -377,6 +396,7 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 	_gallina.visible = _visible == 5
 	_bazuca.visible = _visible == 6
 	_muneco.visible = _visible == 7
+	_churrera.visible = _visible == 8
 	if _visible == 0:
 		_animar_palma(delta, apunta)
 		_gotear()
@@ -397,8 +417,10 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 			_gallina.animar(delta)
 		elif _visible == 6:
 			_bazuca.animar(delta)
-		else:
+		elif _visible == 7:
 			_muneco.animar(delta)
+		else:
+			_churrera.animar(delta)
 
 	_balanceo = lerpf(_balanceo, movimiento, 1.0 - exp(-10.0 * delta))
 	_paso += delta * (7.0 + 3.0 * movimiento)
@@ -551,6 +573,8 @@ func origen_pelota(vision_jugador: float, tubo := 0) -> Vector3:
 		p = _bazuca.boca()
 	elif _visible == 7:
 		p = _muneco.boca()
+	elif _visible == 8:
+		p = _churrera.boca()
 	p += _vm.position
 	var ajuste := tan(deg_to_rad(vision_jugador) / 2.0) / tan(deg_to_rad(VISION) / 2.0)
 	return Vector3(p.x * ajuste, p.y * ajuste, p.z)

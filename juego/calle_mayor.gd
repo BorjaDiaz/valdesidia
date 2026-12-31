@@ -21,6 +21,7 @@ const OBJETOS := [
 	["gallina", 0.6, -78.5],
 	["bazuca", 1.2, -58.0],
 	["muneco", 1.6, -65.5],
+	["churrera", -1.4, -54.3],
 ]
 ## Obstáculos: [centro, tamaño, color]
 const OBSTACULOS := [
@@ -56,6 +57,7 @@ var _quemada := false
 var _verbena := false
 var _por_la_cola := false
 var _de_culo := false
+var _chocolatada := false
 var _sentado := false
 var _carteles := 0
 var _acabado := false
@@ -144,6 +146,9 @@ func _al_cambiar_modo(nombre: String) -> void:
 	elif nombre == "Abuelo de la siesta" and not _sentado:
 		_sentado = true
 		_ui.decir(["Paquito: Clavado al de verdad.", "Paquito: Solo se levanta para eso."])
+	elif nombre == "Chocolate hirviendo" and not _chocolatada:
+		_chocolatada = true
+		_ui.decir(["Paquito: A la temperatura del bar Manolo.", "Paquito: Se podrá beber en marzo."])
 
 
 func _al_recoger(tipo: String) -> void:
@@ -158,6 +163,8 @@ func _al_recoger(tipo: String) -> void:
 		_ui.decir(["Paquito: Un bazuca con vacas.", "Paquito: Es de una subvención para la ganadería."])
 	elif tipo == "muneco":
 		_ui.decir(["Paquito: Un muñeco de mi abuelo.", "Paquito: Le aprietas la barriga y hace lo mismo que él."])
+	elif tipo == "churrera":
+		_ui.decir(["Paquito: La churrera de las fiestas.", "Paquito: El aceite es el mismo desde el 2003."])
 	elif tipo == "gallina":
 		_ui.decir(["Paquito: La gallina de mi abuela.", "Paquito: Pone sola. Solo hay que apretar."])
 	elif tipo == "tupper":
@@ -184,6 +191,8 @@ func _al_caer() -> void:
 		_jugador.vacas = maxi(_jugador.vacas, 3)
 	if _jugador.tiene_muneco:
 		_jugador.munecos = maxi(_jugador.munecos, 4)
+	if _jugador.tiene_churrera:
+		_jugador.masa = maxi(_jugador.masa, 60)
 	_jugador.reaparecer(_control)
 
 

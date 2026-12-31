@@ -73,6 +73,15 @@ func _draw() -> void:
 	if arma == 7:
 		_abuelo(Vector2(58, 38), modo == 1)
 		return
+	if arma == 8:
+		if modo == 1:
+			_taza(Vector2(58, 34))
+		else:
+			for i in 3:
+				var c := Vector2(40 + 18 * i, 28)
+				for b: Array in [[Color.BLACK, 13.0], [Color("d9963f"), 8.0], [Color("f0c070"), 2.5]]:
+					draw_line(c + Vector2(-7, 19), c + Vector2(7, -19), b[0], b[1])
+		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
 	draw_circle(o, 25.0, Color.BLACK)
@@ -133,6 +142,17 @@ func _abuelo(c: Vector2, dormido: bool) -> void:
 			draw_circle(c + Vector2(6 * lado, -4), 1.8, Color("15110f"))
 		draw_line(c + Vector2(0, 8), c + Vector2(13 * lado, 12), Color("f4f2ec"), 6.0)
 	draw_circle(c + Vector2(0, 3), 5.5, Color("d98f6c"))
+
+
+func _taza(c: Vector2) -> void:
+	for b: Array in [[Color.BLACK, 3.0], [Color("f4f1e8"), 0.0]]:
+		var g: float = b[1]
+		draw_arc(c + Vector2(19, 2), 8.0, -PI * 0.5, PI * 0.5, 12, b[0], 5.0 + g * 2.0)
+		draw_rect(Rect2(c + Vector2(-18 - g, -12 - g), Vector2(37 + g * 2, 30 + g * 2)), b[0])
+	draw_rect(Rect2(c + Vector2(-15, -10), Vector2(31, 8)), Color("4a2413"))
+	for x: float in [-9.0, 1.0, 11.0]:
+		draw_line(c + Vector2(x, -19), c + Vector2(x + 4, -29), Color.BLACK, 6.0)
+		draw_line(c + Vector2(x, -19), c + Vector2(x + 4, -29), Color.WHITE, 2.5)
 
 
 func _vaca(c: Vector2) -> void:

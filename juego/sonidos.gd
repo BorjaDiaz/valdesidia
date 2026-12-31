@@ -1,9 +1,10 @@
 extends Node
-## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos y el abuelo salen de grabaciones libres (ver README).
+## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos, el abuelo y la churrera salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
 var _pasodoble: AudioStreamPlayer
 var _bajada: Tween
+var _chocolate: AudioStreamPlayer
 var _efectos := {}
 
 
@@ -55,6 +56,10 @@ func _ready() -> void:
 	_efectos["ronquido"] = [load("res://sonidos/ronquido_1.wav"), load("res://sonidos/ronquido_2.wav"), load("res://sonidos/ronquido_3.wav")]
 	_efectos["queja"] = [load("res://sonidos/queja_1.wav"), load("res://sonidos/queja_2.wav")]
 	_efectos["apreton"] = [load("res://sonidos/apreton_1.wav"), load("res://sonidos/apreton_2.wav")]
+	_efectos["churro"] = [load("res://sonidos/churro_1.wav"), load("res://sonidos/churro_2.wav"), load("res://sonidos/churro_3.wav")]
+	_efectos["churro_da"] = [load("res://sonidos/churro_da_1.wav"), load("res://sonidos/churro_da_2.wav"), load("res://sonidos/churro_da_3.wav")]
+	_efectos["quemar"] = [load("res://sonidos/quemar_1.wav"), load("res://sonidos/quemar_2.wav")]
+	_efectos["llenar"] = load("res://sonidos/llenar_1.wav")
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
@@ -141,6 +146,25 @@ func tocar_luego(nombre: String, espera: float, donde: Vector3, alcance := 8.0) 
 
 
 ## Se baja la cremallera y mea.
+## El chorro de la churrera: suena en bucle mientras se le pida y se corta con un suspiro.
+func chorro_chocolate(si: bool) -> void:
+	if _chocolate == null:
+		if not si:
+			return
+		var cinta := load("res://sonidos/chocolate_1.wav") as AudioStreamWAV
+		cinta.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		cinta.loop_end = roundi(cinta.get_length() * cinta.mix_rate)
+		_chocolate = AudioStreamPlayer.new()
+		_chocolate.stream = cinta
+		_chocolate.volume_db = -60.0
+		add_child(_chocolate)
+	if si and not _chocolate.playing:
+		_chocolate.play()
+	_chocolate.volume_db = move_toward(_chocolate.volume_db, -4.0 if si else -60.0, 14.0 if si else 6.0)
+	if not si and _chocolate.volume_db <= -59.0:
+		_chocolate.stop()
+
+
 func mear() -> void:
 	tocar("cremallera")
 	await get_tree().create_timer(0.44, false).timeout
