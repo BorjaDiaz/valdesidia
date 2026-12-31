@@ -35,13 +35,13 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 	scale = Vector3.ONE * TAMANO
 	_tubos = Node3D.new()
 	add_child(_tubos)
-	var pvc := Desatascador._color(Color("a9adb2"))
-	var borde := Desatascador._color(Color("8d9298"))
+	var pvc := Pintura.pvc()
+	var borde := Desatascador._color(Color("9aa0a7"), "plastico")
 	var hueco := Desatascador._color(Color("23252a"))
 	var cinta := Desatascador._color(Color("6f5a3c"))
 	for i in 3:
 		var y := PASO * (1 - i)
-		_cil(pvc, 0.05, 0.05, 0.42, Vector3(0, y, 0.02))
+		_torno(pvc, [[0.23, 0.05], [-0.19, 0.05]], Vector3(0, y, 0))
 		_cil(borde, 0.058, 0.058, 0.055, Vector3(0, y, BOCA + 0.025))
 		_cil(borde, 0.056, 0.056, 0.035, Vector3(0, y, 0.215))
 		_cil(hueco, 0.046, 0.046, 0.004, Vector3(0, y, 0.2335))
@@ -55,12 +55,9 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 		for lado: float in [1.0, -1.0]:
 			_cil(cinta, 0.056, 0.056, 0.05, Vector3(0, PASO * lado, z))
 	# La bombona, al costado izquierdo, con su asa y su goma
-	var butano := Desatascador._color(Color("e8690f"))
-	var hierro := Desatascador._color(Color("5b5e66"))
-	_cil(butano, 0.082, 0.082, 0.2, Vector3(-0.13, -0.075, 0.06))
-	_cil(butano, 0.082, 0.045, 0.035, Vector3(-0.13, -0.075, 0.1775))
-	_cil(butano, 0.05, 0.082, 0.03, Vector3(-0.13, -0.075, -0.055))
-	_cil(Desatascador._color(Color("f1efe8")), 0.0835, 0.0835, 0.03, Vector3(-0.13, -0.075, 0.07))
+	var butano := Pintura.butano()
+	var hierro := Desatascador._color(Color("6b6e76"), "metal")
+	_torno(butano, [[0.198, 0.03], [0.192, 0.048], [0.172, 0.074], [0.15, 0.083], [-0.036, 0.083], [-0.058, 0.074], [-0.07, 0.05]], Vector3(-0.13, -0.075, 0.0))
 	_cil(hierro, 0.022, 0.022, 0.05, Vector3(-0.13, -0.075, 0.215))
 	var goma := Desatascador._color(Color("d9792a"))
 	var antes := Vector3(-0.13, -0.075, 0.235)
@@ -79,28 +76,17 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 
 
 func _cil(m: Material, delante: float, detras: float, largo: float, donde: Vector3) -> void:
-	var c := CylinderMesh.new()
-	c.top_radius = detras
-	c.bottom_radius = delante
-	c.height = largo
-	c.radial_segments = 12
-	c.rings = 1
-	var malla := MeshInstance3D.new()
-	malla.mesh = c
-	malla.material_override = m
-	malla.rotation.x = PI / 2.0
-	malla.position = donde
-	_tubos.add_child(malla)
+	var atras := Vector3(0, 0, largo / 2.0)
+	Pintura.tubo(_tubos, m, donde - atras, donde + atras, delante, detras, 14)
+
+
+## Con su dibujo a medida. `perfil` como en Pintura.torno().
+func _torno(m: Material, perfil: Array, donde: Vector3) -> void:
+	Pintura.torno(_tubos, m, perfil, 14).position = donde
 
 
 func _caja(m: Material, tam: Vector3, donde: Vector3) -> void:
-	var b := BoxMesh.new()
-	b.size = tam
-	var malla := MeshInstance3D.new()
-	malla.mesh = b
-	malla.material_override = m
-	malla.position = donde
-	_tubos.add_child(malla)
+	Radiocasete._caja(_tubos, m, tam, donde)
 
 
 func _tramo(m: Material, a: Vector3, b: Vector3, radio: float) -> void:

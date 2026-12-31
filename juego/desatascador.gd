@@ -43,11 +43,9 @@ func _ready() -> void:
 ## Dibujo suelto, también para el arma y el campo de pruebas. Mide 0,5 m de largo.
 static func dibujar() -> Node3D:
 	var todo := Node3D.new()
-	var goma := _color(Color("c4201c"))
+	var goma := _color(Color("cc2a22"), "goma")
 	# Campana de goma: media esfera, faldón y cuello
-	_cono(todo, goma, 0.135, 0.125, 0.035, 0.017)
-	_cono(todo, goma, 0.125, 0.085, 0.06, 0.065)
-	_cono(todo, goma, 0.085, 0.036, 0.035, 0.112)
+	Pintura.torno(todo, goma, [[0.13, 0.034], [0.108, 0.05], [0.085, 0.085], [0.055, 0.113], [0.03, 0.125], [0.012, 0.136], [0.0, 0.13]], 14).add_to_group("clavados")
 	_cono(todo, _color(Color("4d0b0b")), 0.112, 0.112, 0.006, -0.001)
 	# El palo va aparte, con el giro en el cuello de la goma, para que pueda menearse
 	var palo := Node3D.new()
@@ -55,31 +53,18 @@ static func dibujar() -> Node3D:
 	palo.position.z = CUELLO
 	todo.add_child(palo)
 	_cono(palo, goma, 0.037, 0.034, 0.06, 0.149 - CUELLO)
-	_cono(palo, _color(Color("c99a58")), 0.02, 0.02, 0.33, 0.34 - CUELLO)
+	_cono(palo, _color(Color("cf9f5c"), "madera"), 0.02, 0.02, 0.33, 0.34 - CUELLO)
 	return todo
 
 
 static func _cono(padre: Node3D, m: Material, delante: float, detras: float, largo: float, z: float) -> void:
-	var c := CylinderMesh.new()
-	c.top_radius = detras
-	c.bottom_radius = delante
-	c.height = largo
-	c.radial_segments = 10
-	c.rings = 1
-	c.material = m
-	var malla := MeshInstance3D.new()
-	malla.mesh = c
-	malla.rotation.x = PI / 2.0
-	malla.position.z = z
+	var atras := Vector3(0, 0, largo / 2.0)
+	var malla := Pintura.tubo(padre, m, Vector3(0, 0, z) - atras, Vector3(0, 0, z) + atras, delante, detras, 12)
 	malla.add_to_group("clavados")      # para no teñirlo con el enemigo que lo lleve puesto
-	padre.add_child(malla)
 
 
-static func _color(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.albedo_color = c
-	return m
+static func _color(c: Color, tela := "grano") -> StandardMaterial3D:
+	return Pintura.mat(c, tela)
 
 
 ## Solo afecta al dibujo: sale de la boca del tubo y se junta enseguida con su trayectoria real.

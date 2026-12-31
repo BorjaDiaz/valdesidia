@@ -51,18 +51,16 @@ static func dibujar() -> MeshInstance3D:
 		var base := CapsuleMesh.new()
 		base.radius = 0.047
 		base.height = 0.17
-		base.radial_segments = 9
-		base.rings = 3
+		base.radial_segments = 12
+		base.rings = 4
 		var datos := base.get_mesh_arrays()
 		var puntos: PackedVector3Array = datos[Mesh.ARRAY_VERTEX]
 		for i in puntos.size():
 			# Mismo bulto para los puntos que coinciden, o se abriría la costura
 			var p := puntos[i].snappedf(0.001)
-			puntos[i] *= 1.0 + 0.09 * sin(p.x * 310.0 + p.y * 190.0 + p.z * 420.0)
+			puntos[i] *= 1.0 + 0.05 * sin(p.x * 310.0 + p.y * 190.0 + p.z * 420.0)
 		datos[Mesh.ARRAY_VERTEX] = puntos
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-		m.albedo_color = COLOR
+		var m := Pintura.mat(COLOR, "migas")
 		_malla_croqueta = ArrayMesh.new()
 		_malla_croqueta.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
 		_malla_croqueta.surface_set_material(0, m)

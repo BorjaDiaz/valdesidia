@@ -120,12 +120,12 @@ func _apagar() -> void:
 ## Los altavoces miran a +Z y la pegatina va detrás.
 static func dibujar() -> Node3D:
 	var todo := Node3D.new()
-	var plastico := Desatascador._color(Color("3a3d42"))
-	var panel := Desatascador._color(Color("4a4e54"))
-	var negro := Desatascador._color(Color("17181b"))
+	var plastico := Desatascador._color(Color("3a3d42"), "plastico")
+	var panel := Desatascador._color(Color("4a4e54"), "plastico")
+	var negro := Desatascador._color(Color("17181b"), "plastico")
 	var rejilla := Desatascador._color(Color("747980"))
 	var hueco := Desatascador._color(Color("565a60"))
-	var plata := Desatascador._color(Color("d5d9de"))
+	var plata := Desatascador._color(Color("d5d9de"), "plastico")
 	var blanco := Desatascador._color(Color("f1efe6"))
 	_pastilla(todo, plastico, Vector3(0.225, 0.112, 0.064), Vector3.ZERO)
 	_pastilla(todo, negro, Vector3(0.14, 0.014, 0.058), Vector3(0, -0.113, 0))
@@ -254,9 +254,7 @@ static func _palo(padre: Node3D, m: Material, a: Vector3, b: Vector3, grueso: fl
 
 
 static func _caja(padre: Node3D, m: Material, tam: Vector3, donde: Vector3) -> MeshInstance3D:
-	var b := BoxMesh.new()
-	b.size = tam
-	return _poner(padre, b, m, donde)
+	return _poner(padre, Pintura.caja(tam), m, donde)
 
 
 static func _disco(padre: Node3D, m: Material, radio: float, grueso: float, donde: Vector3) -> MeshInstance3D:

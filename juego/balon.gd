@@ -67,12 +67,7 @@ static func esfera(radio: float) -> SphereMesh:
 
 
 static func material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = _pintar()
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	m.albedo_color = Color("f4f1e8")
-	m.roughness = 0.9
-	return m
+	return Pintura.lisa(_pintar())
 
 
 ## Pentágonos negros en las 12 puntas de un icosaedro y costuras entre los hexágonos.
@@ -84,22 +79,38 @@ static func _pintar() -> ImageTexture:
 	for a: float in [-1.0, 1.0]:
 		for b: float in [-aurea, aurea]:
 			puntas.append_array([Vector3(0, a, b).normalized(), Vector3(a, b, 0).normalized(), Vector3(b, 0, a).normalized()])
-	var img := Image.create(128, 64, false, Image.FORMAT_RGB8)
-	for y in 64:
-		for x in 128:
-			var fi := PI * (y + 0.5) / 64.0
-			var te := TAU * (x + 0.5) / 128.0
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 82
+	var img := Image.create_empty(256, 128, false, Image.FORMAT_RGB8)
+	Pintura.grano(img, azar, 4, 0.03, Color("f7f3e6"))
+	for y in 128:
+		for x in 256:
+			var fi := PI * (y + 0.5) / 128.0
+			var te := TAU * (x + 0.5) / 256.0
 			var d := Vector3(sin(te) * sin(fi), cos(fi), cos(te) * sin(fi))
-			var cerca: Array[float] = []
+			# Las dos puntas más cercanas
+			var una := -1.0
+			var dos := -1.0
 			for p in puntas:
-				cerca.append(d.dot(p))
-			cerca.sort()
-			var c := Color.WHITE
-			if cerca[11] > 0.93:
-				c = Color("1b1b20")
-			elif cerca[11] - cerca[10] < 0.028:
-				c = Color("9b9a94")
-			img.set_pixel(x, y, c)
+				var k := d.dot(p)
+				if k > una:
+					dos = una
+					una = k
+				elif k > dos:
+					dos = k
+			var c := img.get_pixel(x, y)
+			if una > 0.932:
+				c = Color("26262d") * (c.r / 0.97)
+			elif una > 0.924:
+				c = Color("6f6d68")
+			elif una - dos < 0.022:
+				c = c.darkened(0.42)
+			elif una - dos < 0.05:
+				c = c.darkened(0.1)
+			# Rozado de tierra
+			c = c.lerp(Color("9a7a52"), 0.4 * smoothstep(0.55, 0.95, sin(d.x * 5.0 + 1.0) * sin(d.y * 4.0 + 2.0) * sin(d.z * 6.0) + 0.1 * azar.randf()))
+			img.set_pixel(x, y, Color(c.r, c.g, c.b))
+	img.generate_mipmaps()
 	_dibujo = ImageTexture.create_from_image(img)
 	return _dibujo
 

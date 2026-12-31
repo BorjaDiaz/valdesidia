@@ -73,7 +73,7 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 
 
 ## Bloque a lo largo de Z con las esquinas achaflanadas. Cada corte es [z, medio ancho arriba, medio ancho abajo, techo, suelo].
-static func _bloque(padre: Node3D, color: Color, cortes: Array, x := 0.0) -> void:
+static func _bloque(padre: Node3D, color: Color, cortes: Array, x := 0.0, tela := "plastico") -> void:
 	var aros: Array[PackedVector3Array] = []
 	for c: Array in cortes:
 		var esquinas := [Vector3(x + c[1], c[3], c[0]), Vector3(x - c[1], c[3], c[0]), Vector3(x - c[2], c[4], c[0]), Vector3(x + c[2], c[4], c[0])]
@@ -85,7 +85,7 @@ static func _bloque(padre: Node3D, color: Color, cortes: Array, x := 0.0) -> voi
 		aros.append(aro)
 	var p: Array = cortes[0]
 	var u: Array = cortes[-1]
-	Vaca._facetas(padre, color, aros, Vector3(x, (p[3] + p[4]) / 2.0, p[0]), Vector3(x, (u[3] + u[4]) / 2.0, u[0]))
+	Vaca._facetas(padre, color, aros, Vector3(x, (p[3] + p[4]) / 2.0, p[0]), Vector3(x, (u[3] + u[4]) / 2.0, u[0]), [], tela)
 
 
 ## El arma sola, apuntando a -Z. También se usa en el campo de pruebas.
@@ -94,27 +94,27 @@ static func arma() -> Node3D:
 	var blanco := Color("e4eaee")
 	var metal := Color("3b4652")
 	var verde := Color("6f7a34")
-	var acero := Desatascador._color(Color("aeb8c2"))
+	var acero := Desatascador._color(Color("aeb8c2"), "metal")
 	var brillo := Croqueta.luz(APAGADO)
 	t.set_meta("brillo", brillo)
 	# Chasis: cuña blanca por encima, metal oscuro por debajo y una raya de luz en medio
-	_bloque(t, blanco, [[0.17, 0.05, 0.074, 0.062, 0.0], [0.1, 0.062, 0.084, 0.078, 0.0], [-0.09, 0.056, 0.074, 0.07, 0.0], [-0.17, 0.03, 0.05, 0.036, 0.0]])
+	_bloque(t, blanco, [[0.17, 0.05, 0.074, 0.062, 0.0], [0.1, 0.062, 0.084, 0.078, 0.0], [-0.09, 0.056, 0.074, 0.07, 0.0], [-0.17, 0.03, 0.05, 0.036, 0.0]], 0.0, "placas")
 	_bloque(t, metal, [[0.165, 0.07, 0.045, -0.008, -0.062], [-0.09, 0.07, 0.045, -0.008, -0.066], [-0.175, 0.045, 0.028, -0.008, -0.04]])
 	Radiocasete._caja(t, brillo, Vector3(0.147, 0.008, 0.25), Vector3(0, -0.004, 0.035))
 	# Junta entre placas y tornillos
 	for lado: float in [-1.0, 1.0]:
 		Radiocasete._caja(t, Desatascador._color(Color("a9b4bd")), Vector3(0.003, 0.002, 0.1), Vector3(0.034 * lado, 0.0785, 0.05)).rotation.x = -0.02
 		for z: float in [0.012, 0.09]:
-			Gallina._bulto(t, Desatascador._color(metal), Vector3(0.005, 0.003, 0.005), Vector3(0.026 * lado, 0.078, z))
+			Gallina._bulto(t, Desatascador._color(metal, "metal"), Vector3(0.005, 0.003, 0.005), Vector3(0.026 * lado, 0.078, z))
 	# Trasera: rejilla de luz metida en un marco oscuro
 	var culo := Node3D.new()
 	culo.position = Vector3(0, 0.031, 0.172)
 	t.add_child(culo)
-	Radiocasete._caja(culo, Desatascador._color(metal), Vector3(0.1, 0.046, 0.008), Vector3.ZERO)
+	Radiocasete._caja(culo, Desatascador._color(metal, "metal"), Vector3(0.1, 0.046, 0.008), Vector3.ZERO)
 	for i in 5:
 		Radiocasete._caja(culo, brillo, Vector3(0.011, 0.034, 0.006), Vector3(-0.036 + 0.018 * i, 0, 0.003)).rotation.z = -0.3
 	# Franja naranja de aviso por el lomo
-	Radiocasete._caja(t, Desatascador._color(Color("ff7a1f")), Vector3(0.016, 0.004, 0.09), Vector3(0, 0.077, 0.05)).rotation.x = -0.02
+	Radiocasete._caja(t, Desatascador._color(Color("ff7a1f"), "plastico"), Vector3(0.016, 0.004, 0.09), Vector3(0, 0.077, 0.05)).rotation.x = -0.02
 	for lado: float in [-1.0, 1.0]:
 		# Aletas y tomas de aire
 		_bloque(t, Color("ff7a1f"), [[0.13, 0.004, 0.008, 0.103, 0.05], [0.02, 0.003, 0.008, 0.072, 0.05]], 0.05 * lado)
@@ -124,14 +124,14 @@ static func arma() -> Node3D:
 	var torre: Array[PackedVector3Array] = []
 	for c: Array in [[0.065, 0.045, 0.05], [0.105, 0.03, 0.034]]:
 		torre.append(PackedVector3Array([Vector3(c[1], c[0], -0.05 - c[2]), Vector3(-c[1], c[0], -0.05 - c[2]), Vector3(-c[1], c[0], -0.05 + c[2]), Vector3(c[1], c[0], -0.05 + c[2])]))
-	Vaca._facetas(t, verde, torre, Vector3(0, 0.07, -0.05), Vector3(0, 0.105, -0.05))
+	Vaca._facetas(t, verde, torre, Vector3(0, 0.07, -0.05), Vector3(0, 0.105, -0.05), [], "metal")
 	var frente := Node3D.new()
 	frente.position = Vector3(0, 0.086, -0.006)
 	frente.rotation.x = -0.38
 	t.add_child(frente)
 	Radiocasete._disco(frente, Desatascador._color(Color("d9d6b0")), 0.016, 0.004, Vector3(0, 0.01, 0))
 	Radiocasete._palo(frente, Croqueta.luz(Color("d3202b")), Vector3(0, 0.008, 0.003), Vector3(0.009, 0.016, 0.003), 0.0025)
-	Radiocasete._caja(frente, Desatascador._color(metal), Vector3(0.078, 0.013, 0.012), Vector3(0, -0.013, 0.004))
+	Radiocasete._caja(frente, Desatascador._color(metal, "metal"), Vector3(0.078, 0.013, 0.012), Vector3(0, -0.013, 0.004))
 	for i in 7:
 		Radiocasete._caja(frente, brillo, Vector3(0.007, 0.007, 0.003), Vector3(-0.031 + 0.0103 * i, -0.013, 0.0095))
 	for lado: float in [-1.0, 1.0]:
@@ -153,7 +153,7 @@ static func arma() -> Node3D:
 		toro.outer_radius = 0.092 + 0.004 * i
 		toro.rings = 16
 		toro.ring_segments = 5
-		Radiocasete._poner(aro, toro, Desatascador._color(blanco if i != 1 else Color("ff7a1f")), Vector3.ZERO).rotation.x = PI / 2.0
+		Radiocasete._poner(aro, toro, Desatascador._color(blanco if i != 1 else Color("ff7a1f"), "plastico"), Vector3.ZERO).rotation.x = PI / 2.0
 	# Seis cañones en corro, que giran como los de una ametralladora
 	var garra := Node3D.new()
 	garra.name = "Garra"
@@ -183,8 +183,8 @@ static func arma() -> Node3D:
 	var tanque := Vector3(-0.122, 0.045, 0.03)
 	Radiocasete._poner(t, _tubo(0.045, 0.14), agua, tanque).rotation.x = PI / 2.0
 	for z: float in [0.078, -0.078]:
-		Radiocasete._poner(t, _tubo(0.05, 0.02), Desatascador._color(metal), tanque + Vector3(0, 0, z)).rotation.x = PI / 2.0
-		Radiocasete._poner(t, _tubo(0.0525, 0.007), Desatascador._color(Color("ff7a1f")), tanque + Vector3(0, 0, z)).rotation.x = PI / 2.0
+		Radiocasete._poner(t, _tubo(0.05, 0.02), Desatascador._color(metal, "metal"), tanque + Vector3(0, 0, z)).rotation.x = PI / 2.0
+		Radiocasete._poner(t, _tubo(0.0525, 0.007), Desatascador._color(Color("ff7a1f"), "plastico"), tanque + Vector3(0, 0, z)).rotation.x = PI / 2.0
 	Radiocasete._poner(t, _tubo(0.036, 0.004), Desatascador._color(blanco), tanque + Vector3(0, 0, 0.089)).rotation.x = PI / 2.0
 	Radiocasete._poner(t, _tubo(0.014, 0.006), brillo, tanque + Vector3(0, 0, 0.091)).rotation.x = PI / 2.0
 	Radiocasete._caja(t, Croqueta.luz(Color.WHITE), Vector3(0.004, 0.003, 0.1), tanque + Vector3(-0.012, 0.0445, 0))
@@ -206,7 +206,7 @@ static func arma() -> Node3D:
 		var p := Vector3(-0.122 - 0.075 * sin(a) + 0.08 * i / 11.0, 0.045 + 0.03 * sin(a) - 0.03 * i / 11.0, lerpf(-0.05, -0.18, i / 11.0))
 		Vaca._prisma(t, Color("9aa5ae") if i % 2 else Color("c6ced4"), antes, p, 0.024 if i % 2 else 0.019, 0.019 if i % 2 else 0.024, 8)
 		antes = p
-	Radiocasete._palo(t, Desatascador._color(metal), Vector3(0.02, -0.06, 0.1), Vector3(0.035, -0.18, 0.135), 0.036)
+	Radiocasete._palo(t, Desatascador._color(metal, "metal"), Vector3(0.02, -0.06, 0.1), Vector3(0.035, -0.18, 0.135), 0.036)
 	var letras := Radiocasete._letras(t, "PROTOTIPO I+D", 64, 0.00015, Color("3b4652"), Vector3(0, 0.0755, 0.137))
 	letras.rotation.x = -1.34
 	_ruleta(t, brillo)
@@ -234,7 +234,7 @@ static func _ruleta(t: Node3D, brillo: Material) -> void:
 	r.scale = Vector3.ONE * 0.82
 	t.add_child(r)
 	var hondo := CASILLA.y / 2.0 / tan(PI / CARAS)
-	var marco := Desatascador._color(Color("e4eaee"))
+	var marco := Desatascador._color(Color("e4eaee"), "placas")
 	var tambor := Node3D.new()
 	tambor.name = "Tambor"
 	tambor.position.z = -hondo
@@ -266,10 +266,10 @@ static func _ruleta(t: Node3D, brillo: Material) -> void:
 		tabla.rotation.x = -a
 	for lado: float in [-1.0, 1.0]:
 		Radiocasete._poner(r, _tubo(fuera + 0.006, 0.012), marco, Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
-		Radiocasete._poner(r, _tubo(fuera * 0.72, 0.016), Desatascador._color(Color("ff7a1f")), Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
+		Radiocasete._poner(r, _tubo(fuera * 0.72, 0.016), Desatascador._color(Color("ff7a1f"), "plastico"), Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
 		Radiocasete._poner(r, _tubo(fuera * 0.55, 0.02), brillo, Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
 	# Ventana: marco recto con un filo naranja por dentro
-	var naranja := Desatascador._color(Color("ff7a1f"))
+	var naranja := Desatascador._color(Color("ff7a1f"), "plastico")
 	var z := 0.026
 	var alto := CASILLA.y / 2.0
 	for lado: float in [-1.0, 1.0]:
@@ -288,7 +288,7 @@ static func _ruleta(t: Node3D, brillo: Material) -> void:
 		for i in 8:
 			Gallina._bulto(r, bombillas[(i + int(lado > 0.0)) % 2], Vector3(0.0075, 0.0075, 0.005), Vector3(-0.0875 + 0.025 * i, (alto + 0.013) * lado, z + 0.013))
 	# Eje que la une al arma
-	Radiocasete._poner(r, _tubo(0.03, 0.06), Desatascador._color(Color("aeb8c2")), Vector3(-0.115, -0.01, -hondo)).rotation.z = PI / 2.0
+	Radiocasete._poner(r, _tubo(0.03, 0.06), Desatascador._color(Color("aeb8c2"), "metal"), Vector3(-0.115, -0.01, -hondo)).rotation.z = PI / 2.0
 
 
 static func _trazo(padre: Node3D, puntos: Array, cerrado := false) -> void:

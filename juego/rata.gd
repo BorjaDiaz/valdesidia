@@ -73,14 +73,12 @@ static func _fundir(trozo: Node3D) -> void:
 		if orden == null or orden.is_empty():
 			orden = range((datos[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		for i: int in orden:
-			punta.set_color(tonos[i] if tonos else liso)
+			punta.set_color(tonos[i] * liso if tonos else liso)
 			punta.set_normal((normales * (datos[Mesh.ARRAY_NORMAL][i] as Vector3)).normalized())
 			punta.add_vertex(m.transform * (datos[Mesh.ARRAY_VERTEX][i] as Vector3))
 		trozo.remove_child(m)
 		m.free()
-	var pintura := Desatascador._color(Color.WHITE)
-	pintura.vertex_color_use_as_albedo = true
-	pintura.vertex_color_is_srgb = true
+	var pintura := Pintura.mat(Color.WHITE, "pelo")
 	Radiocasete._poner(trozo, punta.commit(), pintura, Vector3.ZERO).add_to_group("clavados", true)
 
 

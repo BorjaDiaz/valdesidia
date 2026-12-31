@@ -7,7 +7,7 @@ extends RefCounted
 ## Los nodos Cabeza, Cola y Pata0 a Pata3 se mueven desde fuera (ver patalear y misil).
 
 const BLANCO := Color("f1f1f4")
-const NEGRO := Color("1d1b22")
+const NEGRO := Color("2b2830")
 const ROSA := Color("f08fb4")
 const UBRE := Color("d765b4")
 const CUERNO := Color("f7f3e6")
@@ -19,10 +19,8 @@ const OCHAVO: Array[Vector2] = [Vector2(0, 1), Vector2(0.7, 0.75), Vector2(1, 0)
 ## Medio ancho, medio alto, altura del centro y Z de cada corte, del pecho a la grupa
 const CORTES: Array[Vector4] = [Vector4(0.13, 0.14, 0.7, -0.44), Vector4(0.21, 0.21, 0.64, -0.32), Vector4(0.24, 0.24, 0.61, -0.14),
 	Vector4(0.255, 0.25, 0.6, 0.04), Vector4(0.28, 0.27, 0.59, 0.22), Vector4(0.29, 0.27, 0.59, 0.36)]
-## Manchas del lomo y los costados: corte, cara y qué mitad (0 entera, 1 o 2 un triángulo)
-const MANCHAS: Array[Vector3i] = [Vector3i(0, 0, 0), Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i(1, 0, 1), Vector3i(1, 2, 1), Vector3i(2, 1, 2),
-	Vector3i(3, 3, 0), Vector3i(3, 2, 2), Vector3i(4, 3, 1), Vector3i(2, 3, 2),
-	Vector3i(2, 10, 0), Vector3i(3, 10, 0), Vector3i(3, 9, 0), Vector3i(4, 9, 1), Vector3i(1, 10, 2), Vector3i(0, 8, 0), Vector3i(1, 8, 0), Vector3i(0, 9, 0)]
+
+static var _hechas := {}
 
 
 static func dibujar() -> Node3D:
@@ -30,7 +28,7 @@ static func dibujar() -> Node3D:
 	var anillos: Array[PackedVector3Array] = []
 	for c in CORTES:
 		anillos.append(_corte(CAMPANA, c))
-	_facetas(todo, BLANCO, anillos, Vector3(0, 0.7, -0.46), Vector3(0, 0.58, 0.37), MANCHAS)
+	Radiocasete._poner(todo, malla_facetas(Color.WHITE, anillos, Vector3(0, 0.7, -0.46), Vector3(0, 0.58, 0.37)), Pintura.vaca(Vector2(0.1, 0.0), Vector2(2.0, 0.9)), Vector3.ZERO)
 	_grupa(todo)
 	for i in 4:
 		var lado := 1.0 if i % 2 else -1.0
@@ -63,17 +61,15 @@ static func _grupa(padre: Node3D) -> void:
 ## Media bola de caras planas, bien salida hacia atrás. La raja es donde se juntan las dos.
 static func _nalga(padre: Node3D, lado: float) -> void:
 	var anillos: Array[PackedVector3Array] = []
-	for i in 6:
-		var a := (i - 1.6) * 0.44
+	for i in 7:
+		var a := (i - 1.6) * 0.37
 		var anillo := PackedVector3Array()
-		for j in 10:
-			var b := TAU * (j + 0.5) / 10.0
+		for j in 14:
+			var b := TAU * (j + 0.5) / 14.0
 			anillo.append(Vector3(0.15 * lado + 0.182 * cos(a) * cos(b), 0.575 + 0.235 * cos(a) * sin(b), 0.33 + 0.24 * sin(a)))
 		anillos.append(anillo)
-	var negras: Array[Vector3i] = []
-	if lado > 0.0:
-		negras = [Vector3i(1, 1, 0), Vector3i(2, 1, 0), Vector3i(2, 0, 0), Vector3i(1, 0, 0), Vector3i(3, 1, 1), Vector3i(1, 2, 2)]
-	_facetas(padre, BLANCO, anillos, Vector3(0.15 * lado, 0.575, 0.1), Vector3(0.15 * lado, 0.575, 0.575), negras)
+	Radiocasete._poner(padre, malla_facetas(Color.WHITE, anillos, Vector3(0.15 * lado, 0.575, 0.1), Vector3(0.15 * lado, 0.575, 0.575)),
+			Pintura.vaca(Vector2(0.8, 0.55) if lado > 0.0 else Vector2(0.45, 0.45), Vector2(1.0, 0.6)), Vector3.ZERO)
 
 
 static func _pata(padre: Node3D, nombre: String, donde: Vector3, largo: float) -> Node3D:
@@ -81,8 +77,8 @@ static func _pata(padre: Node3D, nombre: String, donde: Vector3, largo: float) -
 	pata.name = nombre
 	pata.position = donde
 	padre.add_child(pata)
-	_prisma(pata, BLANCO, Vector3(0, 0.07, 0), Vector3(0, -0.3 * largo, 0), 0.08, 0.06, 6)
-	_prisma(pata, NEGRO, Vector3(0, -0.29 * largo, 0), Vector3(0, -0.45 * largo, 0), 0.06, 0.088, 6)
+	_prisma(pata, BLANCO, Vector3(0, 0.07, 0), Vector3(0, -0.3 * largo, 0), 0.08, 0.06, 8, "pelo")
+	_prisma(pata, NEGRO, Vector3(0, -0.29 * largo, 0), Vector3(0, -0.45 * largo, 0), 0.06, 0.088, 8)
 	return pata
 
 
@@ -95,8 +91,8 @@ static func culo() -> Node3D:
 	g.scale = Vector3.ONE * 0.8
 	g.position = Vector3(0, -0.6, -0.36) * 0.8
 	t.add_child(g)
-	# Solo un poco de lomo por dentro del tubo, más bajo que las nalgas para que se vea la raja
-	_prisma(g, BLANCO, Vector3(0, 0.55, 0.12), Vector3(0, 0.56, 0.36), 0.2, 0.17, 10)
+	# Un poco de lomo por dentro del tubo
+	_prisma(g, BLANCO, Vector3(0, 0.55, 0.12), Vector3(0, 0.56, 0.36), 0.2, 0.17, 10, "pelo")
 	_grupa(g)
 	(g.get_node("Cola") as Node3D).position = Vector3(0, 0.71, 0.36)      # sale de la raja
 	for lado: float in [-1.0, 1.0]:
@@ -143,65 +139,122 @@ static func _corte(media: Array[Vector2], c: Vector4) -> PackedVector3Array:
 	return puntos
 
 
-static func _loncha(padre: Node3D, color: Color, cortes: Array[Vector4]) -> void:
+static func _loncha(padre: Node3D, color: Color, cortes: Array[Vector4], tela := "pelo") -> void:
 	var anillos: Array[PackedVector3Array] = []
 	for c in cortes:
 		anillos.append(_corte(OCHAVO, c))
 	var a := cortes[0]
 	var b := cortes[-1]
-	_facetas(padre, color, anillos, Vector3(0, a.z, a.w), Vector3(0, b.z, b.w))
+	_facetas(padre, color, anillos, Vector3(0, a.z, a.w), Vector3(0, b.z, b.w), [], tela)
 
 
-static func _prisma(padre: Node3D, color: Color, a: Vector3, b: Vector3, ra: float, rb: float, lados: int) -> void:
+static func _prisma(padre: Node3D, color: Color, a: Vector3, b: Vector3, ra: float, rb: float, lados: int, tela := "grano") -> void:
+	Radiocasete._poner(padre, malla_prisma(color, a, b, ra, rb, lados), Pintura.mat(Color.WHITE, tela), Vector3.ZERO)
+
+
+## Con los cantos matados y algo más oscuros, como las costuras pintadas de los personajes.
+static func malla_prisma(color: Color, a: Vector3, b: Vector3, ra: float, rb: float, lados: int) -> ArrayMesh:
+	var largo := a.distance_to(b)
 	var giro := Quaternion(Vector3.UP, (b - a).normalized())
-	var anillos: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
-	for i in lados:
-		var d := giro * Vector3.BACK.rotated(Vector3.UP, TAU * i / lados)
-		anillos[0].append(a + d * ra)
-		anillos[1].append(b + d * rb)
-	_facetas(padre, color, anillos, a, b)
+	var canto := minf(minf(maxf(ra, rb) * 0.2, largo * 0.25), 0.012)
+	var pasos: Array = [[0.0, 0.0], [1.0, 0.0]]
+	var sombra := []
+	if canto > 0.0012:
+		var k := canto / largo
+		pasos = [[0.0, canto], [k, 0.0], [1.0 - k, 0.0], [1.0, canto]]
+		sombra = [0.2, 0.0, 0.0, 0.2]
+	var anillos: Array[PackedVector3Array] = []
+	for p: Array in pasos:
+		var r := maxf(lerpf(ra, rb, p[0]) - p[1], minf(ra, rb) * 0.3)
+		var aro := PackedVector3Array()
+		for i in lados:
+			aro.append(a.lerp(b, p[0]) + giro * Vector3.BACK.rotated(Vector3.UP, TAU * i / lados) * r)
+		anillos.append(aro)
+	return malla_facetas(color, anillos, a, b, [], sombra)
 
 
-## Une los anillos (todos con los mismos puntos) y los cierra en `ini` y `fin`. Cada triángulo
-## lleva su propia normal, que es lo que da las caras planas. `negras`: ver MANCHAS.
-static func _facetas(padre: Node3D, color: Color, anillos: Array[PackedVector3Array], ini: Vector3, fin: Vector3, negras: Array[Vector3i] = []) -> void:
+## Une los anillos (todos con los mismos puntos) y los cierra en `ini` y `fin`.
+static func _facetas(padre: Node3D, color: Color, anillos: Array[PackedVector3Array], ini: Vector3, fin: Vector3, negras: Array[Vector3i] = [], tela := "grano") -> void:
+	Radiocasete._poner(padre, malla_facetas(color, anillos, ini, fin, negras), Pintura.mat(Color.WHITE, tela), Vector3.ZERO)
+
+
+## Las aristas suaves se redondean con la luz y las de más de 65 grados se quedan vivas, igual que en
+## los personajes. `negras`: triángulos de otro color. `sombra`: cuánto se oscurece cada anillo.
+## Las que se repiten se guardan: hay armas que se dibujan enteras en cada disparo.
+static func malla_facetas(color: Color, anillos: Array[PackedVector3Array], ini: Vector3, fin: Vector3, negras: Array[Vector3i] = [], sombra := []) -> ArrayMesh:
+	var clave := hash([color, anillos, ini, fin, negras, sombra])
+	if clave in _hechas:
+		return _hechas[clave]
 	var n := anillos[0].size()
 	var tri := PackedVector3Array()
 	var tono := PackedColorArray()
+	var uv := PackedVector2Array()
+	var tonos: Array[Color] = []
+	var alturas: Array[float] = [0.0]
+	for i in anillos.size():
+		tonos.append(color.darkened(sombra[i]) if sombra else color)
+		if i > 0:
+			alturas.append(alturas[-1] + anillos[i][0].distance_to(anillos[i - 1][0]))
 	for j in n:
 		var k := (j + 1) % n
+		var u := float(j) / n
+		var w := float(j + 1) / n
 		tri.append_array([ini, anillos[0][k], anillos[0][j], fin, anillos[-1][j], anillos[-1][k]])
-		for v in 6:
-			tono.append(color)
+		tono.append_array([color, tonos[0], tonos[0], color, tonos[-1], tonos[-1]])
+		uv.append_array([Vector2(u, 0), Vector2(w, 0), Vector2(u, 0), Vector2(u, 1), Vector2(u, 1), Vector2(w, 1)])
 		for i in anillos.size() - 1:
+			var h := alturas[i] / alturas[-1]
+			var g := alturas[i + 1] / alturas[-1]
 			tri.append_array([anillos[i][j], anillos[i][k], anillos[i + 1][k], anillos[i][j], anillos[i + 1][k], anillos[i + 1][j]])
+			uv.append_array([Vector2(u, h), Vector2(w, h), Vector2(w, g), Vector2(u, h), Vector2(w, g), Vector2(u, g)])
+			var entera := Vector3i(i, j, 0) in negras
+			var pinta := [tonos[i], tonos[i], tonos[i + 1], tonos[i], tonos[i + 1], tonos[i + 1]]
 			for v in 6:
-				var mitad := 1 if v < 3 else 2
-				tono.append(NEGRO if Vector3i(i, j, 0) in negras or Vector3i(i, j, mitad) in negras else color)
+				tono.append(NEGRO if entera or Vector3i(i, j, 1 if v < 3 else 2) in negras else pinta[v])
 	# El signo del volumen dice si han salido del revés
 	var volumen := 0.0
 	for i in range(0, tri.size(), 3):
 		volumen += (tri[i] - ini).dot((tri[i + 1] - ini).cross(tri[i + 2] - ini))
-	var normales := PackedVector3Array()
+	var caras := PackedVector3Array()
+	var vecinas := {}
 	for i in range(0, tri.size(), 3):
 		if volumen > 0.0:
 			var p := tri[i + 1]
 			tri[i + 1] = tri[i + 2]
 			tri[i + 2] = p
-		var normal := (tri[i + 2] - tri[i]).cross(tri[i + 1] - tri[i]).normalized()
+			var q := uv[i + 1]
+			uv[i + 1] = uv[i + 2]
+			uv[i + 2] = q
+			var c := tono[i + 1]
+			tono[i + 1] = tono[i + 2]
+			tono[i + 2] = c
+		var cara := (tri[i + 2] - tri[i]).cross(tri[i + 1] - tri[i])
+		caras.append(cara)
 		for v in 3:
-			normales.append(normal)
+			var donde := tri[i + v].snappedf(0.00005)
+			if not donde in vecinas:
+				vecinas[donde] = PackedVector3Array()
+			vecinas[donde].append(cara)
+	var normales := PackedVector3Array()
+	for i in tri.size():
+		var mia := caras[i / 3].normalized()
+		var suma := Vector3.ZERO
+		for otra: Vector3 in vecinas[tri[i].snappedf(0.00005)]:
+			if otra.normalized().dot(mia) > 0.42:
+				suma += otra
+		normales.append(suma.normalized() if suma.length_squared() > 0.0 else mia)
 	var datos := []
 	datos.resize(Mesh.ARRAY_MAX)
 	datos[Mesh.ARRAY_VERTEX] = tri
 	datos[Mesh.ARRAY_NORMAL] = normales
 	datos[Mesh.ARRAY_COLOR] = tono
+	datos[Mesh.ARRAY_TEX_UV] = uv
 	var malla := ArrayMesh.new()
 	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
-	var m := Desatascador._color(Color.WHITE)
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	Radiocasete._poner(padre, malla, m, Vector3.ZERO)
+	if _hechas.size() > 1500:
+		_hechas.clear()
+	_hechas[clave] = malla
+	return malla
 
 
 ## Como un superhéroe: patas de delante al frente, las de atrás abiertas y el cuello recto.

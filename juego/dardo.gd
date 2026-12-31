@@ -30,7 +30,7 @@ static func pieza(color := 0) -> MeshInstance3D:
 	if _formas.is_empty():
 		for c: String in ESPUMA:
 			var cuna := Node3D.new()
-			Vaca._prisma(cuna, Color(c), Vector3(0, 0, 0.09), Vector3(0, 0, -0.045), 0.019, 0.019, 8)
+			Vaca._prisma(cuna, Color(c), Vector3(0, 0, 0.09), Vector3(0, 0, -0.045), 0.019, 0.019, 10, "goma")
 			Vaca._prisma(cuna, Color(c).darkened(0.65), Vector3(0, 0, 0.0915), Vector3(0, 0, 0.09), 0.009, 0.009, 8)
 			Vaca._prisma(cuna, Color("e8452c"), Vector3(0, 0, -0.045), Vector3(0, 0, -0.06), 0.013, 0.011, 8)
 			Vaca._prisma(cuna, Color("e8452c"), Vector3(0, 0, -0.06), Vector3(0, 0, -0.075), 0.013, 0.027, 8)

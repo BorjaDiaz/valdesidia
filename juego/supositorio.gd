@@ -35,13 +35,13 @@ static func pieza() -> Node3D:
 			var a := TAU * k / 12.0
 			aro.append(Vector3(cos(a) * c[1], sin(a) * c[1], c[0]))
 		cortes.append(aro)
-	Vaca._facetas(t, blanco, cortes, Vector3(0, 0, 0.2), Vector3(0, 0, -0.238))
-	Vaca._prisma(t, Color("ff7a1f"), Vector3(0, 0, 0.13), Vector3(0, 0, 0.1), 0.096, 0.098, 12)
+	Vaca._facetas(t, blanco, cortes, Vector3(0, 0, 0.2), Vector3(0, 0, -0.238), [], "masa")
+	Vaca._prisma(t, Color("ff7a1f"), Vector3(0, 0, 0.13), Vector3(0, 0, 0.1), 0.096, 0.098, 12, "plastico")
 	for i in 4:
 		var aleta := Node3D.new()
 		aleta.rotation.z = TAU * (i + 0.5) / 4.0
 		t.add_child(aleta)
-		Radiocasete._caja(aleta, Desatascador._color(Color("ff7a1f")), Vector3(0.02, 0.075, 0.1), Vector3(0, 0.105, 0.17)).rotation.x = -0.35
+		Radiocasete._caja(aleta, Desatascador._color(Color("ff7a1f"), "plastico"), Vector3(0.02, 0.075, 0.1), Vector3(0, 0.105, 0.17)).rotation.x = -0.35
 	for m in t.find_children("*", "MeshInstance3D", true, false):
 		m.add_to_group("clavados")
 	return t

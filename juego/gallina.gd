@@ -15,8 +15,8 @@ const ROJO := Color("d8261f")
 
 static func dibujar(con_patas := true) -> Node3D:
 	var todo := Node3D.new()
-	var pardo := Desatascador._color(PARDO)
-	var plumon := Desatascador._color(PLUMON)
+	var pardo := Desatascador._color(PARDO, "pluma")
+	var plumon := Desatascador._color(PLUMON, "pelo")
 	# Cuerpo de pera: pecho estrecho hacia la cabeza y mucho culo
 	_bulto(todo, pardo, Vector3(0.118, 0.112, 0.15), Vector3(0, 0, 0.02))
 	_bulto(todo, pardo, Vector3(0.086, 0.09, 0.1), Vector3(0, 0.015, 0.12))
@@ -46,7 +46,7 @@ static func dibujar(con_patas := true) -> Node3D:
 		ala.name = "AlaI" if lado < 0.0 else "AlaD"
 		ala.position = Vector3(0.1 * lado, 0.05, 0.06)
 		todo.add_child(ala)
-		_bulto(ala, Desatascador._color(PARDO.darkened(0.18)), Vector3(0.024, 0.056, 0.085), Vector3(0.012 * lado, -0.035, -0.04))
+		_bulto(ala, Desatascador._color(PARDO.darkened(0.18), "pluma"), Vector3(0.024, 0.056, 0.085), Vector3(0.012 * lado, -0.035, -0.04))
 		for i in 3:
 			var p := pluma(0.12, 0.026, PARDO.darkened(0.3), PUNTA)
 			p.position = Vector3(0.03 * lado, -0.015 - 0.03 * i, -0.05)
@@ -65,7 +65,7 @@ static func cabeza() -> Node3D:
 	var c := Node3D.new()
 	c.name = "Cabeza"
 	c.position = Vector3(0, 0.05, 0.15)
-	var cuello := Desatascador._color(CUELLO)
+	var cuello := Desatascador._color(CUELLO, "pluma")
 	var rojo := Desatascador._color(ROJO)
 	var pico := Desatascador._color(PATA)
 	_bulto(c, cuello, Vector3(0.056, 0.062, 0.056), Vector3(0, 0.01, 0.0))
@@ -114,7 +114,7 @@ static func _bulto(padre: Node3D, m: Material, semi: Vector3, donde: Vector3) ->
 	e.height = 2.0
 	e.radial_segments = 12
 	e.rings = 6
-	var malla := Radiocasete._poner(padre, e, m, donde)
+	var malla := Radiocasete._poner(padre, e, Pintura.estirada(m, semi), donde)
 	malla.scale = semi
 	return malla
 

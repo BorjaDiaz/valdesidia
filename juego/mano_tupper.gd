@@ -93,9 +93,9 @@ static func suelto() -> Node3D:
 
 ## Barreño de plástico azul abierto por arriba, con croquetas dentro.
 func _hacer_tupper() -> void:
-	var plastico := Desatascador._color(Color("4f9ec9"))
-	var borde := Desatascador._color(Color("e8453c"))
-	var fondo := Desatascador._color(Color("36779c"))
+	var plastico := Desatascador._color(Color("4f9ec9"), "plastico")
+	var borde := Desatascador._color(Color("e8453c"), "plastico")
+	var fondo := Desatascador._color(Color("36779c"), "plastico")
 	var ancho := 0.17
 	var largo := 0.125
 	for lado: float in [-1.0, 1.0]:
@@ -126,14 +126,7 @@ func _hacer_tupper() -> void:
 
 
 func _caja(m: Material, tam: Vector3, donde: Vector3, giro: Vector3) -> void:
-	var b := BoxMesh.new()
-	b.size = tam
-	var malla := MeshInstance3D.new()
-	malla.mesh = b
-	malla.material_override = m
-	malla.position = donde
-	malla.rotation = giro
-	_tupper.add_child(malla)
+	Radiocasete._caja(_tupper, m, tam, donde).rotation = giro
 
 
 func _llenar() -> void:

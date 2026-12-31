@@ -9,7 +9,9 @@ const TALLA := 0.64
 const GIRO := Vector3(7.0, 10.0, 0.0)
 const BOCA := Vector3(0, 0.0, -0.3)
 const BOCA_GORDA := Vector3(0, 0.105, -0.25)
-const BOMBA := Vector3(-0.2, -0.045, -0.06)   ## La palanca de bombear, a la izquierda del tambor
+const BOMBA := Vector3(-0.17, -0.095, -0.1)   ## La palanca de bombear, por debajo del tambor
+const TAMBOR := Vector3(-0.142, 0.035, 0.0)
+const HUECOS := 9                  ## Dardos del tambor
 const CAMBIO := 0.5
 const RECARGA := 0.55              ## Cuándo asoma el siguiente supositorio
 
@@ -23,6 +25,7 @@ var _misil: Node3D
 var _cargado := 0.0                ## 0 guardado, 1 asomando por el tubo
 var _hasta_cargar := 0.0
 var _gira := 0.0
+var _paso := 0.0                   ## Hasta dónde tiene que girar el tambor
 var _rapidez := 0.0
 var _dando := 0.0
 var _golpe := 0.0
@@ -59,23 +62,21 @@ static func arma() -> Node3D:
 	var fucsia := Color("e8388a")
 	var negro := Color("26222b")
 	# Cuerpo de plástico y sus nervios
-	Vaca._prisma(t, azul, Vector3(0, 0, 0.16), Vector3(0, 0, -0.12), 0.066, 0.066, 8)
-	Vaca._prisma(t, azul.darkened(0.25), Vector3(0, 0, 0.18), Vector3(0, 0, 0.16), 0.05, 0.066, 8)
+	Pintura.torno(t, Pintura.juguete(azul), [[0.186, 0.03], [0.18, 0.046], [0.162, 0.06], [0.14, 0.066], [-0.12, 0.066]], 14)
 	for z: float in [0.09, 0.03]:
-		Vaca._prisma(t, amarillo, Vector3(0, 0, z), Vector3(0, 0, z - 0.018), 0.071, 0.071, 8)
+		Vaca._prisma(t, amarillo, Vector3(0, 0, z), Vector3(0, 0, z - 0.018), 0.071, 0.071, 14, "plastico")
 	# Morro naranja con los tres cañones
-	Vaca._prisma(t, naranja, Vector3(0, 0, -0.12), Vector3(0, 0, -0.17), 0.066, 0.052, 8)
-	Vaca._prisma(t, naranja, Vector3(0, 0, -0.17), Vector3(0, 0, -0.27), 0.052, 0.056, 8)
+	Pintura.torno(t, Pintura.juguete(naranja), [[-0.12, 0.068], [-0.14, 0.064], [-0.17, 0.052], [-0.255, 0.055], [-0.27, 0.05]], 14)
 	for i in 3:
 		var d := Vector3.UP.rotated(Vector3.BACK, TAU * i / 3.0) * 0.026
-		Vaca._prisma(t, fucsia, Vector3(0, 0, -0.27) + d, BOCA + d, 0.02, 0.02, 8)
+		Vaca._prisma(t, fucsia, Vector3(0, 0, -0.27) + d, BOCA + d, 0.02, 0.02, 10, "plastico")
 		Vaca._prisma(t, negro, BOCA + d, BOCA + d + Vector3(0, 0, -0.002), 0.013, 0.013, 8)
 	# Tubo del supositorio
-	Vaca._prisma(t, fucsia, Vector3(0, BOCA_GORDA.y, 0.07), BOCA_GORDA, 0.05, 0.05, 10)
-	Vaca._prisma(t, amarillo, BOCA_GORDA + Vector3(0, 0, 0.03), BOCA_GORDA, 0.057, 0.06, 10)
+	Pintura.torno(t, Pintura.juguete(fucsia), [[0.07, 0.05], [BOCA_GORDA.z, 0.05]], 14).position.y = BOCA_GORDA.y
+	Vaca._prisma(t, amarillo, BOCA_GORDA + Vector3(0, 0, 0.03), BOCA_GORDA, 0.057, 0.06, 14, "plastico")
 	Vaca._prisma(t, negro, BOCA_GORDA, BOCA_GORDA + Vector3(0, 0, -0.002), 0.048, 0.048, 10)
-	Vaca._prisma(t, amarillo, Vector3(0, BOCA_GORDA.y, 0.085), Vector3(0, BOCA_GORDA.y, 0.07), 0.035, 0.055, 10)
-	Radiocasete._caja(t, Desatascador._color(azul), Vector3(0.03, 0.05, 0.12), Vector3(0, 0.06, -0.03))
+	Vaca._prisma(t, amarillo, Vector3(0, BOCA_GORDA.y, 0.085), Vector3(0, BOCA_GORDA.y, 0.07), 0.035, 0.055, 14, "plastico")
+	Radiocasete._caja(t, Desatascador._color(azul, "plastico"), Vector3(0.03, 0.05, 0.12), Vector3(0, 0.06, -0.03))
 	var misil := Node3D.new()
 	misil.name = "Misil"
 	misil.position = BOCA_GORDA
@@ -89,36 +90,39 @@ static func arma() -> Node3D:
 	aro.outer_radius = 0.026
 	aro.rings = 14
 	aro.ring_segments = 6
-	Radiocasete._poner(t, aro, Desatascador._color(Color("e02a22")), Vector3(0, 0.196, -0.17)).rotation.x = PI / 2.0
-	Radiocasete._palo(t, Desatascador._color(Color("e02a22")), Vector3(0, 0.15, -0.17), Vector3(0, 0.176, -0.17), 0.011)
-	# Tambor, a la izquierda para que se vea girar
+	Radiocasete._poner(t, aro, Desatascador._color(Color("e02a22"), "plastico"), Vector3(0, 0.196, -0.17)).rotation.x = PI / 2.0
+	Radiocasete._palo(t, Desatascador._color(Color("e02a22"), "plastico"), Vector3(0, 0.15, -0.17), Vector3(0, 0.176, -0.17), 0.011)
+	# Tambor de revólver, al costado y a lo largo del cañón: se ven los dardos por detrás y a cada
+	# tiro pasa uno
 	var tambor := Node3D.new()
 	tambor.name = "Tambor"
-	tambor.position = Vector3(-0.092, 0.005, 0.0)
+	tambor.position = TAMBOR
 	t.add_child(tambor)
-	Vaca._prisma(tambor, Color("35b558"), Vector3(0.03, 0, 0), Vector3(-0.02, 0, 0), 0.088, 0.088, 14)
-	Vaca._prisma(tambor, amarillo, Vector3(-0.02, 0, 0), Vector3(-0.026, 0, 0), 0.09, 0.084, 14)
-	for i in 9:
-		var d := Vector3(-0.029, 0.064, 0).rotated(Vector3.RIGHT, TAU * i / 9.0)
-		Vaca._prisma(tambor, Color(Dardo.ESPUMA[i % 3]), d + Vector3(0.01, 0, 0), d - Vector3(0.006, 0, 0), 0.014, 0.014, 7)
-		Vaca._prisma(tambor, negro, d - Vector3(0.006, 0, 0), d - Vector3(0.007, 0, 0), 0.007, 0.007, 6)
-	Vaca._prisma(tambor, Color("e02a22"), Vector3(-0.02, 0, 0), Vector3(-0.036, 0, 0), 0.028, 0.02, 8)
+	var verde := Color("3abf5f")
+	Pintura.torno(tambor, Pintura.juguete(verde), [[0.055, 0.076], [0.05, 0.082], [-0.055, 0.082], [-0.064, 0.074]], 18)
+	Vaca._prisma(tambor, amarillo, Vector3(0, 0, 0.05), Vector3(0, 0, 0.062), 0.08, 0.077, 18, "plastico")
+	for i in HUECOS:
+		var d := Vector3(0, 0.056, 0).rotated(Vector3.BACK, TAU * i / HUECOS)
+		Vaca._prisma(tambor, Color(Dardo.ESPUMA[i % 3]), d, d + Vector3(0, 0, 0.074), 0.0155, 0.0155, 10, "goma")
+		Vaca._prisma(tambor, negro, d + Vector3(0, 0, 0.074), d + Vector3(0, 0, 0.0755), 0.007, 0.007, 8)
+	Vaca._prisma(tambor, Color("e02a22"), Vector3(0, 0, 0.06), Vector3(0, 0, 0.08), 0.03, 0.022, 12, "plastico")
+	Vaca._prisma(t, azul, Vector3(-0.05, 0, 0.0), TAMBOR, 0.03, 0.03, 8, "plastico")
 	# Palanca que bombea la izquierda, por fuera del tambor
-	Radiocasete._palo(t, Desatascador._color(Color("d9d9de")), Vector3(-0.05, -0.06, -0.13), Vector3(-0.05, -0.06, 0.06), 0.016)
+	Radiocasete._palo(t, Desatascador._color(Color("d9d9de"), "metal"), Vector3(-0.05, -0.06, -0.15), Vector3(-0.05, -0.06, 0.06), 0.016)
 	var bomba := Node3D.new()
 	bomba.name = "Bomba"
 	bomba.position = BOMBA
 	t.add_child(bomba)
-	Radiocasete._palo(bomba, Desatascador._color(Color("e02a22")), Vector3(0.15, -0.015, 0), Vector3(0.04, -0.015, 0), 0.02)
-	Vaca._prisma(bomba, naranja, Vector3(0.05, 0, 0), Vector3(-0.055, 0, 0), 0.026, 0.026, 8)
+	Radiocasete._palo(bomba, Desatascador._color(Color("e02a22"), "plastico"), Vector3(0.12, 0.035, 0), Vector3(0.04, 0.0, 0), 0.02)
+	Vaca._prisma(bomba, naranja, Vector3(0.05, 0, 0), Vector3(-0.055, 0, 0), 0.026, 0.026, 10, "plastico")
 	# Empuñadura y culata
-	Radiocasete._palo(t, Desatascador._color(amarillo), Vector3(0.0, -0.05, 0.1), Vector3(0.02, -0.16, 0.135), 0.04)
+	Radiocasete._palo(t, Desatascador._color(amarillo, "plastico"), Vector3(0.0, -0.05, 0.1), Vector3(0.02, -0.16, 0.135), 0.04)
 	# Pegatina, mirando a quien la lleva
 	var placa := Node3D.new()
 	placa.position = Vector3(0, 0.08, 0.125)
 	placa.rotation.x = -0.45
 	t.add_child(placa)
-	Radiocasete._caja(placa, Desatascador._color(amarillo), Vector3(0.17, 0.052, 0.008), Vector3.ZERO)
+	Radiocasete._caja(placa, Desatascador._color(amarillo, "plastico"), Vector3(0.17, 0.052, 0.008), Vector3.ZERO)
 	Radiocasete._letras(placa, "PUPAMATIC", 64, 0.00046, Color("d3202b"), Vector3(0, 0.006, 0.0055))
 	Radiocasete._letras(placa, "+3 AÑOS", 64, 0.0002, negro, Vector3(0.0, -0.018, 0.0055))
 	return t
@@ -162,6 +166,7 @@ func dar() -> float:
 	else:
 		_dando = 0.14
 		_golpe = 1.0
+		_paso += TAU / HUECOS           # a cada tiro, el dardo siguiente
 	return 0.0
 
 
@@ -199,11 +204,14 @@ func animar(delta: float) -> void:
 	_misil.visible = _cargado > 0.02
 	_misil.position = BOCA_GORDA + Vector3(0, 0, lerpf(0.13, 0.03, _cargado))
 	_rapidez = lerpf(_rapidez, 1.0 if _dando > 0.0 else 0.0, 1.0 - exp(-14.0 * delta))
-	_gira += _rapidez * 34.0 * delta
+	_gira += _rapidez * 26.0 * delta
 	var c := _culatazo * _culatazo
 	# Con el supositorio, bombea una vez para cargar el siguiente
 	var carga := sin(clampf(1.0 - absf(_hasta_cargar - 0.2) / 0.2, 0.0, 1.0) * PI * 0.5) if de_misil else 0.0
 	_bomba.position = BOMBA + Vector3(0, 0, 0.1 * (0.5 - 0.5 * cos(_gira)) * _rapidez + 0.13 * carga)
-	_tambor.rotation.x = -_gira * 0.32
-	_todo.position = SITIO + Vector3(0.003 * sin(_reloj * 51.0) * _rapidez, 0.003 * sin(_reloj * 2.0) + 0.004 * sin(_gira) * _rapidez - 0.2 * baja + 0.07 * c, 0.013 * _golpe + 0.17 * c)
-	_todo.rotation = GIRO * (PI / 180.0) + Vector3(0.022 * _golpe - 0.25 * baja + 0.62 * c, 0, 0.02 * sin(_gira) * _rapidez + 0.06 * sin(_reloj * 40.0) * c)
+	_tambor.rotation.z = lerpf(_tambor.rotation.z, _paso, 1.0 - exp(-30.0 * delta))
+	if _dando <= 0.0 and _paso - _tambor.rotation.z < 0.002:
+		_paso = fmod(_paso, TAU)
+		_tambor.rotation.z = _paso
+	_todo.position = SITIO + Vector3(0, 0.003 * sin(_reloj * 2.0) - 0.2 * baja + 0.07 * c, 0.013 * _golpe + 0.17 * c)
+	_todo.rotation = GIRO * (PI / 180.0) + Vector3(0.018 * _golpe - 0.25 * baja + 0.4 * c, 0, 0)      # solo cabecea: ni se ladea ni da vueltas

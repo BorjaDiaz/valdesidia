@@ -100,17 +100,17 @@ static func botijo() -> Node3D:
 			var a := TAU * k / 12.0
 			aro.append(Vector3(cos(a) * p[1], p[0], -sin(a) * p[1]))
 		aros.append(aro)
-	Vaca._facetas(cuerpo, BARRO, aros, Vector3.ZERO, Vector3(0, 0.52, 0))
-	Vaca._prisma(cuerpo, BARRO.lightened(0.35), Vector3(0, 0.3, 0), Vector3(0, 0.335, 0), 0.303, 0.296, 12)
+	Vaca._facetas(cuerpo, BARRO, aros, Vector3.ZERO, Vector3(0, 0.52, 0), [], "barro")
+	Vaca._prisma(cuerpo, BARRO.lightened(0.35), Vector3(0, 0.3, 0), Vector3(0, 0.335, 0), 0.303, 0.296, 12, "barro")
 	# Pitorro a un lado, boca al otro y el asa por encima
-	Vaca._prisma(cuerpo, BARRO, Vector3(0.12, 0.42, 0), Vector3(0.3, 0.6, 0), 0.07, 0.028, 8)
-	Vaca._prisma(cuerpo, BARRO, Vector3(-0.13, 0.42, 0), Vector3(-0.23, 0.56, 0), 0.075, 0.062, 8)
-	Vaca._prisma(cuerpo, BARRO.darkened(0.6), Vector3(-0.23, 0.56, 0), Vector3(-0.232, 0.563, 0), 0.045, 0.045, 8)
+	Vaca._prisma(cuerpo, BARRO, Vector3(0.12, 0.42, 0), Vector3(0.3, 0.6, 0), 0.07, 0.028, 8, "barro")
+	Vaca._prisma(cuerpo, BARRO, Vector3(-0.13, 0.42, 0), Vector3(-0.23, 0.56, 0), 0.075, 0.062, 8, "barro")
+	Vaca._prisma(cuerpo, BARRO.darkened(0.6), Vector3(-0.23, 0.56, 0), Vector3(-0.232, 0.563, 0), 0.045, 0.045, 8, "barro")
 	var antes := Vector3(-0.12, 0.45, 0)
 	for i in range(1, 7):
 		var a := PI - PI * i / 6.0
 		var p := Vector3(cos(a) * 0.12, 0.45 + sin(a) * 0.24, 0)
-		Vaca._prisma(cuerpo, BARRO.darkened(0.12), antes, p, 0.03, 0.03, 6)
+		Vaca._prisma(cuerpo, BARRO.darkened(0.12), antes, p, 0.03, 0.03, 6, "barro")
 		antes = p
 	for lado: float in [-1.0, 1.0]:
 		var ojo := Vector3(0.09 * lado, 0.27, -0.28)

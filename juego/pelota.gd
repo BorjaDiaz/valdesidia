@@ -36,8 +36,7 @@ func _init() -> void:
 	esfera.radial_segments = 10
 	esfera.rings = 5
 	_malla.mesh = esfera
-	var m := StandardMaterial3D.new()
-	m.albedo_color = COLOR
+	var m := Pintura.mat(COLOR)
 	_malla.material_override = m
 	add_child(_malla)
 

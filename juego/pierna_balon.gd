@@ -53,10 +53,7 @@ func construir(pantalon: Material) -> void:
 
 
 func _color(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.albedo_color = c
-	return m
+	return Pintura.mat(c)
 
 
 func _bulto(m: Material, radio: float, escala: Vector3, donde: Vector3) -> void:
@@ -65,7 +62,7 @@ func _bulto(m: Material, radio: float, escala: Vector3, donde: Vector3) -> void:
 	e.radial_segments = 10
 	e.rings = 5
 	malla.mesh = e
-	malla.material_override = m
+	malla.material_override = Pintura.estirada(m, escala)
 	malla.scale = escala
 	malla.position = donde
 	_pie.add_child(malla)
