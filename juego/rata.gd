@@ -132,6 +132,16 @@ static func correr(rata: Node3D, t: float, ritmo := 6.0) -> void:
 	_cola(rata, t, 0.35)
 
 
+## Corre sin moverse del sitio con la cola recogida contra el costado: así cabe en la cápsula del arma.
+static func enroscar(rata: Node3D, t: float, ritmo: float) -> void:
+	correr(rata, t, ritmo)
+	var nudo := rata.get_node("Cola") as Node3D
+	for i in 3:
+		nudo.rotation = Vector3(0, [1.25, 1.45, 0.45][i] + 0.06 * sin(t * 5.0 - i), 0)
+		if i < 2:
+			nudo = nudo.get_node("Cola%d" % (i + 2))
+
+
 static func morder(rata: Node3D, t: float) -> void:
 	# Hunde el morro, tira hacia atrás sacudiendo la cabeza y vuelve a por más
 	var tira := absf(sin(t * PI / CADA))

@@ -196,8 +196,8 @@ static func arma() -> Node3D:
 	for i in 3:
 		var hueco := Node3D.new()
 		muestras.add_child(hueco)
-		bichos[i].scale = Vector3.ONE * [0.23, 0.075, 0.085][i]
-		bichos[i].position = [Vector3(0, 0, -0.01), Vector3(0, 0, -0.02), Vector3(0, -0.035, 0)][i]
+		bichos[i].scale = Vector3.ONE * [0.27, 0.07, 0.073][i]
+		bichos[i].position = [Vector3(0, 0.004, 0.0), Vector3(0, 0, -0.011), Vector3(0, -0.032, 0)][i]
 		hueco.add_child(bichos[i])
 	# Tubo corrugado, del depósito al morro
 	var antes := Vector3(-0.122, 0.045, -0.05)
@@ -420,7 +420,7 @@ func animar(delta: float) -> void:
 	elif quedan <= 0:
 		color = Color("39434d")
 	_brillo.albedo_color = color.lerp(Color.WHITE, 0.25 + 0.6 * _destello + 0.12 * sin(_reloj * 5.0))
-	_agua.albedo_color = Color(color, 0.38)
+	_agua.albedo_color = Color(color, 0.26)
 	for i in 3:
 		var aro := _aros[i]
 		aro.position = Vector3(0, 0.03, -0.235 - 0.05 * i - 0.006 * sin(_reloj * 3.0 * _marcha + i * 2.0))
@@ -433,8 +433,9 @@ func animar(delta: float) -> void:
 	for i in 3:
 		var hueco := _muestras.get_child(i) as Node3D
 		hueco.visible = i == toca and _gira < 0.0
-		hueco.rotation = Vector3(0.25 * sin(_reloj * 1.7), _reloj * 1.3 + PI / 2.0, 0.2 * sin(_reloj * 2.1))
-	Rata.correr(_muestras.get_child(0).get_child(0), _reloj, 1.5 + 2.0 * _rafaga)
+		# A lo largo de la cápsula, meciéndose como en formol: de través no cabe. El botijo, de pie
+		hueco.rotation = Vector3(0, _reloj * 1.3, 0.06 * sin(_reloj * 2.1)) if i == 2 else Vector3(0.05 * sin(_reloj * 1.7), 0.05 * sin(_reloj * 1.1), 0.55 * sin(_reloj * 0.9))
+	Rata.enroscar(_muestras.get_child(0).get_child(0), _reloj, 1.5 + 2.0 * _rafaga)
 	var turno := int(_reloj * (12.0 if _gira >= 0.0 or _destello > 0.0 else 2.0)) % 2
 	for i in 2:
 		_bombillas[i].albedo_color = Color("fff6c0") if i == turno or _destello > 0.5 else Color("a8742a")
