@@ -6,6 +6,7 @@ signal cambio
 signal herido
 signal caido
 signal disparo
+signal cargando(fuerza: float)      ## La presión del Morreo, de 0 a 1
 signal modo_cambiado(nombre: String)
 
 const ANDAR := 6.0
@@ -50,6 +51,8 @@ const GASTA_RAYO := 5               ## Una carga por rata; los rayos gastan más
 const ABRE_DARDOS := 4.4           ## Grados; apuntando, la mitad
 const ABRE_CHURROS := 2.6          ## Grados que se abre la ráfaga; apuntando, la mitad
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
+const MORREO_VUELA := [15.0, 62.0]  ## Metros por segundo del Morreo sin cargar y a tope
+const MORREO_CAE := [15.0, 2.0]    ## Cuánto le tira el suelo: sin cargar cae a pocos metros
 
 ## Disparos de cada arma: el normal y, si tiene, el secundario.
 ## Para dar otro a un arma, añade aquí su nombre y mira `modos[arma]` en _disparar().
@@ -114,6 +117,8 @@ var cargas := 0:                    ## Las del arma experimental
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
+var _silbido: AudioStreamPlayer3D   ## Suena mientras el Morreo coge presión
+var _cargando_morreo := false
 var tiene_tupper := false
 var tiene_radio := false
 var tiene_gallina := false
@@ -228,6 +233,7 @@ func _siguiente_arma(paso: int) -> void:
 func elegir_arma(cual: int) -> void:
 	if cual == arma or not tiene_arma(cual):
 		return
+	_dejar_morreo()
 	arma = cual
 	_pelota_en = -1.0
 	_espera = maxf(_espera, 0.2)
@@ -242,6 +248,7 @@ func elegir_arma(cual: int) -> void:
 func alternar_disparo() -> void:
 	if _pelota_en >= 0.0:
 		return                      # con la bola en el aire no se cambia de idea
+	_dejar_morreo()
 	if MODOS[arma].size() < 2:
 		Sonidos.tocar("sin_balas")
 		return
@@ -418,7 +425,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	_espera -= delta
-	if vivo and Input.is_action_pressed("disparar") and _espera <= 0.0:
+	if _cargando_morreo:
+		_cargar_morreo()
+	elif vivo and Input.is_action_pressed("disparar") and _espera <= 0.0:
 		_disparar()
 	if _pelota_en >= 0.0:
 		_pelota_en -= delta
@@ -437,10 +446,13 @@ func _disparar() -> void:
 		_pelota_en = _vista.tiempo_suelta()     # sale en el latigazo del brazo
 		disparo.emit()
 	elif arma == 2 and desatascadores > 0:
-		_espera = CADENCIA_MORREO if modos[2] == 1 else CADENCIA_DESATASCADOR
-		_pelota_en = _vista.desatascar()
 		if modos[2] == 1:
-			Sonidos.tocar("gas")
+			_cargando_morreo = true     # sale al soltar el botón
+			_vista.cargar_tubos()
+			_silbido = Sonidos.seguir("gas", camara)
+			return
+		_espera = CADENCIA_DESATASCADOR
+		_pelota_en = 0.0
 		disparo.emit()
 	elif arma == 3 and croquetas > 0:
 		_espera = CADENCIA_ARDIENDO if modos[3] == 1 else CADENCIA_CROQUETAS
@@ -504,13 +516,38 @@ func _chutar() -> void:
 	cambio.emit()
 
 
+## Mientras se mantiene el botón, coge presión; al soltarlo, salen con la que haya.
+func _cargar_morreo() -> void:
+	var fuerza: float = _vista.presion_tubos()
+	cargando.emit(fuerza)
+	if not vivo:
+		_dejar_morreo()
+	elif not Input.is_action_pressed("disparar"):
+		_desatascar(fuerza)
+		_dejar_morreo()
+		_espera = CADENCIA_MORREO
+		disparo.emit()
+
+
+func _dejar_morreo() -> void:
+	if not _cargando_morreo:
+		return
+	_cargando_morreo = false
+	_vista.descargar_tubos()
+	cargando.emit(0.0)
+	if is_instance_valid(_silbido):
+		_silbido.queue_free()
+
+
 ## El normal suelta uno. El Morreo, hasta tres en abanico, y el del centro va a la cruceta.
-func _desatascar() -> void:
+## `fuerza`, de 0 a 1, es lo cargado que va el Morreo: más rápido, más lejos y más daño.
+func _desatascar(fuerza := 1.0) -> void:
 	var morreo: bool = modos[2] == 1
 	var salen := mini(3, desatascadores) if morreo else 1
 	for i in salen:
 		var d := Desatascador.new()
 		d.morreo = morreo
+		d.fuerza = fuerza
 		get_parent().add_child(d)
 		# El arma tumbada los lleva de izquierda a derecha; con uno o dos, siempre va el del centro
 		var lado: float = 0.0
@@ -519,11 +556,14 @@ func _desatascar() -> void:
 		var frente := -camara.global_basis.z.rotated(camara.global_basis.y, deg_to_rad(-ABANICO * lado))
 		d.global_position = camara.global_position      # desde los ojos: así no se cuela por lo que está pegado
 		d.velocidad = frente * Desatascador.VELOCIDAD + Vector3.UP * 0.4
+		if morreo:
+			d.velocidad = frente * lerpf(MORREO_VUELA[0], MORREO_VUELA[1], fuerza) + Vector3.UP * 0.4
+			d.cae = lerpf(MORREO_CAE[0], MORREO_CAE[1], fuerza)
 		d.apuntar()
 		d.dibujar_desde(camara.global_transform * _vista.origen_pelota(camara.fov, 1 + int(lado) if morreo else 0))
 	_vista.salen_desatascadores(salen)
-	_temblor = maxf(_temblor, 0.55 if morreo else 0.2)
-	Sonidos.tocar("tapon_fuerte" if morreo else "tapon")
+	_temblor = maxf(_temblor, 0.3 + 0.5 * fuerza if morreo else 0.2)
+	Sonidos.tocar("tapon_fuerte" if morreo and fuerza > 0.35 else "tapon")
 	if not municion_infinita:
 		desatascadores -= salen
 	cambio.emit()

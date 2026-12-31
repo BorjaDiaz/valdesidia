@@ -159,11 +159,15 @@ func _physics_process(delta: float) -> void:
 	_j.camara.rotation.x = lerpf(_j.camara.rotation.x, atan2(dir.y, Vector2(dir.x, dir.z).length()), 0.2)
 	_pulsar("disparar", (presa != null or tapado) and not _quieto and not espera_baile and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06
 		and (not tapado or _j.camara.rotation.x > 0.5))       # al cartel se le da mirando arriba: por debajo pasa el tiro
+	# El Morreo se carga manteniendo el botón y sale al soltarlo
+	if _j._cargando_morreo and _j._vista.presion_tubos() > 0.6:
+		_pulsar("disparar", false)
 	# Con enemigos cerca retrocede mientras dispara; si no, sigue la ruta.
 	var plano := falta.normalized()
 	if presa and not _quieto:
 		var d := presa.global_position.distance_to(_j.global_position)
-		plano = -_j.global_basis.z * (-1.0 if d < 5.0 else 0.0)
+		var corta := "abuelo" in OS.get_cmdline_user_args() and d > 7.0      # el abuelo no llega lejos: hay que arrimarse
+		plano = -_j.global_basis.z * (-1.0 if d < 5.0 else 1.0 if corta else 0.0)
 	elif _quieto and _i > 3:
 		plano = Vector3.ZERO
 	var local := _j.global_basis.inverse() * plano

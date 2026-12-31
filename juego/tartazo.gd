@@ -1,6 +1,6 @@
 class_name Tartazo
 extends Node3D
-## Lo que pasa cuando una rata se estampa: se parte en cachos que rebotan de la pared dando vueltas
+## Lo que pasa cuando una rata se estampa: se parte en dos y los trozos rebotan de la pared dando vueltas
 ## y deja una manchita rosa a grumos que se va enseguida, como las pirañas de la 64.
 ## Mira hacia +Y y tiene -Z hacia arriba de la pared.
 
@@ -81,13 +81,13 @@ func _hay_pared(p: Vector3, n: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + n * 0.05, q - n * 0.06, 1)).is_empty()
 
 
-## La cabeza, las dos mitades del cuerpo y la cola, cada una por su lado.
+## Solo dos trozos: la cabeza por un lado y el cuerpo con la cola por otro.
 func _partir(punto: Vector3, n: Vector3) -> void:
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(punto + n * 0.2, punto + n * 0.2 + Vector3.DOWN * 12.0, 1))
 	if r:
 		_suelo = r.position.y + 0.05
 	var rata := Rata.dibujar()
-	var trozos: Array[Node3D] = [rata.get_node("Cabeza"), rata.get_node("Cola"), _mitad(1.0), _mitad(-1.0)]
+	var trozos: Array[Node3D] = [rata.get_node("Cabeza"), _cuerpo(rata.get_node("Cola"))]
 	for trozo in trozos:
 		if trozo.get_parent():
 			trozo.owner = null
@@ -104,8 +104,8 @@ func _partir(punto: Vector3, n: Vector3) -> void:
 	rata.free()
 
 
-## Media rata, con el corte rosa.
-static func _mitad(lado: float) -> Node3D:
+## El cuerpo sin cabeza, con el corte rosa. Se queda con la cola.
+static func _cuerpo(cola: Node3D) -> Node3D:
 	var t := Node3D.new()
 	var media := SphereMesh.new()
 	media.radius = 1.0
@@ -113,7 +113,7 @@ static func _mitad(lado: float) -> Node3D:
 	media.is_hemisphere = true
 	media.radial_segments = 10
 	media.rings = 4
-	Radiocasete._poner(t, media, Desatascador._color(Rata.GRIS), Vector3.ZERO).scale = Vector3(0.085, 0.13, 0.08)
+	Radiocasete._poner(t, media, Desatascador._color(Rata.GRIS), Vector3.ZERO).scale = Vector3(0.085, 0.2, 0.08)
 	var corte := CylinderMesh.new()
 	corte.top_radius = 1.0
 	corte.bottom_radius = 1.0
@@ -122,7 +122,11 @@ static func _mitad(lado: float) -> Node3D:
 	corte.rings = 1
 	Radiocasete._poner(t, corte, Desatascador._color(ROSA.lightened(0.15)), Vector3.ZERO).scale = Vector3(0.078, 0.012, 0.073)
 	for i: float in [-1.0, 1.0]:
-		Radiocasete._palo(t, Desatascador._color(Rata.ROSA), Vector3(0.05 * i, 0.05, 0.06), Vector3(0.06 * i, 0.05 + 0.02 * lado, 0.125), 0.016)
+		Radiocasete._palo(t, Desatascador._color(Rata.ROSA), Vector3(0.05 * i, 0.06, 0.06), Vector3(0.06 * i, 0.07, 0.125), 0.016)
+	cola.owner = null
+	cola.get_parent().remove_child(cola)
+	cola.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0.185, 0))
+	t.add_child(cola)
 	return t
 
 

@@ -271,6 +271,10 @@ func disparo() -> void:
 	_mira.disparo()
 
 
+func cargando(k: float) -> void:
+	_mira.cargar(k)
+
+
 func herida() -> void:
 	_rojo.color.a = 0.4
 

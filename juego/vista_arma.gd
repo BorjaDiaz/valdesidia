@@ -258,9 +258,17 @@ func girar_balon(si: bool) -> float:
 	return _patio.girar(si)
 
 
-## Dispara el desatascador. Devuelve los segundos hasta que sale.
-func desatascar() -> float:
-	return _tubos.disparar()
+## El Morreo coge presión mientras se mantiene el botón.
+func cargar_tubos() -> void:
+	_tubos.cargar()
+
+
+func presion_tubos() -> float:
+	return _tubos.presion()
+
+
+func descargar_tubos() -> void:
+	_tubos.descargar()
 
 
 func salen_desatascadores(cuantos: int) -> void:

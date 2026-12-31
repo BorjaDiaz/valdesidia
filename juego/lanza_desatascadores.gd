@@ -2,7 +2,8 @@
 class_name LanzaDesatascadores
 extends Node3D
 ## El arma en primera persona: tres bajantes de PVC atadas con cinta a una bombona de butano.
-## En normal van en vertical y dispara la de arriba. Con el Morreo se tumba y salen las tres a la vez.
+## En normal van en vertical y dispara la de arriba. Con el Morreo se tumba, coge presión mientras se
+## mantiene el botón y al soltarlo salen las tres a la vez.
 
 signal cargado                     ## Ha asomado otro desatascador
 
@@ -15,7 +16,7 @@ const PASO := 0.112                ## Separación entre tubos
 const BOCA := -0.2
 const ORDEN := [1, 0, 2]           ## Tumbado, el del centro es el primero que sale y se carga
 const TUMBARSE := 0.28             ## Segundos en girar el arma
-const PRESION := 0.42              ## Segundos soltando gas antes del Morreo
+const PRESION := 1.3               ## Segundos hasta tener toda la presión del Morreo
 const ASOMA := 0.16
 
 var quedan := 0
@@ -145,18 +146,20 @@ func _brazo(padre: Node3D, m: Material, delante: float, detras: float, largo: fl
 	padre.add_child(malla)
 
 
-## Devuelve los segundos hasta que salen.
-func disparar() -> float:
-	if tumbado:
-		_presion = 0.0
-		return PRESION
-	return 0.0
+## Empieza a coger presión.
+func cargar() -> void:
+	_presion = 0.0
+
+
+## Lo cargado que va, de 0 a 1.
+func presion() -> float:
+	return clampf(_presion / PRESION, 0.0, 1.0)
 
 
 ## Lo llama el jugador cuando salen de verdad.
 func salir(cuantos: int) -> void:
+	_culatazo = 0.45 + 0.75 * presion() if tumbado else 1.0
 	_presion = -1.0
-	_culatazo = 1.0
 	for i in cuantos:
 		var tubo: int = ORDEN[i] if tumbado else 0
 		_fuera[tubo] = 0.0
@@ -169,6 +172,10 @@ func tumbar(si: bool) -> float:
 	for i in 3:
 		_espera[i] = TUMBARSE if i > 0 else 0.0
 	return TUMBARSE + ASOMA
+
+
+func descargar() -> void:
+	_presion = -1.0
 
 
 func cancelar() -> void:
@@ -211,7 +218,7 @@ func _colocar(g: float) -> void:
 	if _presion >= 0.0:
 		# Cogiendo presión: tiembla cada vez más y se echa atrás
 		var p := minf(_presion / PRESION, 1.0)
-		_tubos.position += Vector3(sin(_reloj * 95.0), cos(_reloj * 83.0), 0) * 0.007 * p + Vector3(0, -0.01, 0.05) * p
+		_tubos.position += Vector3(sin(_reloj * 95.0), cos(_reloj * 83.0), 0) * (0.002 + 0.008 * p * p) + Vector3(0, -0.015, 0.09) * p
 	for i in 3:
 		var f: float = _fuera[i]
 		# Sale con un rebotito, como un tapón

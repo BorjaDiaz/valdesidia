@@ -43,13 +43,10 @@ static func dibujar() -> Node3D:
 
 ## Las dos nalgas con su raja, el ojete, las ubres y la Cola, en su sitio de la vaca entera.
 static func _grupa(padre: Node3D) -> void:
-	var fuera := _corte(CAMPANA, CORTES[-1])
-	var nalgas := _corte(CAMPANA, Vector4(0.185, 0.17, 0.585, 0.475))
-	for i: int in [0, 6]:
-		nalgas[i].z = 0.385        # la raja
-	_facetas(padre, BLANCO, [fuera, nalgas], Vector3(0, 0.59, 0.3), Vector3(0, 0.6, 0.375))
-	_prisma(padre, ROSA, Vector3(0, 0.6, 0.37), Vector3(0, 0.6, 0.445), 0.082, 0.062, 8)
-	_prisma(padre, OJETE, Vector3(0, 0.6, 0.44), Vector3(0, 0.6, 0.452), 0.04, 0.034, 8)
+	for lado: float in [-1.0, 1.0]:
+		_nalga(padre, lado)
+	_prisma(padre, ROSA, Vector3(0, 0.6, 0.37), Vector3(0, 0.6, 0.487), 0.085, 0.06, 8)
+	_prisma(padre, OJETE, Vector3(0, 0.6, 0.48), Vector3(0, 0.6, 0.494), 0.04, 0.034, 8)
 	# Ubres: cuelgan por debajo y se ven desde atrás
 	_prisma(padre, UBRE, Vector3(0, 0.36, 0.23), Vector3(0, 0.235, 0.25), 0.15, 0.085, 7)
 	for i in 4:
@@ -61,6 +58,22 @@ static func _grupa(padre: Node3D) -> void:
 	padre.add_child(cola)
 	_prisma(cola, NEGRO, Vector3(0, 0.02, -0.02), Vector3(0, -0.09, 0.055), 0.03, 0.026, 5)
 	_prisma(cola, NEGRO, Vector3(0, -0.075, 0.05), Vector3(0, -0.2, 0.075), 0.026, 0.05, 5)
+
+
+## Media bola de caras planas, bien salida hacia atrás. La raja es donde se juntan las dos.
+static func _nalga(padre: Node3D, lado: float) -> void:
+	var anillos: Array[PackedVector3Array] = []
+	for i in 6:
+		var a := (i - 1.6) * 0.44
+		var anillo := PackedVector3Array()
+		for j in 10:
+			var b := TAU * (j + 0.5) / 10.0
+			anillo.append(Vector3(0.15 * lado + 0.182 * cos(a) * cos(b), 0.575 + 0.235 * cos(a) * sin(b), 0.33 + 0.24 * sin(a)))
+		anillos.append(anillo)
+	var negras: Array[Vector3i] = []
+	if lado > 0.0:
+		negras = [Vector3i(1, 1, 0), Vector3i(2, 1, 0), Vector3i(2, 0, 0), Vector3i(1, 0, 0), Vector3i(3, 1, 1), Vector3i(1, 2, 2)]
+	_facetas(padre, BLANCO, anillos, Vector3(0.15 * lado, 0.575, 0.1), Vector3(0.15 * lado, 0.575, 0.575), negras)
 
 
 static func _pata(padre: Node3D, nombre: String, donde: Vector3, largo: float) -> Node3D:
@@ -82,8 +95,10 @@ static func culo() -> Node3D:
 	g.scale = Vector3.ONE * 0.8
 	g.position = Vector3(0, -0.6, -0.36) * 0.8
 	t.add_child(g)
-	_facetas(g, BLANCO, [_corte(CAMPANA, CORTES[-2]), _corte(CAMPANA, CORTES[-1])], Vector3(0, 0.6, 0.2), Vector3(0, 0.59, 0.37))
+	# Solo un poco de lomo por dentro del tubo, más bajo que las nalgas para que se vea la raja
+	_prisma(g, BLANCO, Vector3(0, 0.55, 0.12), Vector3(0, 0.56, 0.36), 0.2, 0.17, 10)
 	_grupa(g)
+	(g.get_node("Cola") as Node3D).position = Vector3(0, 0.71, 0.36)      # sale de la raja
 	for lado: float in [-1.0, 1.0]:
 		_pata(g, "Pata%d" % (2 if lado < 0 else 3), Vector3(0.17 * lado, 0.47, 0.28), 0.75).rotation.z = 1.1 * lado
 	return t

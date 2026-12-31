@@ -17,7 +17,7 @@ const NIVEL := {
 	lanzar_ardiendo = -8, estampar = -14, festin = -8, punado = -8, cinta = -8, dardo_da = -8,
 	plas_fuerte = -7, muerte_pavo = -7, pisoton = -7, ventosa = -7, botijo = -7, despegar = -7, prender = -7, hurgar = -7, llenar = -7,
 	pedorron = -6, encasquetar = -6, mordisco = -6,
-	estallido = -7, gas = -5, ruleta = -12, churro = -5,
+	estallido = -7, gas = -8, ruleta = -12, churro = -5,
 	bazucazo = -6, chut = -4, ahogado = -4, lanzar = -4, recoger = -4, churro_da = -4,
 	estallido_vaca = -6, misil_da = -3, golpe_vaca = -3, eructo = -3,
 	chut_fuerte = -2,
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_efectos["ventosa"] = [load("res://sonidos/ventosa_1.wav"), load("res://sonidos/ventosa_2.wav"), load("res://sonidos/ventosa_3.wav")]
 	_efectos["despegar"] = load("res://sonidos/despegar_1.wav")
 	_efectos["encajar"] = _crear(0.045, 420.0, 760.0, 0.25, 0.3)
-	_efectos["gas"] = _crear_gas()
+	_efectos["gas"] = _crear_gas(LanzaDesatascadores.PRESION)
 	_efectos["punado"] = load("res://sonidos/punado_1.wav")
 	_efectos["crujido"] = [load("res://sonidos/crujido_1.wav"), load("res://sonidos/crujido_2.wav"), load("res://sonidos/crujido_3.wav")]
 	_efectos["prender"] = load("res://sonidos/prender_1.wav")
@@ -288,8 +288,8 @@ func _crear_plas(tono: float, fuerza: float) -> AudioStreamWAV:
 
 
 ## La bombona soltando gas antes del Morreo: siseo que sube de tono y de volumen.
-func _crear_gas() -> AudioStreamWAV:
-	var n := int(0.44 * FRECUENCIA)
+func _crear_gas(dura: float) -> AudioStreamWAV:
+	var n := int(dura * FRECUENCIA)
 	var onda := PackedFloat32Array()
 	onda.resize(n)
 	var bajo := 0.0
@@ -299,7 +299,7 @@ func _crear_gas() -> AudioStreamWAV:
 		var f := 2.0 * sin(PI * lerpf(1300.0, 3000.0, t) / FRECUENCIA)
 		bajo += f * banda
 		banda += f * (randf_range(-1.0, 1.0) - bajo - 0.55 * banda)
-		onda[i] = banda * (0.25 + 0.75 * t) * minf(t * 12.0, 1.0) * minf((n - i) / 200.0, 1.0)
+		onda[i] = banda * (0.25 + 0.75 * t) * minf(t * 25.0, 1.0) * minf((n - i) / 200.0, 1.0)
 	return _normalizar(onda, 0.45)
 
 

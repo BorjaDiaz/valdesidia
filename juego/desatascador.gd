@@ -2,14 +2,14 @@ class_name Desatascador
 extends Node3D
 ## Desatascador en vuelo. Va recto y muy rápido, y se queda pegado justo donde da.
 ## Si da en la cara, se la tapa al enemigo, que corre a ciegas un par de segundos.
-## En el gorro, la nuca, las patas o donde sea, solo se queda pegado. El del Morreo pega más.
+## En el gorro, la nuca, las patas o donde sea, solo se queda pegado. El del Morreo pega según lo cargado que vaya.
 ##
 ## En sus ejes propios la ventosa mira a -Z y el palo sale hacia +Z.
 
 const VELOCIDAD := 42.0
 const CAIDA := 3.0                 ## Gravedad suave: casi va en línea recta
 const DANO := 1
-const DANO_MORREO := 2
+const DANO_MORREO := [1, 2, 3]     ## Sin cargar, a medias y a tope
 const CIEGO := 2.0                 ## Segundos con la cara tapada
 const DE_FRENTE := 0.45            ## Cuánto hay que dar por delante en la cabeza para que sea la cara
 const NO_ES_CARA := [&"Gorro", &"Vuelta"]
@@ -22,6 +22,8 @@ const MENEO_FRENO := 3.2           ## Más alto, se para antes
 const VIDA := 3.0
 
 var morreo := false                ## Se decide antes de añadirlo a la escena
+var fuerza := 1.0                  ## Lo cargado que iba el Morreo, de 0 a 1
+var cae := CAIDA
 var velocidad := Vector3.ZERO
 var _dibujo: Node3D
 var _estado := "vuela"             ## vuela, pegado o cae
@@ -114,7 +116,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _volar(delta: float) -> void:
-	velocidad.y -= CAIDA * delta
+	velocidad.y -= cae * delta
 	var paso := velocidad * delta
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _bola
@@ -200,7 +202,7 @@ func _pegar_a_enemigo(golpe: Dictionary) -> void:
 		reparent(pieza)
 	if en_cara:
 		quien.call("cegar", CIEGO)
-	quien.call("recibir_dano", DANO_MORREO if morreo else DANO, rumbo)
+	quien.call("recibir_dano", _dano(), rumbo)
 
 
 ## La cara es la parte de delante de la cabeza, sin contar el gorro.
@@ -222,7 +224,11 @@ func _pegar_a_pared(contra: Node3D, punto: Vector3, normal: Vector3) -> void:
 	if contra:
 		reparent(contra)
 	if contra and contra.has_method("recibir_dano"):
-		contra.call("recibir_dano", DANO_MORREO if morreo else DANO, rumbo)
+		contra.call("recibir_dano", _dano(), rumbo)
+
+
+func _dano() -> int:
+	return DANO_MORREO[int(fuerza * 2.0)] if morreo else DANO
 
 
 ## Deja de volar y devuelve hacia dónde iba.

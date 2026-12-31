@@ -83,6 +83,7 @@ func _ready() -> void:
 	_jugador.cambio.connect(func() -> void: _ui.actualizar(_jugador))
 	_jugador.herido.connect(_ui.herida)
 	_jugador.disparo.connect(_ui.disparo)
+	_jugador.cargando.connect(_ui.cargando)
 	_jugador.caido.connect(_al_caer)
 	_jugador.modo_cambiado.connect(_al_cambiar_modo)
 	_ui.repetir.connect(_repetir)

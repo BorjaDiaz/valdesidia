@@ -1,6 +1,7 @@
 class_name Mira
 extends Control
 ## Cruceta de cuatro trazos cortos. Se separa un poco al disparar y destella al acertar.
+## Mientras se carga un tiro, un arco alrededor se va llenando.
 
 const LARGO := 6.0
 const HUECO := 4.0
@@ -17,6 +18,7 @@ void fragment() {
 
 var _separacion := 0.0
 var _destello := 0.0
+var _carga := 0.0                  ## El arco de presión del Morreo, de 0 a 1
 
 
 func _init() -> void:
@@ -35,6 +37,11 @@ func disparo() -> void:
 
 func acierto() -> void:
 	_destello = 1.0
+
+
+func cargar(k: float) -> void:
+	_carga = k
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -56,3 +63,6 @@ func _draw() -> void:
 		draw_rect(t.grow(1.0), Color(0, 0.08, 0, 0.9))
 	for t in trazos:
 		draw_rect(t.grow(0.5 * _destello), color)
+	if _carga > 0.0:
+		draw_arc(c, 20.0, -PI / 2.0, 1.5 * PI, 40, Color(0, 0.08, 0, 0.55), 6.0)
+		draw_arc(c, 20.0, -PI / 2.0, -PI / 2.0 + TAU * _carga, 40, LIMA.lerp(Color("ff5a2e"), _carga) if _carga < 1.0 else Color("ff3322"), 4.0)

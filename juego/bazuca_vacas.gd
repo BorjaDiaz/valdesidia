@@ -163,7 +163,7 @@ func animar(delta: float) -> void:
 	_cabezas[0].scale = Vector3.ONE * TALLA_CABEZA * lerpf(0.55, 1.0, minf(f * 1.5, 1.0))
 	# El culo apunta al enemigo. Lo menea, con la cola levantada hacia el lado contrario a la cruceta
 	_cabezas[1].visible = _cual == 1 and f > 0.03
-	_cabezas[1].position = BOCA + Vector3(0.022 * sin(_reloj * 5.0), 0.06 * bote, lerpf(0.25, -0.09, bote))
+	_cabezas[1].position = BOCA + Vector3(0.022 * sin(_reloj * 5.0), 0.085 * bote, lerpf(0.25, -0.1, bote))
 	_cabezas[1].rotation = Vector3(0.0, PI + 0.2 * sin(_reloj * 5.0), 0.1 * sin(_reloj * 5.0))
 	_cabezas[1].scale = Vector3.ONE * TALLA_CULO * lerpf(0.55, 1.0, minf(f * 1.5, 1.0))
 	(_cabezas[1].get_node("Grupa/Cola") as Node3D).rotation = Vector3(0, 0, -2.2 + 0.4 * sin(_reloj * 7.5))
