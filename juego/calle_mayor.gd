@@ -35,15 +35,20 @@ const OBSTACULOS := [
 	[Vector3(-2.6, 0.45, -75.0), Vector3(1.6, 0.9, 1.6), "a39a88"],    # palé
 	[Vector3(2.8, 0.65, -76.5), Vector3(1.4, 1.3, 2.4), "6d7a6f"],     # contenedor
 ]
-## Al pasar de cada Z: [z, "decir" o "whatsapp", textos]. Un texto suelto es una clave de Pandilla.FRASES
+## Al pasar de cada Z: [z, "decir" o "whatsapp", textos]. Un texto suelto es una clave de Pandilla.FRASES o de GRUPO
 const MOMENTOS := [
 	[3.0, "whatsapp", "mensaje"],
 	[-1.0, "decir", "salida"],
+	[-6.0, "whatsapp", "plan"],
 	[-15.0, "whatsapp", ["Puri: ¿Qué son esos gritos?", "Loli: Mi marido.", "Puri: Ah, vale."]],
+	[-24.0, "whatsapp", "reclamacion"],
 	[-33.0, "decir", "tele"],
+	[-42.0, "whatsapp", "farola"],
 	[-53.0, "whatsapp", ["Fermín: Que no se muera ningún pavo en plano.", "Fermín: Están facturados como actividad cultural."]],
 	[-57.0, "decir", "pelota"],
+	[-65.0, "whatsapp", "ayuda"],
 	[-78.0, "whatsapp", ["Ayuntamiento: Gran ambiente en la muestra de ave viva."]],
+	[-87.0, "whatsapp", "parte"],
 ]
 
 var _jugador: Jugador

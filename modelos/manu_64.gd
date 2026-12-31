@@ -1,7 +1,8 @@
 @tool
 class_name Manu64
 extends Nino64
-## Manu, nueve años y alma de jubilado: boina, palillo, rebeca, zapatillas de casa y las manos a la espalda.
+## Manu, el de familia pobre: la boina, la rebeca y las zapatillas son heredadas de su abuelo, y de tanto llevarlas
+## se le han puesto sus gestos. El palillo es para que parezca que ha comido.
 
 func _init() -> void:
 	color_parka = Color("8a5f38")

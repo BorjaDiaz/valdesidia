@@ -249,10 +249,11 @@ func sumar(puntos: int) -> void:
 
 
 ## Un mensaje por línea, con el formato "Nombre: texto".
+## Los mensajes hacen cola para que se lean enteros; si vas muy deprisa, se pierden los atrasados.
 func whatsapp(texto: String) -> void:
-	_avisos.clear()
-	_avisos.assign(Array(texto.split("\n")))
-	_aviso_resta = 0.0
+	if _avisos.size() > 2:
+		_avisos.clear()
+	_avisos.append_array(Array(texto.split("\n")))
 
 
 ## Lo nuevo sustituye a lo que quedara por decir, para que no llegue tarde.

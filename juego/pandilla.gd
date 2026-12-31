@@ -15,15 +15,15 @@ const TECLA := KEY_P
 const OTROS: Array[String] = ["Remedios", "Angustias", "Fermín", "Manolo", "Vecina", "Vecino"]
 
 const FRASES := [
-	# Dani, el práctico: solo quiere cambiar la bombilla e irse a cenar
+	# Dani, el normal: dice que no a todo y acaba yendo. Con los nervios le entra hipo
 	{
 		"mensaje": ["Remedios: ¿Alguien ha visto a Dani? Lleva una bombilla."],
 		"salida": ["Remedios: Si te matan, que sea en enero.", "Remedios: Este año todavía cobro la ayuda por ti."],
 		"tele": ["Vecina: ¡Niño! No salgas en la tele con esa pinta."],
-		"pelota": ["Vecino: Aquí está prohibido jugar a la pelota.", "Están atacando los pavos.", "Vecino: Los pavos no pone nada."],
+		"pelota": ["Vecino: Aquí está prohibido jugar a la pelota.", "Están atacando los pa... ¡hip! Los pavos.", "Vecino: Los pavos no pone nada."],
 		"carteles": ["Ya está más limpio que con él."],
-		"final": ["Hay un muerto en la barra.", "Manolo: Lleva ahí desde el vermú. Mientras consuma."],
-		"Bola meada": ["Es limonada."],
+		"final": ["Hay un muerto en la ba... ¡hip! En la barra.", "Manolo: Lleva ahí desde el vermú. Mientras consuma."],
+		"Bola meada": ["Es limo... ¡hip! Limonada."],
 		"Croqueta ardiendo": ["Por fuera quema.", "Por dentro sigue congelada."],
 		"Verbena": ["Vecina: ¡Baja eso, que mañana se trabaja!", "¿Quién?"],
 		"Francotirador": ["Por aquí se ve hasta Cuenca."],
@@ -32,25 +32,25 @@ const FRASES := [
 		"Chocolate hirviendo": ["A la temperatura del bar Manolo.", "Se podrá beber en marzo."],
 		"Supositorio": ["Lo pone en la caja: vía rectal.", "Por delante también funciona."],
 		"balon": ["Un balón de los duros.", "Este dejó sin hijos al profesor de gimnasia."],
-		"desatascador": ["El desatascador del bar Manolo.", "Está sin estrenar. Eso explica el baño."],
+		"desatascador": ["Yo eso no lo toco.", "Está sin estrenar. Eso explica el baño."],
 		"radiocasete": ["El radiocasete de la peña.", "La cinta lleva dentro desde el 92. No sale."],
-		"bazuca": ["Un bazuca con vacas.", "Es de una subvención para la ganadería."],
+		"bazuca": ["No pienso usar un bazuca con vacas.", "Bueno. Una vaca."],
 		"muneco": ["Un muñeco de mi abuelo.", "Le aprietas la barriga y hace lo mismo que él."],
 		"churrera": ["La churrera de las fiestas.", "El aceite es el mismo desde el 2003."],
-		"dardos": ["Una Pupamatic, del bazar.", "La retiraron en doce países. Aquí la rebajaron."],
+		"dardos": ["Una Pupamatic. La retiraron en doce países.", "Yo solo venía a cambiar una bombilla. Trae."],
 		"gallina": ["La gallina de mi abuela.", "Pone sola. Solo hay que apretar."],
 		"tupper": ["Croquetas de la boda de mi prima.", "Ya se ha divorciado dos veces."],
 	},
-	# Lucía, la mandona: nieta de Angustias, la de la ventanilla. Usa las normas para salirse con la suya
+	# Lucía, la que discute por lo justo: nieta de Angustias, la de la ventanilla. Prefiere tener razón a salvarse
 	{
 		"mensaje": ["Angustias: ¿Alguien ha visto a mi nieta? Se ha llevado la carpeta."],
 		"salida": ["Angustias: Si te matan, trae el justificante.", "Angustias: Sin justificante no es muerte. Es ausencia."],
 		"tele": ["Vecina: ¡Niña! No salgas en la tele con esa pinta."],
 		"pelota": ["Vecino: Aquí está prohibido jugar a la pelota.", "Artículo siete. También prohíbe tender ahí.", "Vecino: Juega, juega."],
 		"carteles": ["Propaganda fuera de plazo. Retirada."],
-		"final": ["Ese señor lleva dos días muerto.", "Manolo: Y sin pedir la cuenta."],
+		"final": ["Ese señor lleva dos días muerto. Quiero la hoja de reclamaciones.", "Manolo: La tiene él."],
 		"Bola meada": ["Consta como limonada."],
-		"Croqueta ardiendo": ["Lleva un aviso de que quema.", "Lo he puesto yo. Después."],
+		"Croqueta ardiendo": ["Quema. Lo advierte la caja.", "Lo he escrito yo. Después."],
 		"Verbena": ["Vecina: ¡Baja eso, que mañana se trabaja!", "Tengo permiso hasta las doce. Lo he firmado yo."],
 		"Francotirador": ["Desde aquí se ven tres infracciones."],
 		"De culo": ["Así se entra en una reunión de vecinos."],
@@ -67,7 +67,7 @@ const FRASES := [
 		"gallina": ["Una gallina sin registrar.", "Si alguien pregunta, es un familiar."],
 		"tupper": ["Croquetas sin fecha de caducidad.", "No es que no caduquen. Es que no lo pone."],
 	},
-	# Álvaro, el listillo: hijo de Fermín, el concejal. De todo saca tajada
+	# Álvaro, el egoísta que manipula: hijo de Fermín, el concejal. Vende a sus amigos y se ofende si se enteran
 	{
 		"mensaje": ["Fermín: ¿Alguien ha visto a mi hijo? Lleva mi tarjeta."],
 		"salida": ["Fermín: Si te matan, que no salga mi apellido.", "Fermín: Usa el de tu madre."],
@@ -83,43 +83,52 @@ const FRASES := [
 		"Abuelo de la siesta": ["Ocho horas pegado al mismo sitio.", "Este acaba de asesor."],
 		"Chocolate hirviendo": ["El chocolate lo pagó el Ayuntamiento.", "Seis mil euros. Hay dos tazas."],
 		"Supositorio": ["Es como la tasa de basuras.", "Primero te dicen que no lo vas a notar."],
-		"balon": ["Un balón firmado.", "Por el que me lo vendió."],
+		"balon": ["Un balón de Manu.", "Se lo guardo yo. Por si se lo roban."],
 		"desatascador": ["El desatascador del bar Manolo.", "Pieza única. Empezamos en cien."],
 		"radiocasete": ["El radiocasete de la peña.", "Lo alquilo por horas. Por apagarlo cobro el doble."],
 		"bazuca": ["Un bazuca con vacas.", "En la factura pone «material de oficina»."],
 		"muneco": ["El muñeco de un abuelo.", "Lo hemos empadronado. Ya vota."],
 		"churrera": ["La churrera de las fiestas.", "Lleva tres años alquilada. Comprarla era más barato."],
 		"dardos": ["Una Pupamatic, del bazar.", "Las trajo mi tío. En la aduana pone «vacunas»."],
-		"gallina": ["La gallina de una vecina.", "Se la he cambiado por una promesa."],
+		"gallina": ["La gallina de la abuela de Dani.", "Él cree que se ha perdido."],
 		"tupper": ["Croquetas de una boda.", "Sobraron doscientas. Se cobraron cuatrocientas."],
 	},
-	# Manu, nueve años y alma de jubilado: se ha criado en el bar de su tío Manolo
+	# Manu, el de familia pobre: viste de su abuelo y come en el bar de su tío Manolo. No se queja, informa
 	{
 		"mensaje": ["Manolo: ¿Alguien ha visto a mi sobrino? Hoy le toca cerrar."],
 		"salida": ["Manolo: Si te matan, que sea antes de las ocho.", "Manolo: A partir de esa hora se me llena."],
-		"tele": ["Vecina: ¡Niño! No salgas en la tele con esa pinta.", "Señora, yo a su edad ya no miraba por la ventana."],
-		"pelota": ["Vecino: Aquí está prohibido jugar a la pelota.", "Y hacen bien. A mi edad ya no se juega.", "Vecino: ¿Cuántos tienes?", "Nueve."],
-		"carteles": ["Este en el bar no tiene crédito."],
-		"final": ["¿Ese sigue muerto?", "Manolo: Desde el vermú.", "Pues ponle otro."],
-		"Bola meada": ["De esto en el bar se cobra a uno cincuenta."],
-		"Croqueta ardiendo": ["Esto no es quemar.", "Quemar, quemaba el brasero."],
-		"Verbena": ["Vecina: ¡Baja eso, que mañana se trabaja!", "En el 92 esto no le molestaba a nadie.", "Vecina: Tú no habías nacido."],
-		"Francotirador": ["Yo de lejos veo bien.", "Lo que no veo son las cuentas."],
-		"De culo": ["Así se aparcaba antes."],
-		"Abuelo de la siesta": ["Este hombre sabe vivir.", "Que nadie lo despierte. Bueno."],
-		"Chocolate hirviendo": ["Esto sí es chocolate.", "El de ahora se puede tragar."],
-		"Supositorio": ["Antes te lo curaban todo con esto.", "O te curabas o te callabas."],
-		"balon": ["Un balón de los de antes.", "Con uno de estos perdió mi tío el oído. Y el partido."],
+		"tele": ["Vecina: ¡Niño! No salgas en la tele con esa pinta.", "Esta pinta era de mi abuelo."],
+		"pelota": ["Vecino: Aquí está prohibido jugar a la pelota.", "Yo no tengo pelota.", "Vecino: ¿Y esa?", "De su hijo."],
+		"carteles": ["Con cuatro de estos mi madre ha puesto el techo."],
+		"final": ["¿Ese señor se va a acabar las bravas?", "Manolo: Está muerto.", "Por eso pregunto."],
+		"Bola meada": ["En mi casa a esto lo llaman agua caliente."],
+		"Croqueta ardiendo": ["En mi casa esto es la calefacción.", "Luego se cena."],
+		"Verbena": ["Vecina: ¡Baja eso, que mañana se trabaja!", "¿Dónde? Es para mi padre."],
+		"Francotirador": ["Desde aquí se ve la tele del vecino.", "En casa la vemos así."],
+		"De culo": ["Esta vaca tiene cuadra propia.", "Las hay con suerte."],
+		"Abuelo de la siesta": ["Este tiene silla.", "En mi casa vamos por turnos."],
+		"Chocolate hirviendo": ["En casa lo tomamos por Reyes.", "Una taza. Somos cinco."],
+		"Supositorio": ["En casa tenemos uno.", "Lo guardamos para algo grave."],
+		"balon": ["Un balón de verdad.", "El mío era una lata. También dolía."],
 		"desatascador": ["El desatascador de mi tío.", "Los domingos hace de cucharón."],
-		"radiocasete": ["Esto sí es un aparato.", "Pesa. Lo bueno pesa."],
-		"bazuca": ["Un bazuca con vacas.", "Una vaca de las de ahora no llega ni a la esquina."],
-		"muneco": ["Un muñeco de un abuelo.", "Por fin alguien de mi edad."],
-		"churrera": ["La churrera de las fiestas.", "El churro de antes salía más recto."],
-		"dardos": ["Plástico.", "La de madera te dejaba tuerto, pero duraba."],
-		"gallina": ["Una gallina.", "La única que madruga en esta calle."],
-		"tupper": ["Croquetas del mes pasado.", "Ahora es cuando empiezan a estar buenas."],
+		"radiocasete": ["Un radiocasete con pilas.", "El nuestro era sin."],
+		"bazuca": ["Un bazuca con vacas.", "Tanta carne solo la había visto en un folleto."],
+		"muneco": ["Un muñeco de un abuelo.", "El mío es de verdad. De su pensión comemos cinco."],
+		"churrera": ["La churrera de las fiestas.", "El aceite me lo llevo. Todavía vale."],
+		"dardos": ["Una Pupamatic. La pedí hace cuatro años.", "Me trajeron la caja."],
+		"gallina": ["Una gallina.", "No le he puesto nombre. Por si acaso."],
+		"tupper": ["Croquetas del mes pasado.", "En mi casa a eso lo llaman recién hechas."],
 	},
 ]
+
+## El grupo de los cuatro: sale igual juegues con quien juegues. Se lanzan desde CalleMayor.MOMENTOS
+const GRUPO := {
+	"plan": ["Dani: Voy a cambiar una bombilla. Nada más.", "Álvaro: Tengo un plan.", "Lucía: ¿Quién cobra?", "Álvaro: Eso es de la segunda parte."],
+	"reclamacion": ["Lucía: Le he puesto una reclamación a un pavo.", "Dani: ¿Y qué ha dicho?", "Lucía: Tiene quince días."],
+	"farola": ["Dani: Manu, ¿en tu casa hay luz?", "Manu: Nos la da la farola.", "Dani: Lleva fundida desde 2009.", "Manu: Ya. Pero es gratis."],
+	"ayuda": ["Manu: Nos han denegado la ayuda de la luz.", "Lucía: ¿Por qué?", "Manu: Piden un recibo de la luz."],
+	"parte": ["Álvaro: He vendido vuestra parte.", "Dani: ¿Qué parte?", "Álvaro: Ya ninguna."],
+}
 
 static var quien := 0              ## Con quién se juega. Se mantiene al reiniciar el mapa
 
@@ -138,6 +147,8 @@ static func siguiente() -> void:
 
 ## Lo que dice el protagonista en esa situación, con los nombres puestos. Vacío si no tiene nada que decir.
 static func frases(clave: String) -> Array:
+	if GRUPO.has(clave):
+		return GRUPO[clave]
 	return FRASES[quien].get(clave, []).map(func(f: String) -> String:
 		return f if f.get_slice(": ", 0) in OTROS else "%s: %s" % [nombre(), f])
 
