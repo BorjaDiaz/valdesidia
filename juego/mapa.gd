@@ -113,7 +113,7 @@ func rastro(metros: float) -> Vector3:
 	return antes
 
 
-func _poner_amigo(quien: int, donde: Vector3) -> void:
+func _poner_amigo(quien: int, donde: Vector3) -> Amigo:
 	var a := Amigo.new()
 	a.quien = quien
 	a.jugador = _jugador
@@ -121,6 +121,7 @@ func _poner_amigo(quien: int, donde: Vector3) -> void:
 	a.position = donde
 	a.encontrado.connect(_al_encontrar.bind(a))
 	add_child(a)
+	return a
 
 
 func _al_encontrar(_quien: int, a: Amigo) -> void:

@@ -14,6 +14,7 @@ const CADA := 4.2                  ## Segundos entre bola y bola
 var quien := 1                     ## Índice en Pandilla
 var jugador: Jugador
 var mapa: Mapa
+var cerca := CERCA                 ## A qué distancia te ve llegar
 var puesto := -1                   ## Su sitio en la fila; -1 mientras espera
 var _modelo: PersonajeInvierno64
 var _reloj := 0.0
@@ -34,12 +35,18 @@ func _process(delta: float) -> void:
 	falta.y = 0.0
 	if puesto < 0:
 		_girar(falta, delta * 3.0)
-		if falta.length() < CERCA and jugador.vivo:
+		if falta.length() < cerca and jugador.vivo:
 			encontrado.emit(quien)
 		return
 	_charla -= delta
-	if _charla > 0.0 and falta.length() < CERCA + 1.0:
+	if _charla > 0.0 and falta.length() < cerca + 2.0:
+		# Se acerca a hablar y se te planta delante
 		_girar(falta, delta * 6.0)
+		if falta.length() > 2.8:
+			global_position += falta.normalized() * 5.0 * delta
+			_estado("run")
+		else:
+			_estado("idle")
 		return
 	if _tirando > 0.0:
 		_tirar(delta)
@@ -65,9 +72,9 @@ func _seguir(delta: float) -> void:
 	var meta: Vector3 = mapa.rastro(1.7 + SEPARACION * puesto)
 	var hueco := meta - global_position
 	hueco.y = 0.0
-	var cerca := global_position - jugador.global_position
-	cerca.y = 0.0
-	if cerca.length() < 1.1:
+	var aparte := global_position - jugador.global_position
+	aparte.y = 0.0
+	if aparte.length() < 1.1:
 		# El jugador recula: se aparta para no metérsele en la cámara
 		var lado := jugador.global_basis.z + jugador.global_basis.x * (0.8 if puesto % 2 else -0.8)
 		global_position += Vector3(lado.x, 0, lado.z).normalized() * 4.0 * delta

@@ -36,7 +36,7 @@ const CASAS := [
 	[108, -FACHADA, "S", 9.0, 5.6, "d98aa8", "3f7d5a", "", "", 2, true],
 	[131, -FACHADA, "S", 9.0, 5.6, "e6d9a8", "3a4fa0", "", "", 2, true],
 	[150 + FACHADA, 22, "O", 9.0, 3.5, "b06fc0", "f3efe2", "PELUQUERÍA LOLI", "ffe14a", 1, false],
-	[150 - FACHADA, 40, "E", 8.0, 5.6, "f0a04a", "8a5a34", "", "", 2, true],
+	[150 - FACHADA, 40, "E", 6.4, 2.9, "b9ab93", "6f7f86", "", "", 1, true],
 	[150 + FACHADA, 48, "O", 11.0, 3.8, "7d6a4a", "3f5147", "PEÑA EL CARTUCHO", "f3efe2", 1, false],
 	[150 + FACHADA, 68, "O", 8.0, 5.8, "9fc06a", "7a3b2e", "", "", 2, true],
 	[124, 85 - FACHADA, "S", 9.0, 3.8, "3f86c0", "f3efe2", "AUTOESCUELA", "ffe14a", 1, false],
@@ -45,8 +45,8 @@ const CASAS := [
 	[131, 130 - FACHADA, "S", 9.0, 3.8, "7a4fa0", "f2c21c", "VIDEOCLUB", "ffe14a", 1, false],
 	[150 + FACHADA, 148, "O", 8.0, 5.6, "6fb0a0", "8a5a34", "", "", 2, true],
 ]
-## Dónde espera cada amigo. Salen por orden los tres con los que no juegas.
-const ESPERAN := [[13.5, 43.0], [112.0, 3.0], [146.5, 27.0]]
+## La casa de cada uno, en el orden de Pandilla: [u, d de la puerta, hacia dónde mira]. Los amigos esperan delante.
+const HOGARES := [[FACHADA, 27, "O"], [62, 45 - FACHADA, "S"], [114, FACHADA, "N"], [150 - FACHADA, 40, "E"]]
 
 const EN_CASA: Array[String] = ["Madre", "Angustias", "Fermín", "Manolo"]
 const SALUDOS := [
@@ -69,11 +69,9 @@ func _ready() -> void:
 	_campo()
 	_barranco()
 	_empezar()
-	var sitio := 0
 	for i in Pandilla.NOMBRES.size():
 		if i != Pandilla.quien:
-			_poner_amigo(i, _p(ESPERAN[sitio][0], ESPERAN[sitio][1]))
-			sitio += 1
+			_poner_amigo(i, _ante_casa(i, 2.6)).cerca = 9.5          # sale a tu encuentro aunque vayas por el centro de la calle
 	var yo := Pandilla.nombre()
 	var casa := EN_CASA[Pandilla.quien]
 	_avisos_sitio = [
@@ -215,6 +213,8 @@ func _pueblo() -> void:
 	var o := Obra.new(12)
 	for c: Array in CASAS:
 		_casa(o, c)
+	for i in HOGARES.size():
+		_buzon(o, i)
 	for lado: float in [-1.0, 1.0]:
 		_cerrar(o, lado)
 	# El principio, tapiado
@@ -225,6 +225,10 @@ func _pueblo() -> void:
 		var va := (_p(c[1][0], c[1][1]) - _p(c[0][0], c[0][1])).normalized()
 		o.tablon(_p(c[0][0], c[0][1]) + va * (CIERRE - 0.7), atan2(-va.x, -va.z), "OBRAS\ndesde 2009")
 	_parada(o)
+	# La de Manu, con remiendos y una ventana de cartón
+	for t: Array in [[-1.2, 2.3, 0.9, 0.5, "9a8b72", 0.1], [2.75, 0.8, 0.7, 0.9, "8f7f68", -0.08], [2.05, 1.6, 1.5, 1.25, "b98d57", 0.05]]:
+		o.caja(_ante_casa(3, 0.13, t[0]) + Vector3.UP * t[1], Vector3(t[2], t[3], 0.06), Color(t[4]), Vector3(0, _giro_hacia("E"), t[5]), "madera")
+	o.cono(_ante_casa(3, -2.2, -1.9) + Vector3.UP * 3.2, _ante_casa(3, -2.2, -1.75) + Vector3.UP * 5.1, 0.13, 0.11, Color("8b9196"), 7, "metal")
 	# Señales del paso a nivel
 	for s: float in [-1.0, 1.0]:
 		var p := _p(19.0, 45 + s * 7.6)
@@ -236,7 +240,7 @@ func _pueblo() -> void:
 			o.cono(p + Vector3(0.1, 2.1, z), p + Vector3(0.2, 2.1, z), 0.15, 0.15, Color("c8382e"), 9)
 	for t: Array in [[30, 36], [74, 33], [74, 56], [33, 57], [120, -12], [142, -13], [100, -13], [124, 14], [162, 34], [138, 54], [162, 80], [112, 72], [62, 118], [88, 144], [140, 118], [162, 160], [138, 158]]:
 		_abeto(o, _p(t[0], t[1]))
-	_coche(o, _p(56, 40.6), PI / 2.0, "c8382e")
+	_coche(o, _p(77, 40.6), PI / 2.0, "c8382e")
 	_coche(o, _p(124.5, 8.0), 0.0, "4f7d3f")
 	_coche(o, _p(154.5, 60), 0.0, "e6e2da")
 	_coche(o, _p(92, 89.5), PI / 2.0, "3a6fa8")
@@ -332,6 +336,8 @@ func _cerrar(o: Obra, lado: float) -> void:
 		var paso := a.distance_to(b) / n
 		for k in n:
 			var p := a + va * paso * (k + 0.5)
+			if _ante_fachada(p):
+				continue
 			if _cortada(p):
 				o.caja(p + Vector3.UP * 0.85, Vector3(0.1, 0.35, paso - 0.1), Color("c8382e") if k % 2 else Color("f3efe2"), Vector3(0, giro, 0))
 				o.caja(p + Vector3.UP * 0.4, Vector3(0.1, 0.35, paso - 0.1), Color("f3efe2") if k % 2 else Color("c8382e"), Vector3(0, giro, 0))
@@ -343,11 +349,38 @@ func _cerrar(o: Obra, lado: float) -> void:
 				o.caja(p + Vector3.UP * 0.88, Vector3(0.44, 0.1, paso + 0.02), Color("b5623c"), Vector3(0, giro, 0))
 
 
+## Delante de una casa no va seto: taparía la puerta.
+func _ante_fachada(p: Vector3) -> bool:
+	for c: Array in CASAS:
+		var v := Basis(Vector3.UP, _giro_hacia(c[2])).inverse() * (p - _p(c[0], c[1]))
+		var fin: float = c[3] / 2.0 - 0.5
+		if absf(v.z) < 0.8 and v.x > -fin and v.x < fin + (6.0 if c.size() > 11 else 0.0):
+			return true
+	return false
+
+
 func _cortada(p: Vector3) -> bool:
 	for c: Array in CORTADAS:
 		if Geometry3D.get_closest_point_to_segment(p, _p(c[0][0], c[0][1]), _p(c[1][0], c[1][1])).distance_to(p) < CALZADA / 2.0 + 0.4:
 			return true
 	return false
+
+
+## A tantos metros de la puerta de uno de la pandilla, hacia la calle, y `aparte` hacia un lado.
+func _ante_casa(quien: int, metros: float, aparte := 0.0) -> Vector3:
+	var h: Array = HOGARES[quien]
+	return _p(h[0], h[1]) + Basis(Vector3.UP, _giro_hacia(h[2])) * Vector3(aparte, 0, metros)
+
+
+## Buzón con el nombre, para que se sepa de quién es cada casa.
+func _buzon(o: Obra, quien: int) -> void:
+	var giro := _giro_hacia(HOGARES[quien][2])
+	var b := Basis(Vector3.UP, giro)
+	var p := _ante_casa(quien, 1.7, 2.0)
+	o.cono(p, p + Vector3.UP * 1.0, 0.06, 0.06, Color("6d4c33"), 6, "madera")
+	o.caja(p + Vector3.UP * 1.2, Vector3(1.15, 0.46, 0.5), Color("c8382e"), Vector3(0, giro, 0))
+	o.caja(p + Vector3.UP * 1.45, Vector3(1.22, 0.08, 0.58), Color("8c2f2a"), Vector3(0, giro, 0))
+	o.letrero(Pandilla.NOMBRES[quien].to_upper(), p + b * Vector3(0, 1.2, 0.27), giro, Color("f3efe2"), 0.0038)
 
 
 func _parada(o: Obra) -> void:
