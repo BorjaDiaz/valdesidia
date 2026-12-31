@@ -45,8 +45,6 @@ const CADENCIA_DARDOS := 0.07        ## Automática también
 const CADENCIA_SUPOSITORIO := 0.95
 const GASTA_SUPOSITORIO := 5         ## Lo que cuesta, en dardos
 const CADENCIA_EXPERIMENTO := 0.95
-const CADENCIA_SIN_HOMOLOGAR := 1.9
-const GASTA_SIN_HOMOLOGAR := 3
 const ABRE_DARDOS := 4.4           ## Grados; apuntando, la mitad
 const ABRE_CHURROS := 2.6          ## Grados que se abre la ráfaga; apuntando, la mitad
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
@@ -58,7 +56,7 @@ const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"]
 		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"],
 		["Vacazuca", "De culo"], ["Muñeco del abuelo", "Abuelo de la siesta"],
 		["Churrera", "Chocolate hirviendo"], ["Pupamatic", "Supositorio"],
-		["Prototipo", "Sin homologar"]]
+		["Ratas", "Encoger", "Botijo"]]      # el experimental: lo elige la ruleta
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -122,6 +120,8 @@ var tiene_muneco := false
 var tiene_churrera := false
 var tiene_dardos := false
 var tiene_prototipo := false
+var _ruleta_girada := false        ## La primera vez que lleva el arma experimental, gira sola
+var _girando := false
 var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas, 7 = muñeco del abuelo, 8 = churrera, 9 = Pupamatic, 10 = arma experimental
 var modos := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
@@ -159,6 +159,8 @@ func _ready() -> void:
 	_vista = preload("res://juego/vista_arma.tscn").instantiate()
 	add_child(_vista)
 	_vista.meando.connect(Sonidos.mear)
+	_vista.paso_ruleta.connect(func() -> void: Sonidos.tocar("ruleta"))
+	_vista.ruleta_parada.connect(_al_parar_ruleta)
 	_vista.cargado.connect(func() -> void: Sonidos.tocar("encajar"))
 	_vista.prendida.connect(func() -> void: Sonidos.tocar("prender"))
 
@@ -228,6 +230,9 @@ func elegir_arma(cual: int) -> void:
 	_pelota_en = -1.0
 	_espera = maxf(_espera, 0.2)
 	_vista.cambiar(arma)
+	_girando = false
+	if arma == 10 and not _ruleta_girada:
+		_girar_ruleta()
 	cambio.emit()
 
 
@@ -237,6 +242,11 @@ func alternar_disparo() -> void:
 		return                      # con la bola en el aire no se cambia de idea
 	if MODOS[arma].size() < 2:
 		Sonidos.tocar("sin_balas")
+		return
+	if arma == 10:
+		if not _girando:
+			_girar_ruleta()
+			cambio.emit()
 		return
 	modos[arma] = (modos[arma] + 1) % MODOS[arma].size()
 	if arma == 0:
@@ -263,9 +273,6 @@ func alternar_disparo() -> void:
 	elif arma == 9:
 		_espera = maxf(_espera, _vista.cambiar_dardos(modos[9] == 1))
 		Sonidos.tocar_luego("cargar_dardos", 0.2, Vector3.INF)
-	elif arma == 10:
-		_espera = maxf(_espera, _vista.cambiar_prototipo(modos[10] == 1))
-		Sonidos.tocar_luego("ruleta", 0.12, Vector3.INF)
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -462,8 +469,10 @@ func _disparar() -> void:
 		_espera = CADENCIA_SUPOSITORIO if modos[9] == 1 else CADENCIA_DARDOS
 		_pelota_en = _vista.soltar_dardo()
 		disparo.emit()
-	elif arma == 10 and cargas >= (GASTA_SIN_HOMOLOGAR if modos[10] == 1 else 1):
-		_espera = CADENCIA_SIN_HOMOLOGAR if modos[10] == 1 else CADENCIA_EXPERIMENTO
+	elif arma == 10 and cargas > 0:
+		if _girando:
+			return                      # hasta que no se pare la ruleta, no dispara
+		_espera = CADENCIA_EXPERIMENTO
 		_experimentar()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
@@ -694,33 +703,41 @@ func _soltar_dardo() -> void:
 	cambio.emit()
 
 
-## Sale lo que ponga en la carpeta: ratas, el rayo que encoge o el de los botijos.
-## Sin homologar salen las tres cosas a la vez, en abanico.
+## La ruleta elige el disparo del arma experimental, siempre distinto del que llevaba.
+func _girar_ruleta() -> void:
+	var otros := range(MODOS[10].size())
+	if _ruleta_girada:
+		otros.erase(modos[10])
+	_ruleta_girada = true
+	modos[10] = otros.pick_random()
+	_vista.girar_ruleta(modos[10])
+	_girando = true
+	modo_cambiado.emit("")          # quita el nombre del disparo anterior
+
+
+func _al_parar_ruleta() -> void:
+	_girando = false
+	Sonidos.tocar("premio")
+	modo_cambiado.emit(MODOS[10][modos[10]])
+	cambio.emit()
+
+
+## Sale lo que ha tocado en la ruleta: ratas, el rayo que encoge o el de los botijos.
 func _experimentar() -> void:
-	var cual := _vista.experimento()
+	var cual: String = ArmaExperimental.TIPOS[modos[10]]
 	var boca := camara.global_transform * _vista.origen_pelota(camara.fov)
 	_vista.experimentar()
-	if modos[10] == 1:
-		_soltar_ratas(boca)
-		_soltar_rayo("encoger", -6.0, boca)
-		_soltar_rayo("botijo", 6.0, boca)
-		Rayo.tenir_aire(get_parent(), Color("ffb070"), 0.8)
-		Sonidos.tocar("sobrecarga")
-		velocity += camara.global_basis.z * Vector3(1, 0, 1) * 7.0
-		_temblor = maxf(_temblor, 0.9)
-	elif cual == "ratas":
+	if cual == "ratas":
 		_soltar_ratas(boca)
 		Sonidos.tocar("soltar_ratas")
 		_temblor = maxf(_temblor, 0.25)
 	else:
-		_soltar_rayo(cual, 0.0, boca)
+		_soltar_rayo(cual, boca)
 		Rayo.tenir_aire(get_parent(), Rayo.COLOR[cual])
 		Sonidos.tocar("rayo_" + cual)
 		_temblor = maxf(_temblor, 0.4)
-	if modos[10] == 0:
-		Sonidos.tocar_luego("ruleta", 0.12, Vector3.INF)
 	if not municion_infinita:
-		cargas -= GASTA_SIN_HOMOLOGAR if modos[10] == 1 else 1
+		cargas -= 1
 	cambio.emit()
 
 
@@ -736,12 +753,12 @@ func _soltar_ratas(boca: Vector3) -> void:
 	Sonidos.tocar("rata")
 
 
-func _soltar_rayo(cual: String, grados: float, boca: Vector3) -> void:
+func _soltar_rayo(cual: String, boca: Vector3) -> void:
 	var r := Rayo.new()
 	r.tipo = cual
 	get_parent().add_child(r)
 	r.global_position = camara.global_position
-	r.velocidad = (-camara.global_basis.z).rotated(camara.global_basis.y.normalized(), deg_to_rad(grados)) * Rayo.RAPIDO
+	r.velocidad = -camara.global_basis.z * Rayo.RAPIDO
 	r.apuntar()
 	r.dibujar_desde(boca)
 

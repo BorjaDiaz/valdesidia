@@ -12,7 +12,7 @@ extends Node
 ##   -- muneco, -- abuelo   juega con los pedos desde el principio
 ##   -- churros, -- chocolate   juega con la churrera desde el principio
 ##   -- dardos, -- supositorio   juega con la Pupamatic desde el principio
-##   -- prototipo, -- sinhomologar   juega con el arma experimental desde el principio
+##   -- prototipo   juega con el arma experimental y gira la ruleta cada 6 segundos
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -115,11 +115,11 @@ func _physics_process(delta: float) -> void:
 		_j.elegir_arma(9)
 		if "supositorio" in OS.get_cmdline_user_args() and _j.arma == 9 and _j.modos[9] == 0:
 			_j.alternar_disparo()
-	if "prototipo" in OS.get_cmdline_user_args() or "sinhomologar" in OS.get_cmdline_user_args():
+	if "prototipo" in OS.get_cmdline_user_args():
 		_j.tiene_prototipo = true
 		_j.cargas = maxi(_j.cargas, 6)
 		_j.elegir_arma(10)
-		if "sinhomologar" in OS.get_cmdline_user_args() and _j.arma == 10 and _j.modos[10] == 0:
+		if _j.arma == 10 and fmod(_t, 6.0) < delta:
 			_j.alternar_disparo()
 	var presa: EnemigoPavo = null
 	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
@@ -157,7 +157,8 @@ func _physics_process(delta: float) -> void:
 	var objetivo := atan2(-dir.x, -dir.z)
 	_j.rotation.y = rotate_toward(_j.rotation.y, objetivo, 5.0 * delta)
 	_j.camara.rotation.x = lerpf(_j.camara.rotation.x, atan2(dir.y, Vector2(dir.x, dir.z).length()), 0.2)
-	_pulsar("disparar", (presa != null or tapado) and not _quieto and not espera_baile and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06)
+	_pulsar("disparar", (presa != null or tapado) and not _quieto and not espera_baile and absf(angle_difference(_j.rotation.y, objetivo)) < 0.06
+		and (not tapado or _j.camara.rotation.x > 0.5))       # al cartel se le da mirando arriba: por debajo pasa el tiro
 	# Con enemigos cerca retrocede mientras dispara; si no, sigue la ruta.
 	var plano := falta.normalized()
 	if presa and not _quieto:

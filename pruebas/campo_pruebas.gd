@@ -150,6 +150,8 @@ func _puesto(arma: int) -> void:
 	add_child(muestra)
 	create_tween().set_loops().tween_property(muestra, "rotation:y", TAU, 4.0).from(0.0)
 	var nombres: Array = Jugador.MODOS[arma]
+	if arma == 10:
+		nombres = ["Arma experimental", "Girar la ruleta"]
 	var nombre := _letrero("%s · %s" % [TECLAS[arma], nombres[0]] + ("\nQ · " + nombres[1] if nombres.size() > 1 else ""), sitio + Vector3(0, 1.55, 0), Color.WHITE, 0.0032)
 	nombre.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	# Basta con acercarse para llevarla en la mano

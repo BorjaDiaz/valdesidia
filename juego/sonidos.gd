@@ -74,7 +74,7 @@ func _ready() -> void:
 	_efectos["botijo"] = load("res://sonidos/botijo_1.wav")
 	_efectos["romper_barro"] = [load("res://sonidos/romper_barro_1.wav"), load("res://sonidos/romper_barro_2.wav")]
 	_efectos["pisoton"] = load("res://sonidos/pisoton_1.wav")
-	_efectos["sobrecarga"] = load("res://sonidos/sobrecarga_1.wav")
+	_efectos["premio"] = load("res://sonidos/premio_1.wav")
 	_efectos["ruleta"] = load("res://sonidos/ruleta_1.wav")
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)

@@ -165,6 +165,18 @@ func _mover(delta: float, agarra: bool) -> void:
 			_estado = "corre"
 		velocidad = velocidad.slide(n)
 		paso = (paso * (1.0 - tramo[0])).slide(n)
+	# Si ha quedado metida en algo, la saca: desde dentro ya no choca y se colaría por el suelo
+	q.motion = Vector3.ZERO
+	q.margin = 0.01
+	for i in 2:
+		q.transform.origin = global_position
+		var dentro := espacio.get_rest_info(q)
+		if dentro.is_empty():
+			break
+		var falta: float = RADIO + 0.006 - (global_position - (dentro.point as Vector3)).dot(dentro.normal)
+		if falta <= 0.0:
+			break
+		global_position += (dentro.normal as Vector3) * falta
 
 
 func _buscar(delta: float) -> void:

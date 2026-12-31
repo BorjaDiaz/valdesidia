@@ -232,7 +232,7 @@ func actualizar(j: Jugador) -> void:
 	_cara.paciencia = j.paciencia
 	_vida.text = str(j.paciencia)
 	_icono.arma = j.arma
-	_icono.modo = j.modos[j.arma]
+	_icono.modo = -1 if j._girando and j.arma == 10 else j.modos[j.arma]
 	_municion.visible = j.arma > 0         # la pelota es infinita
 	_municion.text = "∞" if j.municion_infinita else str(j.balas())
 

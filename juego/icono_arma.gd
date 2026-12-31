@@ -95,7 +95,7 @@ func _draw() -> void:
 					draw_circle(c + d * 1.15, 7.0 + g, b[0] if g > 0.0 else Color("e8452c"))
 		return
 	if arma == 10:
-		_probeta(Vector2(58, 30), modo == 1)
+		_probeta(Vector2(58, 30), modo)
 		return
 	var o := Vector2(62, 28)
 	var negro := Color("1b1b20")
@@ -173,20 +173,16 @@ func _supositorio(c: Vector2) -> void:
 	draw_line(c - d * 8 - n * 11, c - d * 8 + n * 11, Color("ff7a1f"), 6.0)
 
 
-## Un matraz con algo dentro. Sin homologar, rojo y saliéndose.
-func _probeta(c: Vector2, a_tope: bool) -> void:
+## Un matraz del color de lo que ha tocado en la ruleta, o gris mientras gira.
+func _probeta(c: Vector2, toca: int) -> void:
 	for b: Array in [[Color.BLACK, 4.0], [Color("dfeaf2"), 0.0]]:
 		var g: float = b[1]
 		draw_rect(Rect2(c + Vector2(-7 - g, -26 - g), Vector2(14 + g * 2, 22 + g)), b[0])
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-7 - g * 0.8, -8), c + Vector2(7 + g * 0.8, -8), c + Vector2(24 + g * 1.6, 21 + g), c + Vector2(-24 - g * 1.6, 21 + g)]), b[0])
-	var agua := Color("ff4a3a") if a_tope else Color("8fe04a")
+	var agua: Color = Color("8a949c") if toca < 0 else ArmaExperimental.COLOR[toca].darkened(0.12)
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 4), c + Vector2(12, 4), c + Vector2(20, 18), c + Vector2(-20, 18)]), agua)
 	for p: Vector2 in [Vector2(-5, 11), Vector2(6, 13), Vector2(1, 7)]:
 		draw_circle(c + p, 2.6, agua.lightened(0.6))
-	if a_tope:
-		for p: Vector3 in [Vector3(-3, -31, 6), Vector3(8, -35, 5), Vector3(-13, -36, 4)]:
-			draw_circle(c + Vector2(p.x, p.y + 8), p.z + 2.5, Color.BLACK)
-			draw_circle(c + Vector2(p.x, p.y + 8), p.z, agua)
 
 
 func _taza(c: Vector2) -> void:

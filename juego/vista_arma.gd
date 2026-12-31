@@ -11,6 +11,8 @@ extends CanvasLayer
 signal meando
 ## Ha asomado otro desatascador
 signal cargado
+signal paso_ruleta
+signal ruleta_parada
 ## Ha encendido otra croqueta
 signal prendida
 
@@ -168,6 +170,8 @@ func _ready() -> void:
 	_vm.add_child(_prototipo)
 	_prototipo.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
 	_prototipo.visible = false
+	_prototipo.paso.connect(paso_ruleta.emit)
+	_prototipo.elegido.connect(ruleta_parada.emit)
 	# La mano de la pelota va aparte: palma arriba y bola suelta encima.
 	_palma = ManoPalma.new()
 	_vm.add_child(_palma)
@@ -368,17 +372,13 @@ func quedan_dardos(cuantos: int) -> void:
 	_dardos.quedan = cuantos
 
 
-## Lo que va a soltar el arma experimental: "ratas", "encoger" o "botijo".
-func experimento() -> String:
-	return ArmaExperimental.TIPOS[_prototipo.toca]
-
-
 func experimentar() -> float:
 	return _prototipo.disparar()
 
 
-func cambiar_prototipo(si: bool) -> float:
-	return _prototipo.cambiar(si)
+## Gira la ruleta hasta que salga `cual`. Devuelve lo que tarda.
+func girar_ruleta(cual: int) -> float:
+	return _prototipo.girar(cual)
 
 
 func quedan_cargas(cuantas: int) -> void:
@@ -418,7 +418,8 @@ func animar(delta: float, movimiento: float, apunta: bool) -> void:
 			_muneco.cancelar()
 			_churrera.cancelar()
 			_dardos.cancelar()
-			_prototipo.cancelar()
+			if _visible != 10:
+				_prototipo.cancelar()      # si la acaba de sacar, la ruleta tiene que seguir
 	elif _visible == 0 and _meada != _meada_pedida:
 		_bajada = minf(_bajada + delta / BAJAR, 1.0)
 		if _bajada >= 1.0:
