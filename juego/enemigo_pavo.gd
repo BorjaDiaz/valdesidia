@@ -376,7 +376,8 @@ func _saltar_de_dolor(delta: float) -> void:
 
 ## Si choca y no avanza, se va hacia un lado; si sigue atascado, prueba el otro.
 func _rodear(frente: Vector3, delta: float) -> Vector3:
-	if is_on_wall() and get_real_velocity().length() < velocidad * 0.5:
+	# Encajado entre dos cosas a la vez no cuenta como pared, pero tampoco avanza
+	if (is_on_wall() or get_slide_collision_count() > 2) and get_real_velocity().length() < velocidad * 0.5:
 		_atasco = minf(_atasco + delta * 4.0, 1.5)
 		if _atasco >= 1.5:
 			_lado = -_lado
