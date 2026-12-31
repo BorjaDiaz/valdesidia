@@ -1,7 +1,7 @@
 class_name NubePedo
 extends Node3D
 ## El pedo del muñeco y del abuelo: un reventón que quita vida al momento y una nube verde que se
-## queda. Al que sigue dentro le dan arcadas y le va quitando corazones. A Paquito no le hace nada.
+## queda. Al que sigue dentro le dan arcadas y le va quitando corazones. Al protagonista no le hace nada.
 
 const GAS := ["9fc23a", "7fa52e", "c3d85a"]
 const RADIO := 2.3

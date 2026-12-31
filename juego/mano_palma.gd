@@ -1,7 +1,7 @@
 @tool
 class_name ManoPalma
 extends Node3D
-## Manopla derecha de una pieza (bloque y pulgar), vista desde los ojos de Paquito.
+## Manopla derecha de una pieza (bloque y pulgar), vista desde los ojos del protagonista.
 ##
 ## Ejes propios, con el origen en el centro de la palma: +Y sale de la palma,
 ## -Z es la punta de los dedos y +X el lado del pulgar. El brazo sale hacia +Z.

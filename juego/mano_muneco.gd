@@ -2,7 +2,7 @@
 class_name ManoMuneco
 extends Node3D
 ## El arma en primera persona. Normal: el muñeco del abuelo agarrado por la barriga, de cara a
-## Paquito, que se lanza por encima del hombro. Secundario: el abuelo dormido sobre la palma.
+## el protagonista, que se lanza por encima del hombro. Secundario: el abuelo dormido sobre la palma.
 
 const SITIO := Vector3(0.24, -0.215, -0.68)
 const GIRO := Vector3(40.0, 8.0, 2.0)
@@ -199,7 +199,7 @@ func _animar_palma() -> void:
 	_mano.doblar(doblez)
 	var palma := _mano.punto(Vector3(-0.012, ManoPalma.ALTURA_PALMA, -0.05))
 	var tumba := _mano.basis.get_rotation_quaternion() * Quaternion.from_euler(GIRO * (PI / 180.0)).inverse()
-	# Dormido en la palma, de cara a Paquito
+	# Dormido en la palma, de cara al protagonista
 	_abuelo.basis = Basis(tumba) * Basis.from_euler(Vector3(0.12, -0.5, 0.03 * sin(_reloj * 2.1))) * Basis.from_scale(Vector3.ONE * 0.42)
 	Abuelo.dormir(_abuelo, fmod(_reloj / 2.8, 1.0))
 	_abuelo.position = palma + _abuelo.basis.y * 0.15

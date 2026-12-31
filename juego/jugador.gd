@@ -1,6 +1,6 @@
 class_name Jugador
 extends CharacterBody3D
-## Paquito en primera persona. Los valores de "sensación" se ajustan aquí arriba.
+## El protagonista en primera persona. Los valores de "sensación" se ajustan aquí arriba.
 
 signal cambio
 signal herido
@@ -16,7 +16,7 @@ const ACELERA_AIRE := 18.0
 const SALTO := 7.6
 const GRAVEDAD := 22.0
 const MARGEN_SALTO := 0.12          ## Permite saltar justo después de un borde o antes de caer
-const OJOS := 0.78                 ## Paquito es un niño: aquí tiene los ojos su modelo
+const OJOS := 0.78                 ## El protagonista es un niño: aquí tiene los ojos su modelo
 const SENSIBILIDAD := 0.0022
 const GIRO_MANDO := 3.2
 const VISION := 80.0

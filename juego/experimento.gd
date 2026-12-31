@@ -1,12 +1,12 @@
 class_name Experimento
 extends Node3D
 ## Lo que le hace el arma experimental a un enemigo mientras dura: "encoger" lo deja diminuto y
-## asustado, muere del primer golpe y Paquito lo aplasta al pisarlo; "botijo" lo convierte en un botijo con patas que
+## asustado, muere del primer golpe y el protagonista lo aplasta al pisarlo; "botijo" lo convierte en un botijo con patas que
 ## corre sin atacar y se rompe del primer golpe. Va colgado del enemigo y lo devuelve a su ser.
 
 const DURA := {encoger = 8.0, botijo = 7.0}
 const TALLA := 0.27                ## A lo que se queda al encoger
-const PISA := 0.72                 ## A esta distancia, Paquito le pone el pie encima
+const PISA := 0.72                 ## A esta distancia, el protagonista le pone el pie encima
 const BARRO := Color("c8693a")
 
 var tipo := "encoger"
@@ -179,7 +179,7 @@ func _encoger(delta: float) -> void:
 		_pisar(j)
 
 
-## Paquito lo pisa: se queda como un sello.
+## El protagonista lo pisa: se queda como un sello.
 func _pisar(j: Jugador) -> void:
 	_fin = true
 	Sonidos.tocar("pisoton", global_position, 14.0)

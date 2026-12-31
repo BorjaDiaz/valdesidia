@@ -7,13 +7,14 @@ extends Node3D
 
 const PAVO := preload("res://modelos/pavo_furioso_64.gd")
 const CAZADOR := preload("res://modelos/personaje_adulto_64.gd")
-const PAQUITO := preload("res://modelos/personaje_invierno_64.gd")
 
 ## [nombre, modelo, alto, x, z]
 const MODELOS := [
 	["Pavo", PAVO, 1.45, -6.0, -9.5],
 	["Cazador", CAZADOR, 1.75, -2.0, -9.5],
-	["Paquito", PAQUITO, 1.4, 2.0, -9.5],
+	# La pandilla
+	["Dani", Pandilla.MODELOS[0], 1.4, 0.3, -9.5], ["Lucía", Pandilla.MODELOS[1], 1.3, 1.7, -9.5],
+	["Álvaro", Pandilla.MODELOS[2], 1.3, 3.1, -9.5], ["Manu", Pandilla.MODELOS[3], 1.3, 4.5, -9.5],
 	# Tres juntos, para lo que afecta a varios a la vez
 	["", PAVO, 1.45, 6.0, -9.5], ["", PAVO, 1.45, 7.3, -9.5], ["", PAVO, 1.45, 6.65, -10.6],
 ]
@@ -71,7 +72,7 @@ func _ready() -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	_ui.actualizar(_jugador)
-	_ui.modo("T: que los pavos ataquen o se queden quietos", 8.0)
+	_ui.modo("Juegas con %s · P: cambiar de protagonista\nT: que los pavos ataquen o se queden quietos" % Pandilla.nombre(), 8.0)
 	for i in Jugador.MODOS.size():
 		_puesto(i)
 	for m: Array in MODELOS:
@@ -83,6 +84,9 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	var tecla := evento as InputEventKey
 	if tecla.pressed and not tecla.echo and tecla.physical_keycode == KEY_T:
 		_que_ataquen(not _atacan)
+	elif Pandilla.toca(evento):
+		Pandilla.siguiente()
+		get_tree().reload_current_scene()
 
 
 func _que_ataquen(si: bool) -> void:

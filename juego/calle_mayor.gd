@@ -35,14 +35,14 @@ const OBSTACULOS := [
 	[Vector3(-2.6, 0.45, -75.0), Vector3(1.6, 0.9, 1.6), "a39a88"],    # palé
 	[Vector3(2.8, 0.65, -76.5), Vector3(1.4, 1.3, 2.4), "6d7a6f"],     # contenedor
 ]
-## Al pasar de cada Z: [z, "decir" o "whatsapp", textos]
+## Al pasar de cada Z: [z, "decir" o "whatsapp", textos]. Un texto suelto es una clave de Pandilla.FRASES
 const MOMENTOS := [
-	[3.0, "whatsapp", ["Remedios: ¿Alguien ha visto a Paquito? Lleva una bombilla."]],
-	[-1.0, "decir", ["Remedios: Si te matan, que sea en enero.", "Remedios: Este año todavía cobro la ayuda por ti."]],
+	[3.0, "whatsapp", "mensaje"],
+	[-1.0, "decir", "salida"],
 	[-15.0, "whatsapp", ["Puri: ¿Qué son esos gritos?", "Loli: Mi marido.", "Puri: Ah, vale."]],
-	[-33.0, "decir", ["Vecina: ¡Niño! No salgas en la tele con esa pinta."]],
+	[-33.0, "decir", "tele"],
 	[-53.0, "whatsapp", ["Fermín: Que no se muera ningún pavo en plano.", "Fermín: Están facturados como actividad cultural."]],
-	[-57.0, "decir", ["Vecino: Aquí está prohibido jugar a la pelota.", "Paquito: Están atacando los pavos.", "Vecino: Los pavos no pone nada."]],
+	[-57.0, "decir", "pelota"],
 	[-78.0, "whatsapp", ["Ayuntamiento: Gran ambiente en la muestra de ave viva."]],
 ]
 
@@ -53,14 +53,7 @@ var _control := Vector3(0, 0.1, 3.0)
 var _tiempo := 0.0
 var _caidas := 0
 var _pavos_muertos := 0
-var _presentada := false
-var _quemada := false
-var _verbena := false
-var _por_la_cola := false
-var _de_culo := false
-var _chocolatada := false
-var _supositorio := false
-var _sentado := false
+var _comentado := {}
 var _carteles := 0
 var _acabado := false
 
@@ -88,7 +81,7 @@ func _ready() -> void:
 	_jugador.modo_cambiado.connect(_al_cambiar_modo)
 	_ui.repetir.connect(_repetir)
 	_ui.actualizar(_jugador)
-	_ui.modo("Q: cambiar disparo", 8.0)
+	_ui.modo("Juegas con %s\nP: cambiar de protagonista · Q: cambiar disparo" % Pandilla.nombre(), 8.0)
 	for p: Array in PAVOS:
 		var e := EnemigoPavo.new()
 		e.objetivo = _jugador
@@ -112,10 +105,11 @@ func _process(delta: float) -> void:
 	_tiempo += delta
 	while _momento < MOMENTOS.size() and _jugador.global_position.z < MOMENTOS[_momento][0]:
 		var m: Array = MOMENTOS[_momento]
+		var textos: Array = Pandilla.frases(m[2]) if m[2] is String else m[2]
 		if m[1] == "decir":
-			_ui.decir(m[2])
+			_ui.decir(textos)
 		else:
-			_ui.whatsapp("\n".join(PackedStringArray(m[2])))
+			_ui.whatsapp("\n".join(PackedStringArray(textos)))
 		_momento += 1
 	if _jugador.vivo and _jugador.global_position.z < FIN - 2.0:
 		_terminar()
@@ -131,52 +125,28 @@ func _al_morir_pavo() -> void:
 
 func _al_cambiar_modo(nombre: String) -> void:
 	_ui.modo(nombre)
-	if nombre == "Bola meada" and not _presentada:
-		_presentada = true
-		_ui.decir(["Paquito: Es limonada."])
-	elif nombre == "Croqueta ardiendo" and not _quemada:
-		_quemada = true
-		_ui.decir(["Paquito: Por fuera quema.", "Paquito: Por dentro sigue congelada."])
-	elif nombre == "Verbena" and not _verbena:
-		_verbena = true
-		_ui.decir(["Vecina: ¡Baja eso, que mañana se trabaja!", "Paquito: ¿Quién?"])
-	elif nombre == "Francotirador" and not _por_la_cola:
-		_por_la_cola = true
-		_ui.decir(["Paquito: Por aquí se ve hasta Cuenca."])
-	elif nombre == "De culo" and not _de_culo:
-		_de_culo = true
-		_ui.decir(["Paquito: Así va la gente al Ayuntamiento."])
-	elif nombre == "Abuelo de la siesta" and not _sentado:
-		_sentado = true
-		_ui.decir(["Paquito: Clavado al de verdad.", "Paquito: Solo se levanta para eso."])
-	elif nombre == "Chocolate hirviendo" and not _chocolatada:
-		_chocolatada = true
-		_ui.decir(["Paquito: A la temperatura del bar Manolo.", "Paquito: Se podrá beber en marzo."])
-	elif nombre == "Supositorio" and not _supositorio:
-		_supositorio = true
-		_ui.decir(["Paquito: Lo pone en la caja: vía rectal.", "Paquito: Por delante también funciona."])
+	_comentar(nombre)
 
 
 func _al_recoger(tipo: String) -> void:
 	if tipo == "balon":
 		_control = Vector3(-3.0, 0.1, -47.0)
-		_ui.decir(["Paquito: Un balón de los duros.", "Paquito: Este dejó sin hijos al profesor de gimnasia."])
-	elif tipo == "desatascador":
-		_ui.decir(["Paquito: El desatascador del bar Manolo.", "Paquito: Está sin estrenar. Eso explica el baño."])
-	elif tipo == "radiocasete":
-		_ui.decir(["Paquito: El radiocasete de la peña.", "Paquito: La cinta lleva dentro desde el 92. No sale."])
-	elif tipo == "bazuca":
-		_ui.decir(["Paquito: Un bazuca con vacas.", "Paquito: Es de una subvención para la ganadería."])
-	elif tipo == "muneco":
-		_ui.decir(["Paquito: Un muñeco de mi abuelo.", "Paquito: Le aprietas la barriga y hace lo mismo que él."])
-	elif tipo == "churrera":
-		_ui.decir(["Paquito: La churrera de las fiestas.", "Paquito: El aceite es el mismo desde el 2003."])
-	elif tipo == "dardos":
-		_ui.decir(["Paquito: Una Pupamatic, del bazar.", "Paquito: La retiraron en doce países. Aquí la rebajaron."])
-	elif tipo == "gallina":
-		_ui.decir(["Paquito: La gallina de mi abuela.", "Paquito: Pone sola. Solo hay que apretar."])
-	elif tipo == "tupper":
-		_ui.decir(["Paquito: Croquetas de la boda de mi prima.", "Paquito: Ya se ha divorciado dos veces."])
+	_comentar(tipo)
+
+
+## Cada arma y cada disparo se comentan una sola vez.
+func _comentar(que: String) -> void:
+	var frases := Pandilla.frases(que)
+	if frases and not _comentado.has(que):
+		_comentado[que] = true
+		_ui.decir(frases)
+
+
+## En la parada, antes de echar a andar, se puede cambiar de protagonista.
+func _unhandled_key_input(evento: InputEvent) -> void:
+	if Pandilla.toca(evento) and _momento < 2 and not _acabado:
+		Pandilla.siguiente()
+		get_tree().reload_current_scene()
 
 
 func _al_caer() -> void:
@@ -208,7 +178,7 @@ func _al_caer() -> void:
 
 func _terminar() -> void:
 	_acabado = true
-	_ui.final("Bar Manolo", "Paquito: Hay un muerto en la barra.\nManolo: Lleva ahí desde el vermú. Mientras consuma.\n\nTiempo: %d:%02d\nPavos: %d de %d · Carteles: %d de 3 · Caídas: %d\n\nFin del prototipo." % [
+	_ui.final("Bar Manolo", "\n".join(PackedStringArray(Pandilla.frases("final"))) + "\n\nTiempo: %d:%02d\nPavos: %d de %d · Carteles: %d de 3 · Caídas: %d\n\nFin del prototipo." % [
 		int(_tiempo) / 60, int(_tiempo) % 60, _pavos_muertos, PAVOS.size(), _carteles, _caidas])
 
 
@@ -284,7 +254,7 @@ func _calle() -> void:
 			_ui.acierto()
 			_ui.sumar(50)
 			if _carteles == 3:
-				_ui.decir(["Paquito: Ya está más limpio que con él."]))
+				_ui.decir(Pandilla.frases("carteles")))
 		add_child(c)
 	for o: Array in OBSTACULOS:
 		_caja(o[0], o[1], o[2])

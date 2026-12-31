@@ -1,6 +1,6 @@
 class_name Radar
 extends Control
-## Minimapa circular: Paquito en el centro, arriba es hacia donde mira.
+## Minimapa circular: el protagonista en el centro, arriba es hacia donde mira.
 
 const RADIO := 58.0
 const ALCANCE := 24.0              ## Metros que caben en el radar

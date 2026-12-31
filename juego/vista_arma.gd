@@ -122,7 +122,7 @@ func _ready() -> void:
 	luz.rotation_degrees = Vector3(-50, -35, 0)
 	luz.light_energy = 0.8
 	lienzo.add_child(luz)
-	_personaje = PersonajeInvierno64.new()
+	_personaje = Pandilla.modelo()
 	_vm = _personaje.build_viewmodel()
 	camara.add_child(_vm)
 	_mano = _vm.get_node("Mano")
@@ -131,7 +131,7 @@ func _ready() -> void:
 	_mano.visible = false
 	_patio = PiernaBalon.new()
 	_vm.add_child(_patio)
-	_patio.construir(_material("Manga"))
+	_patio.construir(_material("Manga") if Pandilla.quien == 0 else _personaje._mat.pantalon)
 	_tubos = LanzaDesatascadores.new()
 	_vm.add_child(_tubos)
 	_tubos.construir(_material("Manopla"), _material("Punno"), _material("Manga"))

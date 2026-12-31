@@ -1,7 +1,7 @@
 @tool
 class_name ManoGallina
 extends Node3D
-## La gallina en primera persona: una pata en cada mano, el culo hacia el enemigo y la cara hacia Paquito.
+## La gallina en primera persona: una pata en cada mano, el culo hacia el enemigo y la cara hacia el protagonista.
 ## En modo francotirador se la acerca al ojo y se mira por dentro de la cola.
 
 const SITIO := Vector3(0.0, -0.262, -0.7)

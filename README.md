@@ -2,7 +2,7 @@
 
 FPS satírico ambientado en España, hecho en Godot.
 
-En Valdesidia del Páramo hay una farola fundida desde 2009. Paquito quiere cambiar la bombilla. Le falta un permiso.
+En Valdesidia del Páramo hay una farola fundida desde 2009. Dani quiere cambiar la bombilla. Le falta un permiso.
 
 ## Jugar al prototipo
 
