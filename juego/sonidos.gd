@@ -1,5 +1,5 @@
 extends Node
-## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos, el abuelo, la churrera y la Pupamatic salen de grabaciones libres (ver README).
+## Efectos: muchos generados por código; el balón, el chorrito, el desatascador, las croquetas, la gallina, las vacas, los pedos, el abuelo, la churrera, la Pupamatic y el arma experimental salen de grabaciones libres (ver README).
 
 const FRECUENCIA := 22050
 var _pasodoble: AudioStreamPlayer
@@ -65,6 +65,17 @@ func _ready() -> void:
 	_efectos["misil"] = load("res://sonidos/misil_1.wav")
 	_efectos["misil_da"] = [load("res://sonidos/misil_da_1.wav"), load("res://sonidos/misil_da_2.wav")]
 	_efectos["cargar_dardos"] = load("res://sonidos/cargar_dardos_1.wav")
+	_efectos["rata"] = [load("res://sonidos/rata_1.wav"), load("res://sonidos/rata_2.wav"), load("res://sonidos/rata_3.wav"), load("res://sonidos/rata_4.wav")]
+	_efectos["mordisco"] = [load("res://sonidos/mordisco_1.wav"), load("res://sonidos/mordisco_2.wav")]
+	_efectos["rayo_encoger"] = load("res://sonidos/rayo_encoger.wav")
+	_efectos["rayo_botijo"] = load("res://sonidos/rayo_botijo.wav")
+	_efectos["soltar_ratas"] = load("res://sonidos/soltar_ratas_1.wav")
+	_efectos["encoger"] = load("res://sonidos/encoger_1.wav")
+	_efectos["botijo"] = load("res://sonidos/botijo_1.wav")
+	_efectos["romper_barro"] = [load("res://sonidos/romper_barro_1.wav"), load("res://sonidos/romper_barro_2.wav")]
+	_efectos["pisoton"] = load("res://sonidos/pisoton_1.wav")
+	_efectos["sobrecarga"] = load("res://sonidos/sobrecarga_1.wav")
+	_efectos["ruleta"] = load("res://sonidos/ruleta_1.wav")
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
@@ -94,6 +105,13 @@ func tocar(nombre: String, donde := Vector3.INF, alcance := 8.0) -> void:
 		_soltar(b)
 		b.global_position = donde
 		b.play()
+
+
+## El mismo sonido, más agudo.
+func tocar_agudo(nombre: String, donde: Vector3, tono: float, alcance := 8.0) -> void:
+	tocar(nombre, donde, alcance)
+	var ultimo := get_child(get_child_count() - 1)
+	ultimo.set("pitch_scale", tono * randf_range(0.93, 1.07))
 
 
 ## Suena pegado a algo que se mueve y se corta con él.

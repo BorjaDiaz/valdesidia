@@ -44,6 +44,9 @@ const CADENCIA_CHOCOLATE := 0.045
 const CADENCIA_DARDOS := 0.07        ## Automática también
 const CADENCIA_SUPOSITORIO := 0.95
 const GASTA_SUPOSITORIO := 5         ## Lo que cuesta, en dardos
+const CADENCIA_EXPERIMENTO := 0.95
+const CADENCIA_SIN_HOMOLOGAR := 1.9
+const GASTA_SIN_HOMOLOGAR := 3
 const ABRE_DARDOS := 4.4           ## Grados; apuntando, la mitad
 const ABRE_CHURROS := 2.6          ## Grados que se abre la ráfaga; apuntando, la mitad
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
@@ -54,7 +57,8 @@ const MODOS := [["Bola de nieve", "Bola meada"], ["Balón de patio", "Pepinazo"]
 		["Puñado de croquetas", "Croqueta ardiendo"],
 		["Pasodoble", "Verbena"], ["Gallina ponedora", "Francotirador"],
 		["Vacazuca", "De culo"], ["Muñeco del abuelo", "Abuelo de la siesta"],
-		["Churrera", "Chocolate hirviendo"], ["Pupamatic", "Supositorio"]]
+		["Churrera", "Chocolate hirviendo"], ["Pupamatic", "Supositorio"],
+		["Prototipo", "Sin homologar"]]
 
 var paciencia := 100
 var municion := 0:                  ## Balones que quedan
@@ -102,6 +106,11 @@ var dardos := 0:                    ## Los de la Pupamatic
 		dardos = v
 		if _vista:
 			_vista.quedan_dardos(v)
+var cargas := 0:                    ## Las del arma experimental
+	set(v):
+		cargas = v
+		if _vista:
+			_vista.quedan_cargas(v)
 var municion_infinita := false      ## Para el campo de pruebas
 var tiene_balon := false
 var tiene_desatascador := false
@@ -112,8 +121,9 @@ var tiene_bazuca := false
 var tiene_muneco := false
 var tiene_churrera := false
 var tiene_dardos := false
-var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas, 7 = muñeco del abuelo, 8 = churrera, 9 = Pupamatic
-var modos := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
+var tiene_prototipo := false
+var arma := 0                       ## 0 = bola de nieve, 1 = balón, 2 = desatascador, 3 = tupper, 4 = radiocasete, 5 = gallina, 6 = bazuca de vacas, 7 = muñeco del abuelo, 8 = churrera, 9 = Pupamatic, 10 = arma experimental
+var modos := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]                 ## Disparo elegido en cada arma
 var vivo := true
 
 var camara: Camera3D
@@ -131,6 +141,7 @@ var _paso := 0.0
 
 func _ready() -> void:
 	collision_layer = 2
+	add_to_group("jugador")
 	collision_mask = 1 | 4
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
@@ -178,6 +189,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elegir_arma(8)
 	elif evento.is_action_pressed("arma_10"):
 		elegir_arma(9)
+	elif evento.is_action_pressed("arma_11"):
+		elegir_arma(10)
 	elif evento.is_action_pressed("arma_anterior"):
 		_siguiente_arma(-1)
 	elif evento.is_action_pressed("arma_siguiente"):
@@ -192,12 +205,12 @@ func girar(horizontal: float, vertical: float) -> void:
 
 
 func tiene_arma(cual: int) -> bool:
-	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca) or (cual == 7 and tiene_muneco) or (cual == 8 and tiene_churrera) or (cual == 9 and tiene_dardos)
+	return cual == 0 or (cual == 1 and tiene_balon) or (cual == 2 and tiene_desatascador) or (cual == 3 and tiene_tupper) or (cual == 4 and tiene_radio) or (cual == 5 and tiene_gallina) or (cual == 6 and tiene_bazuca) or (cual == 7 and tiene_muneco) or (cual == 8 and tiene_churrera) or (cual == 9 and tiene_dardos) or (cual == 10 and tiene_prototipo)
 
 
 ## Lo que le queda al arma que lleva. La bola de nieve no se acaba.
 func balas() -> int:
-	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas, munecos, masa, dardos][arma]
+	return [0, municion, desatascadores, croquetas, pilas, huevos, vacas, munecos, masa, dardos, cargas][arma]
 
 
 ## La rueda salta las que todavía no tiene.
@@ -250,6 +263,9 @@ func alternar_disparo() -> void:
 	elif arma == 9:
 		_espera = maxf(_espera, _vista.cambiar_dardos(modos[9] == 1))
 		Sonidos.tocar_luego("cargar_dardos", 0.2, Vector3.INF)
+	elif arma == 10:
+		_espera = maxf(_espera, _vista.cambiar_prototipo(modos[10] == 1))
+		Sonidos.tocar_luego("ruleta", 0.12, Vector3.INF)
 	else:
 		_espera = maxf(_espera, _vista.cambiar_croqueta(modos[3] == 1))
 		Sonidos.tocar_luego("hurgar", 0.13, Vector3.INF)
@@ -319,6 +335,13 @@ func coger_dardos(cuantos: int) -> void:
 	tiene_dardos = true
 	dardos += cuantos
 	elegir_arma(9)
+	cambio.emit()
+
+
+func coger_prototipo(cuantas: int) -> void:
+	tiene_prototipo = true
+	cargas += cuantas
+	elegir_arma(10)
 	cambio.emit()
 
 
@@ -438,6 +461,10 @@ func _disparar() -> void:
 	elif arma == 9 and dardos >= (GASTA_SUPOSITORIO if modos[9] == 1 else 1):
 		_espera = CADENCIA_SUPOSITORIO if modos[9] == 1 else CADENCIA_DARDOS
 		_pelota_en = _vista.soltar_dardo()
+		disparo.emit()
+	elif arma == 10 and cargas >= (GASTA_SIN_HOMOLOGAR if modos[10] == 1 else 1):
+		_espera = CADENCIA_SIN_HOMOLOGAR if modos[10] == 1 else CADENCIA_EXPERIMENTO
+		_experimentar()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
 		_espera = CADENCIA_LOCO if modos[1] == 1 else CADENCIA_BALON
@@ -665,6 +692,58 @@ func _soltar_dardo() -> void:
 	if not municion_infinita:
 		dardos -= gasta
 	cambio.emit()
+
+
+## Sale lo que ponga en la carpeta: ratas, el rayo que encoge o el de los botijos.
+## Sin homologar salen las tres cosas a la vez, en abanico.
+func _experimentar() -> void:
+	var cual := _vista.experimento()
+	var boca := camara.global_transform * _vista.origen_pelota(camara.fov)
+	_vista.experimentar()
+	if modos[10] == 1:
+		_soltar_ratas(boca)
+		_soltar_rayo("encoger", -6.0, boca)
+		_soltar_rayo("botijo", 6.0, boca)
+		Rayo.tenir_aire(get_parent(), Color("ffb070"), 0.8)
+		Sonidos.tocar("sobrecarga")
+		velocity += camara.global_basis.z * Vector3(1, 0, 1) * 7.0
+		_temblor = maxf(_temblor, 0.9)
+	elif cual == "ratas":
+		_soltar_ratas(boca)
+		Sonidos.tocar("soltar_ratas")
+		_temblor = maxf(_temblor, 0.25)
+	else:
+		_soltar_rayo(cual, 0.0, boca)
+		Rayo.tenir_aire(get_parent(), Rayo.COLOR[cual])
+		Sonidos.tocar("rayo_" + cual)
+		_temblor = maxf(_temblor, 0.4)
+	if modos[10] == 0:
+		Sonidos.tocar_luego("ruleta", 0.12, Vector3.INF)
+	if not municion_infinita:
+		cargas -= GASTA_SIN_HOMOLOGAR if modos[10] == 1 else 1
+	cambio.emit()
+
+
+func _soltar_ratas(boca: Vector3) -> void:
+	for i in 3:
+		var r := Rata.new()
+		get_parent().add_child(r)
+		var frente := (-camara.global_basis.z).rotated(Vector3.UP, 0.11 * (i - 1))
+		r.global_position = camara.global_position + frente * 0.35
+		r.rotation.y = rotation.y
+		r.velocidad = frente * randf_range(12.0, 15.0) + Vector3.UP * randf_range(1.8, 3.2)
+		r.dibujar_desde(boca)
+	Sonidos.tocar("rata")
+
+
+func _soltar_rayo(cual: String, grados: float, boca: Vector3) -> void:
+	var r := Rayo.new()
+	r.tipo = cual
+	get_parent().add_child(r)
+	r.global_position = camara.global_position
+	r.velocidad = (-camara.global_basis.z).rotated(camara.global_basis.y.normalized(), deg_to_rad(grados)) * Rayo.RAPIDO
+	r.apuntar()
+	r.dibujar_desde(boca)
 
 
 ## Con el francotirador siempre mira por la cola, menos cuando corre.

@@ -22,6 +22,7 @@ var objetivo: Jugador
 var vida := 3
 var velocidad := 4.6
 var quieto := false                 ## Para el campo de pruebas: mira al jugador, pero ni anda ni pica
+var encogido := false               ## Diminuto por el arma experimental: huye y no pica
 var _modelo: PavoFurioso64
 var _despierto := false
 var _estado := "idle"
@@ -73,6 +74,7 @@ func reiniciar() -> void:
 	Desatascador.limpiar(self)
 	_asco = maxf(_asco, 0.001)
 	_quitar_asco()
+	Experimento.quitar(self)
 	vida = 3
 	_cambiar("idle")
 
@@ -300,6 +302,11 @@ func _physics_process(delta: float) -> void:
 			"hit":
 				if _modelo.ha_terminado(_reloj, "hit"):
 					_cambiar("walk")
+			_ when encogido:
+				if _estado != "walk":
+					_cambiar("walk")
+				rotation.y = lerp_angle(rotation.y, atan2(frente.x, frente.z) + 0.6 * sin(_reloj * 5.0), 0.6)
+				plano = -global_basis.z * (2.6 if distancia < 9.0 and _ciego <= 0.0 else 0.0)
 			"peck":
 				if not _ha_picado and _reloj > 0.18:
 					_ha_picado = true
