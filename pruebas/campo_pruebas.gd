@@ -11,14 +11,14 @@ const CAZADOR := preload("res://modelos/personaje_adulto_64.gd")
 
 ## [nombre, modelo, alto, x, z]
 const MODELOS := [
-	["Pavo", PAVO, 1.45, -6.0, -9.5],
+	["Pavo", PAVO, 1.2, -6.0, -9.5],
 	["Jabalí raso", JABALI, 1.15, -4.0, -9.5],
 	["Cazador", CAZADOR, 1.75, -2.0, -9.5],
 	# La pandilla
 	["Dani", Pandilla.MODELOS[0], 1.4, 0.3, -9.5], ["Lucía", Pandilla.MODELOS[1], 1.3, 1.7, -9.5],
 	["Álvaro", Pandilla.MODELOS[2], 1.3, 3.1, -9.5], ["Manu", Pandilla.MODELOS[3], 1.3, 4.5, -9.5],
 	# Tres juntos, para lo que afecta a varios a la vez
-	["", PAVO, 1.45, 6.0, -9.5], ["", PAVO, 1.45, 7.3, -9.5], ["", PAVO, 1.45, 6.65, -10.6],
+	["", PAVO, 1.2, 6.0, -9.5], ["", PAVO, 1.2, 7.3, -9.5], ["", PAVO, 1.2, 6.65, -10.6],
 ]
 const REAPARECE := 4.5             ## Segundos desde que caen; el cuerpo tarda 2,5 en borrarse y la vaca, 4,2 en irse
 const SALIDA := Vector3(0, 0.05, 2)

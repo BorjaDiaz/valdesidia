@@ -39,7 +39,7 @@ static func empezar(modelo: Node3D, muerte: MuerteEnemigo) -> bool:
 	f._modelo = modelo
 	f._raiz = modelo.get_node("Raiz")
 	f._muerte = muerte
-	f._alto = Experimento.alto(quien)
+	f._alto = Experimento.alto(quien) / modelo.scale.y
 	modelo.add_child(f)
 	f._convocar(quien)
 	return true

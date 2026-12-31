@@ -37,6 +37,7 @@ var _quien: Node3D
 var _cabeza: Node3D
 var _vida := 0                     ## La que tenía antes del último golpe
 var _encoge := 1.0                 ## Cuánto se le queda la cabeza al que la lleva
+var _mundo := 1.0                  ## Tamaño del modelo que la lleva puesta
 var _alto := 0.0                   ## Centro de su cráneo
 var _hondo := 0.0
 var _salida: Tween
@@ -161,7 +162,8 @@ func _encasquetarse(quien: Node3D, cabeza: Node3D) -> void:
 	_cabeza = cabeza
 	_alto = caja.get_center().y
 	_hondo = caja.get_center().z
-	_encoge = clampf(CABE / _ancho(cabeza), 0.3, 1.0)
+	_mundo = (cabeza.get_node("../../..") as Node3D).scale.y
+	_encoge = clampf(CABE / (_ancho(cabeza) * _mundo), 0.3, 1.0)
 	if quien.has_method("cegar"):
 		quien.call("cegar", PUESTA + 0.4)
 	_vida = quien.get("vida")
@@ -186,7 +188,7 @@ func _de_sombrero() -> void:
 	# La cabeza se le encoge al entrar; la vaca cuelga de ella, así que se compensa
 	var queda := lerpf(1.0, _encoge, k)
 	_cabeza.scale = Vector3.ONE * queda
-	transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE / queda), Vector3(0, _alto + 0.3 * TALLA_PUESTA / queda, _hondo))
+	transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE / (queda * _mundo)), Vector3(0, _alto + 0.3 * TALLA_PUESTA / (queda * _mundo), _hondo))
 	_dibujo.scale = Vector3(1.0 + aplasta * 0.6, 1.0 - aplasta, 1.0 + aplasta * 0.6)
 	_dibujo.rotation.z = 0.13 * sin(_reloj * 8.0)
 	if _reloj > PUESTA:
@@ -230,7 +232,7 @@ func tragar(modelo: Node3D, muerte: MuerteEnemigo) -> void:
 	_quien = null
 	_modelo = modelo
 	_muerte = muerte
-	_alto_inicial = _cabeza.global_position.y - modelo.global_position.y + _alto * _cabeza.scale.y + 0.3 * TALLA_PUESTA
+	_alto_inicial = _cabeza.global_position.y - modelo.global_position.y + _alto * _cabeza.scale.y * _mundo + 0.3 * TALLA_PUESTA
 	name = "Tragona"
 	reparent(get_tree().current_scene)
 	global_transform = Transform3D(Basis(Vector3.UP, modelo.global_rotation.y), modelo.global_position)

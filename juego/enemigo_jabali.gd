@@ -22,6 +22,7 @@ var _polvo := 0.0
 func _init() -> void:
 	vida_entera = 5
 	velocidad = 3.0
+	talla = 1.0
 	_voces = {pavo = "jabali", golpe_pavo = "golpe_jabali", dolor_pavo = "golpe_jabali", muerte_pavo = "muerte_jabali"}
 
 

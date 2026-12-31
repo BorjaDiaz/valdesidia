@@ -277,8 +277,9 @@ func _bar() -> void:
 	_letrero("BAR MANOLO", Vector3(0, 3.35, FIN + 0.25), 0.0, Color("ffd21c"), 0.012)
 	var difunto := PavoFurioso64.new()
 	difunto.auto_animar = false
+	difunto.scale = Vector3.ONE * 0.82     # como los de la calle (ver EnemigoPavo.talla)
 	# Panza arriba y a lo largo de la barra
-	difunto.position = Vector3(-0.8, 1.42, FIN - 6)
+	difunto.position = Vector3(-0.8, 1.4, FIN - 6)
 	difunto.rotation = Vector3(PI / 2.0, PI / 2.0, 0)
 	add_child(difunto)
 	difunto._sombra.visible = false        # la sombra de suelo no pinta nada sobre la barra

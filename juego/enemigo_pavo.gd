@@ -22,6 +22,7 @@ var objetivo: Jugador
 var vida_entera := 3
 var vida := 3
 var velocidad := 4.6
+var talla := 0.82                  ## Tamaño: 1 es el del modelo tal cual (1,5 m)
 var quieto := false                 ## Para el campo de pruebas: mira al jugador, pero ni anda ni pica
 var encogido := false               ## Diminuto por el arma experimental: huye y no pica
 var _modelo: PavoFurioso64
@@ -50,14 +51,15 @@ func _ready() -> void:
 	add_to_group("pavos")
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
-	capsula.radius = 0.45
-	capsula.height = 1.45
+	capsula.radius = 0.45 * talla
+	capsula.height = 1.45 * talla
 	forma.shape = capsula
-	forma.position.y = 0.73
+	forma.position.y = 0.73 * talla
 	add_child(forma)
 	_modelo = _crear_modelo()
 	_modelo.desfase = randf() * 2.0
 	_modelo.estado = "idle"
+	_modelo.scale = Vector3.ONE * talla
 	add_child(_modelo)
 	_lado = 1.0 if randf() < 0.5 else -1.0
 	velocidad *= randf_range(0.9, 1.12)

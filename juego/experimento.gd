@@ -15,6 +15,7 @@ var _modelo: Node3D
 var _capsula: CapsuleShape3D
 var _forma: CollisionShape3D
 var _medidas := Vector2.ZERO
+var _base := 1.0                   ## Tamaño de su modelo antes del experimento
 var _vida := 0
 var _botijo: Node3D
 var _reloj := 0.0
@@ -60,6 +61,7 @@ func _empezar(quien: Node3D) -> void:
 		elif h is CollisionShape3D:
 			_forma = h
 			_capsula = h.shape
+	_base = _modelo.scale.x
 	_medidas = Vector2(_capsula.radius, _capsula.height)
 	_vida = quien.get("vida")
 	quien.connect("muerto", _al_morir)
@@ -163,7 +165,7 @@ func _encoger(delta: float) -> void:
 	_talla = lerpf(1.0, TALLA, k) + 0.12 * sin(k * TAU * 2.0) * (1.0 - k)
 	if _reloj > (DURA.encoger as float) - 1.0:
 		_talla = TALLA * (1.0 + 0.18 * sin(_reloj * 40.0))
-	_modelo.scale = Vector3.ONE * _talla
+	_modelo.scale = Vector3.ONE * _talla * _base
 	_capsula.radius = _medidas.x * _talla
 	_capsula.height = _medidas.y * _talla
 	_forma.position.y = _medidas.y * _talla * 0.5
@@ -186,7 +188,7 @@ func _pisar(j: Jugador) -> void:
 	Polvareda.soltar(get_tree().current_scene, global_position + Vector3.UP * 0.05, ["ffffff", "d8cfc0"], 9, 0.11)
 	j.temblar(0.35)
 	_quien.call("recibir_dano", 99, Vector3.ZERO)
-	_modelo.scale = Vector3(TALLA * 1.9, 0.02, TALLA * 1.9)
+	_modelo.scale = Vector3(TALLA * 1.9 * _base, 0.02, TALLA * 1.9 * _base)
 
 
 func _al_morir() -> void:
@@ -208,7 +210,7 @@ func _devolver() -> void:
 	if (_quien.get("vida") as int) > 0:
 		_quien.set("vida", _vida)
 		_modelo.visible = true
-		_modelo.scale = Vector3.ONE
+		_modelo.scale = Vector3.ONE * _base
 		_capsula.radius = _medidas.x
 		_capsula.height = _medidas.y
 		_forma.position.y = _medidas.y * 0.5
