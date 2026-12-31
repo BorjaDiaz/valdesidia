@@ -3,7 +3,7 @@ extends Node3D
 ## Una rata del arma experimental. Sale como una bala, corre a por el enemigo más cercano, le salta
 ## encima y se engancha: muerde MORDISCOS veces y cada BOCADO_DUELE le quita un corazón. En cada
 ## enemigo caben CABEN; las demás buscan a otro.
-## Cuando se harta, se suelta y se va. Si da en una pared se queda hecha una pegatina, y si remata a
+## Cuando se harta, se suelta y se va. Si da en una pared revienta como una tarta (ver Tartazo), y si remata a
 ## alguien a mordiscos se lo comen entre todas (ver FestinRatas). Mira a -Z.
 
 const GRIS := Color("7d7480")
@@ -17,7 +17,7 @@ const BOCADO_DUELE := 3
 const CADA := 0.42                 ## Segundos entre mordisco y mordisco
 const RADIO := 0.13
 const CABEN := 6
-const ESTAMPADA := 0.75            ## Segundos pegada a la pared antes de escurrirse
+const ESTAMPADA := 0.6            ## Segundos pegada a la pared antes de escurrirse
 const PEGATINAS := 14              ## Las que caben a la vez aplastadas
 const SEPARA := 0.105              ## De la piel al centro de la rata, para que agarre con las patas
 const SUELTAS := 26               ## Más que estas a la vez, y la más vieja se aburre
@@ -32,6 +32,7 @@ var _mordiscos := 0
 var _desfase := randf() * 10.0
 var _pared := Vector3.UP           ## Hacia dónde mira la pared en la que se ha estampado
 var _suelo := 0.0
+var _tartazo: Tartazo
 var _tweens: Array[Tween] = []
 var _bola := SphereShape3D.new()
 static var _molde: PackedScene          ## La rata ya hecha, para copiarla
@@ -376,7 +377,7 @@ func _aplastarse(contra: Node3D, punto: Vector3, n: Vector3) -> void:
 	if arriba.length() < 0.2:
 		arriba = Vector3(velocidad.x, 0, velocidad.z)
 	arriba = (arriba - n * arriba.dot(n)).normalized().rotated(n, randf_range(-0.7, 0.7))
-	global_transform = Transform3D(Basis.looking_at(arriba, n), punto + n * 0.015)
+	global_transform = Transform3D(Basis.looking_at(arriba, n), punto + n * 0.03)
 	var rayo := PhysicsRayQueryParameters3D.create(global_position + n * 0.1, global_position + n * 0.1 + Vector3.DOWN * 12.0, 1)
 	var abajo := get_world_3d().direct_space_state.intersect_ray(rayo)
 	_suelo = abajo.position.y + 0.12 if abajo else global_position.y - 3.0
@@ -387,7 +388,8 @@ func _aplastarse(contra: Node3D, punto: Vector3, n: Vector3) -> void:
 	_dibujo.position = Vector3.ZERO
 	_dibujo.rotation = Vector3.ZERO
 	Sonidos.tocar("estampar", punto, 10.0)
-	Polvareda.soltar(get_tree().current_scene, punto + n * 0.08, ["b9b0b8", "ffffff"], 4, 0.06)
+	_tartazo = Tartazo.dar(contra, punto, n, get_tree())
+	Polvareda.soltar(get_tree().current_scene, punto + n * 0.1, ["c81822", "8f0f18", "e2484a"], 9, 0.06, n * 1.6, 0.45)
 	if contra and contra.has_method("recibir_dano"):
 		reparent(contra)
 		contra.call("recibir_dano", 1, -n)
@@ -398,8 +400,8 @@ func _escurrirse(delta: float) -> void:
 	var t := _reloj
 	var k := minf(t / 0.06, 1.0)
 	var tiembla := 0.22 * exp(-t * 9.0) * cos(t * 45.0)
-	var ancho := lerpf(1.25, 1.75 + tiembla, k)
-	var largo := lerpf(1.25, 1.6 - tiembla, k)
+	var ancho := lerpf(1.25, 2.15 + 1.6 * tiembla, k)
+	var largo := lerpf(1.25, 1.75 + tiembla, k)
 	for i in 4:
 		var lado := 1.0 if i % 2 else -1.0
 		(_dibujo.get_node("Pata%d" % i) as Node3D).rotation = Vector3((0.7 if i < 2 else -0.7), 0, 1.4 * lado + 0.12 * sin(t * 40.0 + i) * float(t < 0.5))
@@ -409,8 +411,10 @@ func _escurrirse(delta: float) -> void:
 	if t > ESTAMPADA:
 		if _pared.y < 0.6 and global_position.y > _suelo:
 			# Se escurre pared abajo, estirándose
-			velocidad.y -= 5.5 * delta
+			velocidad.y = maxf(velocidad.y - 1.6 * delta, -0.9)      # pringosa: baja despacio
 			global_position += (velocidad - _pared * velocidad.dot(_pared)) * delta
+			if is_instance_valid(_tartazo):
+				_tartazo.rastro = global_position
 			largo *= 1.0 + minf(-velocidad.y * 0.12, 0.4)
 			_vida = 0.0
 		else:
@@ -419,7 +423,7 @@ func _escurrirse(delta: float) -> void:
 			if fin <= 0.0:
 				queue_free()
 				return
-	_dibujo.scale = Vector3(ancho, lerpf(1.25, 0.2, k), largo) * maxf(fin, 0.01)
+	_dibujo.scale = Vector3(ancho, lerpf(1.25, 0.16, k), largo) * maxf(fin, 0.01)
 
 
 func _comer() -> void:

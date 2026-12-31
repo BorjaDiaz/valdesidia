@@ -117,7 +117,7 @@ static func arma() -> Node3D:
 	Radiocasete._caja(t, Desatascador._color(Color("ff7a1f")), Vector3(0.016, 0.004, 0.09), Vector3(0, 0.077, 0.05)).rotation.x = -0.02
 	for lado: float in [-1.0, 1.0]:
 		# Aletas y tomas de aire
-		_bloque(t, metal, [[0.13, 0.006, 0.01, 0.125, 0.05], [0.02, 0.004, 0.01, 0.07, 0.05]], 0.05 * lado)
+		_bloque(t, Color("ff7a1f"), [[0.13, 0.004, 0.008, 0.103, 0.05], [0.02, 0.003, 0.008, 0.072, 0.05]], 0.05 * lado)
 		for i in 3:
 			Radiocasete._caja(t, brillo, Vector3(0.004, 0.022, 0.012), Vector3(0.0775 * lado, 0.034, 0.075 - 0.03 * i)).rotation = Vector3(0.45, 0, -0.27 * lado)
 	# Torreta verde militar: esfera de presión, tira de testigos y antenas
@@ -223,16 +223,17 @@ static func _tubo(radio: float, largo: float) -> CylinderMesh:
 	return c
 
 
-## La ruleta: un tambor de seis casillas de luz dentro de un marco, que solo deja ver la que toca.
+## La ruleta: un tambor de seis casillas de luz dentro de una carcasa con ventana, que solo deja
+## ver la que toca.
 static func _ruleta(t: Node3D, brillo: Material) -> void:
 	var r := Node3D.new()
 	r.name = "Ruleta"
-	r.position = Vector3(0.18, 0.055, 0.1)
-	r.rotation = Vector3(-0.3, -0.2, -0.03)
-	r.scale = Vector3.ONE * 0.86
+	r.position = Vector3(0.19, 0.05, 0.1)
+	# Deshace el giro del arma para quedar recta y de frente al que mira
+	r.basis = Basis.from_euler(GIRO * PI / 180.0).inverse() * Basis(Vector3.RIGHT, -0.06)
+	r.scale = Vector3.ONE * 0.82
 	t.add_child(r)
 	var hondo := CASILLA.y / 2.0 / tan(PI / CARAS)
-	var metal := Desatascador._color(Color("3b4652"))
 	var marco := Desatascador._color(Color("e4eaee"))
 	var tambor := Node3D.new()
 	tambor.name = "Tambor"
@@ -256,24 +257,38 @@ static func _ruleta(t: Node3D, brillo: Material) -> void:
 				_trazo(d, [Vector2(0.01, 0.01), Vector2(0.022, 0), Vector2(0.01, -0.01)])
 				_boli_monigote(d, Vector2(0.046, -0.022), 0.38)
 			2: _boli_botijo(d, Vector2.ZERO, 0.92)
-	# Marco: laterales redondos y dos viseras que tapan las casillas vecinas
+	# Carcasa blanca alrededor del tambor, abierta solo por delante
+	var fuera := hondo + 0.034
+	var tablas := 10
+	for i in tablas:
+		var a := deg_to_rad(lerpf(33.0, 327.0, (i + 0.5) / tablas))
+		var tabla := Radiocasete._caja(r, marco, Vector3(0.172, 2.0 * fuera * tan(deg_to_rad(294.0 / tablas / 2.0)) + 0.003, 0.008), Vector3(0, sin(a) * fuera, cos(a) * fuera - hondo))
+		tabla.rotation.x = -a
 	for lado: float in [-1.0, 1.0]:
-		Radiocasete._poner(r, _tubo(hondo + 0.022, 0.014), marco, Vector3(0.084 * lado, 0, -hondo)).rotation.z = PI / 2.0
-		Radiocasete._poner(r, _tubo(hondo * 0.55, 0.018), brillo, Vector3(0.0845 * lado, 0, -hondo)).rotation.z = PI / 2.0
-		var visera := Radiocasete._caja(r, marco, Vector3(0.18, 0.05, 0.012), Vector3(0, (CASILLA.y / 2.0 + 0.022) * lado, -0.002))
-		visera.rotation.x = -0.75 * lado
-		Radiocasete._caja(r, metal, Vector3(0.166, 0.012, 0.016), Vector3(0, (CASILLA.y / 2.0 + 0.002) * lado, 0.01))
+		Radiocasete._poner(r, _tubo(fuera + 0.006, 0.012), marco, Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
+		Radiocasete._poner(r, _tubo(fuera * 0.72, 0.016), Desatascador._color(Color("ff7a1f")), Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
+		Radiocasete._poner(r, _tubo(fuera * 0.55, 0.02), brillo, Vector3(0.092 * lado, 0, -hondo)).rotation.z = PI / 2.0
+	# Ventana: marco recto con un filo naranja por dentro
+	var naranja := Desatascador._color(Color("ff7a1f"))
+	var z := 0.026
+	var alto := CASILLA.y / 2.0
+	for lado: float in [-1.0, 1.0]:
+		Radiocasete._caja(r, marco, Vector3(0.21, 0.026, 0.026), Vector3(0, (alto + 0.013) * lado, z))
+		Radiocasete._caja(r, marco, Vector3(0.026, CASILLA.y + 0.052, 0.026), Vector3(0.092 * lado, 0, z))
+		Radiocasete._caja(r, naranja, Vector3(0.166, 0.005, 0.02), Vector3(0, (alto - 0.001) * lado, z))
+		Radiocasete._caja(r, naranja, Vector3(0.005, CASILLA.y, 0.02), Vector3(0.0805 * lado, 0, z))
 		# Flechas que señalan la casilla
 		var flecha := PrismMesh.new()
-		flecha.size = Vector3(0.024, 0.018, 0.01)
-		Radiocasete._poner(r, flecha, Croqueta.luz(Color("ff3b2f")), Vector3(0.079 * lado, 0, 0.022)).rotation.z = PI / 2.0 * lado
+		flecha.size = Vector3(0.026, 0.02, 0.008)
+		Radiocasete._poner(r, flecha, Croqueta.luz(Color("ff3b2f")), Vector3(0.082 * lado, 0, z + 0.013)).rotation.z = PI / 2.0 * lado
 	# Bombillas de casino, encendidas a turnos
 	var bombillas: Array[StandardMaterial3D] = [Croqueta.luz(Color.WHITE), Croqueta.luz(Color.WHITE)]
 	t.set_meta("bombillas", bombillas)
 	for lado: float in [-1.0, 1.0]:
 		for i in 8:
-			Gallina._bulto(r, bombillas[(i + int(lado > 0.0)) % 2], Vector3.ONE * 0.0065, Vector3(-0.07 + 0.02 * i, (CASILLA.y / 2.0 + 0.021) * lado, 0.009))
-	Radiocasete._poner(r, _tubo(hondo + 0.012, 0.16), metal, Vector3(0, 0, -hondo - 0.035)).rotation.z = PI / 2.0
+			Gallina._bulto(r, bombillas[(i + int(lado > 0.0)) % 2], Vector3(0.0075, 0.0075, 0.005), Vector3(-0.0875 + 0.025 * i, (alto + 0.013) * lado, z + 0.013))
+	# Eje que la une al arma
+	Radiocasete._poner(r, _tubo(0.03, 0.06), Desatascador._color(Color("aeb8c2")), Vector3(-0.115, -0.01, -hondo)).rotation.z = PI / 2.0
 
 
 static func _trazo(padre: Node3D, puntos: Array, cerrado := false) -> void:
