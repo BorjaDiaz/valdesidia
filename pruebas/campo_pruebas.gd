@@ -6,11 +6,13 @@ extends Node3D
 ## Arma nueva: sale sola de Jugador.MODOS; su dibujo se pone en _muestra().
 
 const PAVO := preload("res://modelos/pavo_furioso_64.gd")
+const JABALI := preload("res://modelos/jabali_64.gd")
 const CAZADOR := preload("res://modelos/personaje_adulto_64.gd")
 
 ## [nombre, modelo, alto, x, z]
 const MODELOS := [
 	["Pavo", PAVO, 1.45, -6.0, -9.5],
+	["Jabalí raso", JABALI, 1.45, -4.0, -9.5],
 	["Cazador", CAZADOR, 1.75, -2.0, -9.5],
 	# La pandilla
 	["Dani", Pandilla.MODELOS[0], 1.4, 0.3, -9.5], ["Lucía", Pandilla.MODELOS[1], 1.3, 1.7, -9.5],
@@ -72,7 +74,7 @@ func _ready() -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	_ui.actualizar(_jugador)
-	_ui.modo("Juegas con %s · P: cambiar de protagonista\nT: que los pavos ataquen o se queden quietos" % Pandilla.nombre(), 8.0)
+	_ui.modo("Juegas con %s · P: cambiar de protagonista\nT: que los enemigos ataquen o se queden quietos" % Pandilla.nombre(), 8.0)
 	for i in Jugador.MODOS.size():
 		_puesto(i)
 	for m: Array in MODELOS:
@@ -96,7 +98,7 @@ func _que_ataquen(si: bool) -> void:
 			p.quieto = not si
 			if not si:
 				p.reiniciar()      # cada uno a su sitio
-	_ui.modo("Los pavos atacan" if si else "Los pavos se quedan quietos")
+	_ui.modo("Los enemigos atacan" if si else "Los enemigos se quedan quietos")
 
 
 func _process(_delta: float) -> void:
@@ -115,8 +117,8 @@ func _al_caer() -> void:
 # Modelos
 # ---------------------------------------------------------------------------
 func _crear(m: Array) -> CharacterBody3D:
-	if m[1] == PAVO:
-		var p := EnemigoPavo.new()
+	if m[1] == PAVO or m[1] == JABALI:
+		var p: EnemigoPavo = EnemigoJabali.new() if m[1] == JABALI else EnemigoPavo.new()
 		p.objetivo = _jugador
 		p.quieto = not _atacan
 		return p

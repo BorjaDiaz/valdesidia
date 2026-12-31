@@ -19,6 +19,7 @@ const VUELTA := 1.0                ## Segundos que tarda en dar una vuelta cuand
 const ARCADAS := 1.4               ## Segundos entre arcada y arcada
 
 var objetivo: Jugador
+var vida_entera := 3
 var vida := 3
 var velocidad := 4.6
 var quieto := false                 ## Para el campo de pruebas: mira al jugador, pero ni anda ni pica
@@ -40,6 +41,7 @@ var _picor := 0.0
 var _ciego := 0.0
 var _queja := 0.0
 var _peste: CPUParticles3D
+var _voces := {}                    ## Quien hereda de aquí cambia estos sonidos por los suyos
 
 
 func _ready() -> void:
@@ -53,13 +55,22 @@ func _ready() -> void:
 	forma.shape = capsula
 	forma.position.y = 0.73
 	add_child(forma)
-	_modelo = PavoFurioso64.new()
+	_modelo = _crear_modelo()
 	_modelo.desfase = randf() * 2.0
 	_modelo.estado = "idle"
 	add_child(_modelo)
 	_lado = 1.0 if randf() < 0.5 else -1.0
 	velocidad *= randf_range(0.9, 1.12)
 	_origen = transform
+	vida = vida_entera
+
+
+func _crear_modelo() -> PavoFurioso64:
+	return PavoFurioso64.new()
+
+
+func _voz(sonido: String) -> String:
+	return _voces.get(sonido, sonido)
 
 
 ## Vuelve a su sitio cuando el jugador cae.
@@ -75,7 +86,7 @@ func reiniciar() -> void:
 	_asco = maxf(_asco, 0.001)
 	_quitar_asco()
 	Experimento.quitar(self)
-	vida = 3
+	vida = vida_entera
 	_cambiar("idle")
 
 
@@ -84,7 +95,7 @@ func despertar() -> void:
 		return
 	_despierto = true
 	_charla = randf_range(2.5, 6.0)
-	Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 12.0)
+	Sonidos.tocar(_voz("pavo"), global_position + Vector3.UP * 0.9, 12.0)
 	for otro: Node3D in get_tree().get_nodes_in_group("pavos"):
 		if otro is EnemigoPavo and otro.global_position.distance_to(global_position) < 5.0:
 			(otro as EnemigoPavo).despertar.call_deferred()
@@ -100,11 +111,16 @@ func recibir_dano(cantidad: int, direccion: Vector3, grito := "golpe_pavo") -> v
 	if vida <= 0:
 		_morir()
 		return
-	Sonidos.tocar_luego(grito, 0.07 if grito == "dolor_pavo" else 0.0, global_position + Vector3.UP * 0.7, 16.0)
+	Sonidos.tocar_luego(_voz(grito), 0.07 if grito == "dolor_pavo" else 0.0, global_position + Vector3.UP * 0.7, 16.0)
 	if baila():
 		Baile.de(_modelo).encajar()
-	else:
+	elif not _aguanta():
 		_cambiar("hit")
+
+
+## Si es true, el golpe le quita vida, pero no le corta lo que está haciendo.
+func _aguanta() -> bool:
+	return false
 
 
 func _morir() -> void:
@@ -114,7 +130,7 @@ func _morir() -> void:
 		_peste.emitting = false
 	collision_layer = 0
 	collision_mask = 1
-	Sonidos.tocar("muerte_pavo", global_position + Vector3.UP * 0.7, 16.0)
+	Sonidos.tocar(_voz("muerte_pavo"), global_position + Vector3.UP * 0.7, 16.0)
 	MuerteEnemigo.desplomar(_modelo).terminada.connect(queue_free)
 	muerto.emit()
 
@@ -282,9 +298,9 @@ func _physics_process(delta: float) -> void:
 			_charla = maxf(_charla, 1.0)
 			if _queja <= 0.0:
 				_queja = randf_range(0.9, 1.3)
-				Sonidos.tocar("ahogado", global_position + Vector3.UP, 10.0)
+				Sonidos.tocar(_voz("ahogado"), global_position + Vector3.UP, 10.0)
 		if _charla <= 0.0 and not quieto:
-			Sonidos.tocar("pavo", global_position + Vector3.UP * 0.9, 6.0)
+			Sonidos.tocar(_voz("pavo"), global_position + Vector3.UP * 0.9, 6.0)
 			_charla = randf_range(3.0, 7.0)
 		var frente := hacia.normalized()
 		if baila():
@@ -293,7 +309,7 @@ func _physics_process(delta: float) -> void:
 			if is_on_wall():
 				_lado = -_lado
 			rotation.y += _lado * TAU / VUELTA * delta
-		elif distancia > 0.1:
+		elif distancia > 0.1 and _puede_girar():
 			rotation.y = lerp_angle(rotation.y, atan2(-frente.x, -frente.z), 9.0 * delta)
 		match _estado:
 			_ when baila():
@@ -323,13 +339,7 @@ func _physics_process(delta: float) -> void:
 				if _estado != "idle":
 					_cambiar("idle")
 			_:
-				if _estado != "walk":
-					_cambiar("walk")
-				if distancia < ALCANCE and absf(altura) < 1.4:
-					if _descanso <= 0.0 and _asco <= 0.0 and _picor <= 0.0:
-						_cambiar("peck")
-				else:
-					plano = _rodear(frente, delta) * velocidad * (LENTO_ASCO if _asco > 0.0 else 1.0)
+				plano = _atacar(frente, distancia, altura, delta)
 	elif _estado != "idle":
 		_cambiar("idle")
 	if _picor > 0.0:
@@ -338,6 +348,21 @@ func _physics_process(delta: float) -> void:
 	velocity.x = plano.x + _empuje.x
 	velocity.z = plano.z + _empuje.z
 	move_and_slide()
+
+
+func _puede_girar() -> bool:
+	return true
+
+
+## Lo que hace cuando nada se lo impide. Devuelve hacia dónde y a qué velocidad va.
+func _atacar(frente: Vector3, distancia: float, altura: float, delta: float) -> Vector3:
+	if _estado != "walk":
+		_cambiar("walk")
+	if distancia < ALCANCE and absf(altura) < 1.4:
+		if _descanso <= 0.0 and _asco <= 0.0 and _picor <= 0.0:
+			_cambiar("peck")
+		return Vector3.ZERO
+	return _rodear(frente, delta) * velocidad * (LENTO_ASCO if _asco > 0.0 else 1.0)
 
 
 func _saltar_de_dolor(delta: float) -> void:

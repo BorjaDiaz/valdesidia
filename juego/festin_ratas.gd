@@ -72,7 +72,7 @@ func _convocar(quien: Node) -> void:
 	# Primero lo que sobresale; el tronco y la cabeza, lo último
 	_trozos.sort_custom(func(a: MeshInstance3D, b: MeshInstance3D) -> bool: return a.get_aabb().get_volume() < b.get_aabb().get_volume())
 	_total = _trozos.size()
-	_huesos = esqueleto(_alto, _modelo is PavoFurioso64)
+	_huesos = esqueleto(_alto, _modelo is PavoFurioso64 and not _modelo is Jabali64)
 	_huesos.visible = false
 	_raiz.add_child(_huesos)
 	Sonidos.tocar_luego("festin", LLEGAN - 0.1, global_position, 14.0)

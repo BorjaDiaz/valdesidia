@@ -13,6 +13,7 @@ extends Node
 ##   -- churros, -- chocolate   juega con la churrera desde el principio
 ##   -- dardos, -- supositorio   juega con la Pupamatic desde el principio
 ##   -- prototipo   juega con el arma experimental y gira la ruleta cada 6 segundos
+##   -- jabali   cambia todos los pavos por jabalíes
 ##   -- fotos    guarda capturas en user://fotos (necesita pantalla)
 
 const RUTA := [
@@ -43,6 +44,13 @@ func _ready() -> void:
 	_nivel = load("res://juego/calle_mayor.tscn").instantiate()
 	add_child(_nivel)
 	_j = _nivel._jugador
+	if "jabali" in OS.get_cmdline_user_args():
+		for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
+			var j := EnemigoJabali.new()
+			j.objetivo = _j
+			j.transform = p.transform
+			p.get_parent().add_child(j)
+			p.free()
 	if "meada" in OS.get_cmdline_user_args():
 		_j.alternar_disparo()
 
