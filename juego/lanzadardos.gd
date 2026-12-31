@@ -117,14 +117,6 @@ static func arma() -> Node3D:
 	Vaca._prisma(bomba, naranja, Vector3(0.05, 0, 0), Vector3(-0.055, 0, 0), 0.026, 0.026, 10, "plastico")
 	# Empuñadura y culata
 	Radiocasete._palo(t, Desatascador._color(amarillo, "plastico"), Vector3(0.0, -0.05, 0.1), Vector3(0.02, -0.16, 0.135), 0.04)
-	# Pegatina, mirando a quien la lleva
-	var placa := Node3D.new()
-	placa.position = Vector3(0, 0.08, 0.125)
-	placa.rotation.x = -0.45
-	t.add_child(placa)
-	Radiocasete._caja(placa, Desatascador._color(amarillo, "plastico"), Vector3(0.17, 0.052, 0.008), Vector3.ZERO)
-	Radiocasete._letras(placa, "PUPAMATIC", 64, 0.00046, Color("d3202b"), Vector3(0, 0.006, 0.0055))
-	Radiocasete._letras(placa, "+3 AÑOS", 64, 0.0002, negro, Vector3(0.0, -0.018, 0.0055))
 	return t
 
 

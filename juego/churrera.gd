@@ -83,18 +83,11 @@ static func maquina() -> Node3D:
 				var r: float = [0.1, 0.072, 0.04][i]
 				Gallina._bulto(masa, Desatascador._color(tono.darkened(0.05 * (2 - i)), "masa"), Vector3(r, 0.024, r), Vector3(0.008 * i, 0.004 + 0.026 * i, 0))
 			Gallina._bulto(masa, bulto, Vector3(0.014, 0.024, 0.014), Vector3(0.022, 0.076, 0))
-	# Cartel de feria, mirando a quien la lleva
-	var placa := Node3D.new()
-	placa.position = Vector3(0, 0.12, 0.105)
-	placa.rotation.x = -0.42
-	t.add_child(placa)
-	Radiocasete._caja(placa, Desatascador._color(rojo, "plastico"), Vector3(0.19, 0.066, 0.01), Vector3.ZERO)
-	Radiocasete._letras(placa, "CHURROS", 64, 0.00062, Color("ffe27a"), Vector3(0, -0.001, 0.0065))
+	# Bombillas de feria alrededor de la tolva
 	for i in 12:
-		var x := -0.0875 + 0.035 * (i % 6)
-		var luz := Gallina._bulto(placa, Croqueta.luz(Color("ffd83a")), Vector3.ONE * 0.0065, Vector3(x, 0.03 if i < 6 else -0.03, 0.007))
+		var a := TAU * i / 12.0
+		var luz := Gallina._bulto(t, Croqueta.luz(Color("ffd83a")), Vector3.ONE * 0.0065, Vector3(cos(a) * 0.119, 0.18, sin(a) * 0.119 - 0.02))
 		luz.name = "Luz%d" % i
-	Radiocasete._palo(t, Desatascador._color(acero, "metal"), Vector3(0, 0.06, 0.09), Vector3(0, 0.11, 0.1), 0.02)
 	# Empuñadura y manivela
 	Radiocasete._palo(t, Desatascador._color(Color("6a4a32"), "madera"), Vector3(0.02, -0.05, 0.1), Vector3(0.03, -0.15, 0.13), 0.034)
 	var manivela := Node3D.new()
@@ -186,7 +179,7 @@ func animar(delta: float) -> void:
 	for i in 4:
 		var b := choco.get_node("Burbuja%d" % i) as Node3D
 		b.scale = Vector3.ONE * maxf(0.024 * absf(sin(_reloj * (2.2 + 3.0 * fuerza) + i * 1.9)), 0.001)
-	var placa_luz := int(_reloj * (12.0 if fuerza > 0.3 else 2.5))
+	var turno := int(_reloj * (12.0 if fuerza > 0.3 else 2.5))
 	for luz: Node3D in _maquina.find_children("Luz*", "MeshInstance3D", true, false):
 		var i := int(String(luz.name).trim_prefix("Luz"))
-		luz.scale = Vector3.ONE * (0.0085 if (i % 6 + i / 6 + placa_luz) % 2 == 0 else 0.0045)
+		luz.scale = Vector3.ONE * (0.0085 if (i + turno) % 2 == 0 else 0.0045)

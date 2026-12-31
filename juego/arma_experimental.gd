@@ -207,8 +207,6 @@ static func arma() -> Node3D:
 		Vaca._prisma(t, Color("9aa5ae") if i % 2 else Color("c6ced4"), antes, p, 0.024 if i % 2 else 0.019, 0.019 if i % 2 else 0.024, 8)
 		antes = p
 	Radiocasete._palo(t, Desatascador._color(metal, "metal"), Vector3(0.02, -0.06, 0.1), Vector3(0.035, -0.18, 0.135), 0.036)
-	var letras := Radiocasete._letras(t, "PROTOTIPO I+D", 64, 0.00015, Color("3b4652"), Vector3(0, 0.0755, 0.137))
-	letras.rotation.x = -1.34
 	_ruleta(t, brillo)
 	return t
 
