@@ -1,7 +1,8 @@
 class_name Rata
 extends Node3D
-## Una rata del arma experimental. Sale dando tumbos, corre a por el enemigo más cercano, le salta
-## encima y se engancha: muerde MORDISCOS veces y cada BOCADO_DUELE le quita un corazón.
+## Una rata del arma experimental. Sale como una bala, corre a por el enemigo más cercano, le salta
+## encima y se engancha: muerde MORDISCOS veces y cada BOCADO_DUELE le quita un corazón. En cada
+## enemigo caben CABEN; las demás buscan a otro.
 ## Cuando se harta, se suelta y se va. Mira a -Z.
 
 const GRIS := Color("7d7480")
@@ -9,11 +10,13 @@ const ROSA := Color("f0a0ac")
 const CORRE := 7.5
 const SALTA := 1.5                 ## Desde esta distancia pega el salto
 const VE := 12.0
-const VIDA := 7.0                  ## Segundos buscando antes de aburrirse
-const MORDISCOS := 6
+const VIDA := 4.5                  ## Segundos buscando antes de aburrirse
+const MORDISCOS := 3
 const BOCADO_DUELE := 3
 const CADA := 0.42                 ## Segundos entre mordisco y mordisco
 const RADIO := 0.13
+const CABEN := 6
+const SUELTAS := 26               ## Más que estas a la vez, y la más vieja se aburre
 
 var velocidad := Vector3.ZERO
 var _dibujo: Node3D
@@ -24,17 +27,62 @@ var _presa: Node3D
 var _mordiscos := 0
 var _desfase := randf() * 10.0
 var _bola := SphereShape3D.new()
+static var _molde: PackedScene          ## La rata ya hecha, para copiarla
 
 
 func _ready() -> void:
 	_bola.radius = RADIO
+	add_to_group("ratas")
+	var libres := get_tree().get_nodes_in_group("ratas").filter(func(r: Rata) -> bool: return r._estado in ["vuela", "corre", "salta"])
+	if libres.size() > SUELTAS:
+		(libres[0] as Rata)._huir()
 	_dibujo = dibujar()
 	_dibujo.scale = Vector3.ONE * 1.25
 	add_child(_dibujo)
 
 
-## Mide unos 45 cm sin la cola. Las patas van en Pata0-3 y la cola en Cola/Cola2/Cola3.
+## Salen muchas seguidas: se hace una vez, con cada trozo fundido en una sola malla, y se copia.
 static func dibujar() -> Node3D:
+	if _molde == null:
+		var rata := _hacer()
+		rata.name = "Rata"
+		for trozo: Node in [rata] + rata.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return not n is MeshInstance3D):
+			_fundir(trozo)
+		for trozo in rata.find_children("*", "", true, false):
+			trozo.owner = rata
+		_molde = PackedScene.new()
+		_molde.pack(rata)
+		rata.free()
+	return _molde.instantiate()
+
+
+static func _fundir(trozo: Node3D) -> void:
+	var punta := SurfaceTool.new()
+	punta.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for m: MeshInstance3D in trozo.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D):
+		var datos := m.mesh.surface_get_arrays(0)
+		var tonos: Variant = datos[Mesh.ARRAY_COLOR]
+		var liso := Color.WHITE
+		if m.material_override is StandardMaterial3D:
+			liso = (m.material_override as StandardMaterial3D).albedo_color
+		var normales := m.basis.inverse().transposed()
+		var orden: Variant = datos[Mesh.ARRAY_INDEX]
+		if orden == null or orden.is_empty():
+			orden = range((datos[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		for i: int in orden:
+			punta.set_color(tonos[i] if tonos else liso)
+			punta.set_normal((normales * (datos[Mesh.ARRAY_NORMAL][i] as Vector3)).normalized())
+			punta.add_vertex(m.transform * (datos[Mesh.ARRAY_VERTEX][i] as Vector3))
+		trozo.remove_child(m)
+		m.free()
+	var pintura := Desatascador._color(Color.WHITE)
+	pintura.vertex_color_use_as_albedo = true
+	pintura.vertex_color_is_srgb = true
+	Radiocasete._poner(trozo, punta.commit(), pintura, Vector3.ZERO).add_to_group("clavados", true)
+
+
+## Mide unos 45 cm sin la cola. Las patas van en Pata0-3 y la cola en Cola/Cola2/Cola3.
+static func _hacer() -> Node3D:
 	var t := Node3D.new()
 	var pelo := Desatascador._color(GRIS)
 	var claro := Desatascador._color(GRIS.lightened(0.18))
@@ -72,8 +120,6 @@ static func dibujar() -> Node3D:
 		nudo.add_child(tramo)
 		Vaca._prisma(tramo, ROSA, Vector3.ZERO, Vector3(0, 0, 0.09), 0.015 - 0.004 * i, 0.011 - 0.004 * i, 6)
 		nudo = tramo
-	for m in t.find_children("*", "MeshInstance3D", true, false):
-		m.add_to_group("clavados")
 	return t
 
 
@@ -103,7 +149,10 @@ static func _cola(rata: Node3D, t: float, cuanto: float) -> void:
 
 func dibujar_desde(punto: Vector3) -> void:
 	_dibujo.position = to_local(punto)
-	create_tween().tween_property(_dibujo, "position", Vector3.ZERO, 0.15)
+	_dibujo.scale = Vector3.ONE * 0.45      # sale encajada del cañón y se hincha
+	var t := create_tween().set_parallel()
+	t.tween_property(_dibujo, "position", Vector3.ZERO, 0.15)
+	t.tween_property(_dibujo, "scale", Vector3.ONE * 1.25, 0.15)
 
 
 func _physics_process(delta: float) -> void:
@@ -111,8 +160,10 @@ func _physics_process(delta: float) -> void:
 	_vida += delta
 	match _estado:
 		"vuela":
-			_dibujo.rotate_x(-13.0 * delta)
-			_mover(delta, true)
+			# De morro y girando, con las patas abiertas
+			_dibujo.rotation = Vector3(atan2(velocidad.y, Vector2(velocidad.x, velocidad.z).length()), 0, _vida * 17.0 + _desfase)
+			correr(_dibujo, _vida, 5.0)
+			_mover(delta, true, 5.0 if _vida < 0.6 else 16.0)
 		"corre":
 			_buscar(delta)
 		"salta":
@@ -131,11 +182,13 @@ func _physics_process(delta: float) -> void:
 
 
 ## Cae y resbala por paredes. Con `agarra`, si toca a un enemigo se le engancha.
-func _mover(delta: float, agarra: bool) -> void:
-	velocidad.y -= 16.0 * delta
+func _mover(delta: float, agarra: bool, cae := 16.0) -> void:
+	velocidad.y -= cae * delta
 	var paso := velocidad * delta
 	if agarra:
 		for p: Node3D in get_tree().get_nodes_in_group("pavos"):
+			if (p.get_meta("ratas", 0) as int) >= CABEN:
+				continue
 			var alto := Experimento.alto(p)
 			var pies := p.global_position
 			var eje := Geometry3D.get_closest_points_between_segments(global_position, global_position + paso, pies + Vector3.UP * alto * 0.2, pies + Vector3.UP * alto * 0.85)
@@ -185,6 +238,8 @@ func _buscar(delta: float) -> void:
 	var cerca := VE
 	for p: Node3D in get_tree().get_nodes_in_group("pavos"):
 		# Mejor uno que no tenga ya ratas encima
+		if (p.get_meta("ratas", 0) as int) >= CABEN:
+			continue
 		var d := p.global_position.distance_to(global_position) + 2.0 * (p.get_meta("ratas", 0) as int)
 		if d < cerca:
 			cerca = d
@@ -196,7 +251,8 @@ func _buscar(delta: float) -> void:
 			var alto := Experimento.alto(_presa)
 			_estado = "salta"
 			velocidad = Vector3(rumbo.x, 0, rumbo.z).normalized() * 5.0 + Vector3.UP * (2.4 + 1.4 * alto)
-			Sonidos.tocar("rata", global_position, 9.0)
+			if randf() < 0.35:
+				Sonidos.tocar("rata", global_position, 9.0)
 			return
 	rumbo.y = 0.0
 	rumbo = rumbo.normalized().rotated(Vector3.UP, 0.45 * sin(_vida * 7.0 + _desfase))
@@ -219,7 +275,8 @@ func _engancharse(quien: Node3D, punto: Vector3) -> void:
 	_dibujo.rotation = Vector3(0, 0, randf_range(-0.7, 0.7))
 	global_position = quien.global_position + fuera * (0.46 * alto / 1.45 + 0.02) + Vector3.UP * alto * randf_range(0.35, 0.78)
 	look_at(global_position - fuera + Vector3.UP * 0.5)
-	Sonidos.tocar("rata", global_position, 10.0)
+	if randf() < 0.35:
+		Sonidos.tocar("rata", global_position, 10.0)
 
 
 func _comer() -> void:
@@ -234,7 +291,8 @@ func _comer() -> void:
 	var duele := _mordiscos % BOCADO_DUELE == 0
 	Sonidos.tocar("mordisco", global_position, 8.0)
 	Polvareda.soltar(get_tree().current_scene, global_position, ["ffffff", "ffe27a"], 2, 0.035)
-	_presa.call("recibir_dano", 1 if duele else 0, rumbo * 0.2, "dolor_pavo" if duele else "ahogado")
+	if duele:
+		_presa.call("recibir_dano", 1, rumbo * 0.2, "dolor_pavo")
 	if _mordiscos >= MORDISCOS:
 		_huir()
 
@@ -252,4 +310,5 @@ func _huir() -> void:
 	velocidad = Vector3(sin(a), 0, cos(a)) * CORRE + Vector3.UP * 2.5
 	_dibujo.rotation = Vector3.ZERO
 	rotation = Vector3(0, a + PI, 0)
-	Sonidos.tocar("rata", global_position, 8.0)
+	if randf() < 0.25:
+		Sonidos.tocar("rata", global_position, 8.0)

@@ -1,22 +1,33 @@
 class_name Rayo
 extends Desatascador
-## El rayo del arma experimental: una flecha enorme de color que encoge al que toca o lo convierte
-## en botijo. Tiñe el aire de su color al salir. En sus ejes propios apunta a -Z.
+## El rayo del arma experimental: una bola de luz que tira de un rayo con estela y encoge al que
+## toca o lo convierte en botijo. Tiñe el aire de su color al salir. En sus ejes propios apunta a -Z.
 
-const RAPIDO := 34.0
+const RAPIDO := 62.0
 const COLOR := {encoger = Color("ffe51f"), botijo = Color("ff5ad8")}
 
 var tipo := "encoger"              ## Se decide antes de añadirlo a la escena
-var _flecha: Node3D
-var _estela := 0.0
+var _bolas: Node3D
+var _estela: EstelaRayo
+var _chispas := 0.0
 
 
 func _ready() -> void:
 	_bola.radius = 0.12
 	_dibujo = Node3D.new()
 	add_child(_dibujo)
-	_flecha = flecha(COLOR[tipo])
-	_dibujo.add_child(_flecha)
+	_bolas = Node3D.new()
+	_dibujo.add_child(_bolas)
+	Gallina._bulto(_bolas, Croqueta.luz(Color.WHITE), Vector3.ONE * 0.11, Vector3.ZERO)
+	var halo := Croqueta.luz(Color(COLOR[tipo], 0.45))
+	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	Gallina._bulto(_bolas, halo, Vector3.ONE * 0.2, Vector3.ZERO)
+	for i in 5:
+		var d := Vector3.UP.rotated(Vector3.BACK, TAU * i / 5.0)
+		Radiocasete._palo(_bolas, Croqueta.luz(COLOR[tipo]), d * 0.1, d * 0.33, 0.03)
+	for m: MeshInstance3D in _bolas.get_children():
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.add_to_group("clavados")
 	var luz := OmniLight3D.new()
 	luz.light_color = COLOR[tipo]
 	luz.light_energy = 2.5
@@ -24,6 +35,7 @@ func _ready() -> void:
 	_dibujo.add_child(luz)
 
 
+## La muestra que flota en la cápsula del arma cuando toca encoger.
 static func flecha(color: Color) -> Node3D:
 	var t := Node3D.new()
 	Radiocasete._caja(t, Croqueta.luz(color), Vector3(0.13, 0.05, 0.75), Vector3(0, 0, 0.35))
@@ -39,17 +51,31 @@ static func flecha(color: Color) -> Node3D:
 
 func _physics_process(delta: float) -> void:
 	_reloj += delta
-	_flecha.rotation.z += 9.0 * delta
-	_flecha.scale = Vector3.ONE * (minf(0.35 + _reloj * 5.0, 1.0) + 0.1 * sin(_reloj * 50.0))
+	_bolas.rotation.z += 22.0 * delta
+	_bolas.scale = Vector3.ONE * (minf(0.12 + _reloj * 6.0, 1.0) + 0.1 * sin(_reloj * 50.0))
 	velocidad.y += CAIDA * delta      # va recto
-	_estela -= delta
-	if _estela <= 0.0 and _reloj > 0.05:
-		_estela = 0.02
+	_chispas -= delta
+	if _chispas <= 0.0 and _reloj > 0.05:
+		_chispas = 0.02
 		Polvareda.soltar(get_parent(), global_position, [COLOR[tipo], "ffffff"], 2, 0.05, Vector3.ZERO, 0.3)
+	if _estela:
+		_estela.punta = _dibujo.global_position
 	if _reloj > VIDA:
-		queue_free()
+		_apagar(global_position)
 	else:
 		_volar(delta)
+
+
+## El rayo sale de la boca del arma y la bola va tirando de él.
+func dibujar_desde(punto: Vector3) -> void:
+	super(punto)
+	_estela = EstelaRayo.echar(get_parent(), punto, COLOR[tipo])
+
+
+func _apagar(donde: Vector3) -> void:
+	if _estela:
+		_estela.soltar(donde)
+	queue_free()
 
 
 func _pegar_a_enemigo(golpe: Dictionary) -> void:
@@ -62,7 +88,7 @@ func _pegar_a_enemigo(golpe: Dictionary) -> void:
 		quien.call("recibir_dano", 1, velocidad.normalized())      # a quien ya lleva uno, lo remata
 	else:
 		Experimento.poner(quien, tipo)
-	queue_free()
+	_apagar(golpe.punto)
 
 
 func _pegar_a_pared(contra: Node3D, punto: Vector3, normal: Vector3) -> void:
@@ -70,7 +96,7 @@ func _pegar_a_pared(contra: Node3D, punto: Vector3, normal: Vector3) -> void:
 	Polvareda.soltar(get_parent(), punto + normal * 0.1, [COLOR[tipo], "ffffff"], 9, 0.13)
 	if contra and contra.has_method("recibir_dano"):
 		contra.call("recibir_dano", 1, velocidad.normalized())
-	queue_free()
+	_apagar(punto)
 
 
 ## Todo se tiñe un momento del color del rayo, menos el arma y el marcador.

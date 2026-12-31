@@ -35,6 +35,12 @@ var _a := 0.0
 var _gira := -1.0
 var _casilla := 0
 var _destello := 0.0
+var _garra: Node3D
+var _fogonazo: Node3D
+var _muestras: Node3D
+var _bombillas: Array[StandardMaterial3D] = []
+var _fogo := 0.0
+var _rafaga := 0.0
 var _culatazo := 0.0
 var _marcha := 1.0
 var _reloj := 0.0
@@ -54,6 +60,10 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 	_tambor = _arma.get_node("Ruleta/Tambor")
 	_brillo = _arma.get_meta("brillo")
 	_agua = _arma.get_meta("agua")
+	_bombillas = _arma.get_meta("bombillas")
+	_garra = _arma.get_node("Garra")
+	_fogonazo = _arma.get_node("Fogonazo")
+	_muestras = _arma.get_node("Muestras")
 	for i in 3:
 		_aros.append(_arma.get_node("Aro%d" % i) as Node3D)
 		_arcos.append(_arma.get_node("Arco%d" % i) as MeshInstance3D)
@@ -62,11 +72,17 @@ func construir(guante: Material, ribete: Material, manga: Material) -> void:
 	animar(0.0)
 
 
-## Bloque de cuatro caras a lo largo de Z. Cada corte es [z, medio ancho arriba, medio ancho abajo, techo, suelo].
+## Bloque a lo largo de Z con las esquinas achaflanadas. Cada corte es [z, medio ancho arriba, medio ancho abajo, techo, suelo].
 static func _bloque(padre: Node3D, color: Color, cortes: Array, x := 0.0) -> void:
 	var aros: Array[PackedVector3Array] = []
 	for c: Array in cortes:
-		aros.append(PackedVector3Array([Vector3(x + c[1], c[3], c[0]), Vector3(x - c[1], c[3], c[0]), Vector3(x - c[2], c[4], c[0]), Vector3(x + c[2], c[4], c[0])]))
+		var esquinas := [Vector3(x + c[1], c[3], c[0]), Vector3(x - c[1], c[3], c[0]), Vector3(x - c[2], c[4], c[0]), Vector3(x + c[2], c[4], c[0])]
+		var aro := PackedVector3Array()
+		for i in 4:
+			var e: Vector3 = esquinas[i]
+			for otra: Vector3 in [esquinas[(i + 3) % 4], esquinas[(i + 1) % 4]]:
+				aro.append(e.move_toward(otra, minf(0.017, e.distance_to(otra) * 0.3)))
+		aros.append(aro)
 	var p: Array = cortes[0]
 	var u: Array = cortes[-1]
 	Vaca._facetas(padre, color, aros, Vector3(x, (p[3] + p[4]) / 2.0, p[0]), Vector3(x, (u[3] + u[4]) / 2.0, u[0]))
@@ -85,6 +101,11 @@ static func arma() -> Node3D:
 	_bloque(t, blanco, [[0.17, 0.05, 0.074, 0.062, 0.0], [0.1, 0.062, 0.084, 0.078, 0.0], [-0.09, 0.056, 0.074, 0.07, 0.0], [-0.17, 0.03, 0.05, 0.036, 0.0]])
 	_bloque(t, metal, [[0.165, 0.07, 0.045, -0.008, -0.062], [-0.09, 0.07, 0.045, -0.008, -0.066], [-0.175, 0.045, 0.028, -0.008, -0.04]])
 	Radiocasete._caja(t, brillo, Vector3(0.147, 0.008, 0.25), Vector3(0, -0.004, 0.035))
+	# Junta entre placas y tornillos
+	for lado: float in [-1.0, 1.0]:
+		Radiocasete._caja(t, Desatascador._color(Color("a9b4bd")), Vector3(0.003, 0.002, 0.1), Vector3(0.034 * lado, 0.0785, 0.05)).rotation.x = -0.02
+		for z: float in [0.012, 0.09]:
+			Gallina._bulto(t, Desatascador._color(metal), Vector3(0.005, 0.003, 0.005), Vector3(0.026 * lado, 0.078, z))
 	# Trasera: rejilla de luz metida en un marco oscuro
 	var culo := Node3D.new()
 	culo.position = Vector3(0, 0.031, 0.172)
@@ -128,34 +149,65 @@ static func arma() -> Node3D:
 		aro.name = "Aro%d" % i
 		t.add_child(aro)
 		var toro := TorusMesh.new()
-		toro.inner_radius = 0.05 + 0.006 * i
-		toro.outer_radius = 0.072 + 0.006 * i
-		toro.rings = 10
+		toro.inner_radius = 0.07 + 0.004 * i
+		toro.outer_radius = 0.092 + 0.004 * i
+		toro.rings = 16
 		toro.ring_segments = 5
 		Radiocasete._poner(aro, toro, Desatascador._color(blanco if i != 1 else Color("ff7a1f")), Vector3.ZERO).rotation.x = PI / 2.0
-	for i in 3:
-		var d := Vector3.UP.rotated(Vector3.BACK, TAU * i / 3.0)
-		var eje := Vector3(0, 0.03, 0)
-		Vaca._prisma(t, metal, eje + Vector3(0, 0, -0.18) + d * 0.045, eje + Vector3(0, 0, -0.38) + d * 0.1, 0.012, 0.015, 5)
-		Vaca._prisma(t, blanco, eje + Vector3(0, 0, -0.38) + d * 0.1, BOCA + d * 0.045, 0.016, 0.005, 5)
+	# Seis cañones en corro, que giran como los de una ametralladora
+	var garra := Node3D.new()
+	garra.name = "Garra"
+	garra.position.y = BOCA.y
+	t.add_child(garra)
+	for i in 6:
+		var d := Vector3.UP.rotated(Vector3.BACK, TAU * i / 6.0)
+		Vaca._prisma(garra, metal, Vector3(0, 0, -0.18) + d * 0.046, Vector3(0, 0, -0.41) + d * 0.05, 0.013, 0.013, 6)
+		Vaca._prisma(garra, Color("ff7a1f") if i % 2 else blanco, Vector3(0, 0, -0.4) + d * 0.05, Vector3(0, 0, BOCA.z) + d * 0.053, 0.018, 0.021, 6)
+		Vaca._prisma(garra, metal.darkened(0.5), Vector3(0, 0, BOCA.z) + d * 0.053, Vector3(0, 0, BOCA.z - 0.002) + d * 0.053, 0.012, 0.008, 6)
 	Gallina._bulto(t, brillo, Vector3.ONE * 0.032, Vector3(0, 0.03, -0.45))
-	# Depósito a la izquierda, con el líquido a la vista
+	# Fogonazo: estrella de luz que solo se ve al soltar una rata
+	var fogonazo := Node3D.new()
+	fogonazo.name = "Fogonazo"
+	fogonazo.position = BOCA
+	fogonazo.visible = false
+	t.add_child(fogonazo)
+	for i in 4:
+		var punta := PrismMesh.new()
+		punta.size = Vector3(0.05, 0.15, 0.012)
+		var giro := TAU * i / 4.0
+		Radiocasete._poner(fogonazo, punta, brillo, Vector3.UP.rotated(Vector3.BACK, giro) * 0.09).rotation.z = giro
+	# Depósito a la izquierda: cápsula de cristal con una muestra de lo que toca flotando dentro
 	var agua := Croqueta.luz(APAGADO)
 	agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	agua.albedo_color.a = 0.75
 	t.set_meta("agua", agua)
-	Radiocasete._poner(t, _tubo(0.028, 0.11), agua, Vector3(-0.105, 0.03, 0.04)).rotation.x = PI / 2.0
-	for z: float in [0.1, -0.02]:
-		Radiocasete._disco(t, Desatascador._color(metal), 0.033, 0.016, Vector3(-0.105, 0.03, z))
+	var tanque := Vector3(-0.122, 0.045, 0.03)
+	Radiocasete._poner(t, _tubo(0.045, 0.14), agua, tanque).rotation.x = PI / 2.0
+	for z: float in [0.078, -0.078]:
+		Radiocasete._poner(t, _tubo(0.05, 0.02), Desatascador._color(metal), tanque + Vector3(0, 0, z)).rotation.x = PI / 2.0
+		Radiocasete._poner(t, _tubo(0.0525, 0.007), Desatascador._color(Color("ff7a1f")), tanque + Vector3(0, 0, z)).rotation.x = PI / 2.0
+	Radiocasete._poner(t, _tubo(0.036, 0.004), Desatascador._color(blanco), tanque + Vector3(0, 0, 0.089)).rotation.x = PI / 2.0
+	Radiocasete._poner(t, _tubo(0.014, 0.006), brillo, tanque + Vector3(0, 0, 0.091)).rotation.x = PI / 2.0
+	Radiocasete._caja(t, Croqueta.luz(Color.WHITE), Vector3(0.004, 0.003, 0.1), tanque + Vector3(-0.012, 0.0445, 0))
+	var muestras := Node3D.new()
+	muestras.name = "Muestras"
+	muestras.position = tanque
+	t.add_child(muestras)
+	var bichos: Array[Node3D] = [Rata.dibujar(), Rayo.flecha(COLOR[1]), Experimento.botijo()]
+	for i in 3:
+		var hueco := Node3D.new()
+		muestras.add_child(hueco)
+		bichos[i].scale = Vector3.ONE * [0.23, 0.075, 0.085][i]
+		bichos[i].position = [Vector3(0, 0, -0.01), Vector3(0, 0, -0.02), Vector3(0, -0.035, 0)][i]
+		hueco.add_child(bichos[i])
 	# Tubo corrugado, del depósito al morro
-	var antes := Vector3(-0.105, 0.03, -0.03)
+	var antes := Vector3(-0.122, 0.045, -0.05)
 	for i in range(1, 12):
 		var a := PI * i / 11.0
-		var p := Vector3(-0.105 - 0.085 * sin(a) + 0.07 * i / 11.0, 0.03 + 0.045 * sin(a) - 0.03 * i / 11.0, lerpf(-0.03, -0.17, i / 11.0))
+		var p := Vector3(-0.122 - 0.075 * sin(a) + 0.08 * i / 11.0, 0.045 + 0.03 * sin(a) - 0.03 * i / 11.0, lerpf(-0.05, -0.18, i / 11.0))
 		Vaca._prisma(t, Color("9aa5ae") if i % 2 else Color("c6ced4"), antes, p, 0.024 if i % 2 else 0.019, 0.019 if i % 2 else 0.024, 8)
 		antes = p
 	Radiocasete._palo(t, Desatascador._color(metal), Vector3(0.02, -0.06, 0.1), Vector3(0.035, -0.18, 0.135), 0.036)
-	var letras := Radiocasete._letras(t, "PROTOTIPO I+D", 64, 0.00019, Color("3b4652"), Vector3(0, 0.0755, 0.137))
+	var letras := Radiocasete._letras(t, "PROTOTIPO I+D", 64, 0.00015, Color("3b4652"), Vector3(0, 0.0755, 0.137))
 	letras.rotation.x = -1.34
 	_ruleta(t, brillo)
 	return t
@@ -166,7 +218,7 @@ static func _tubo(radio: float, largo: float) -> CylinderMesh:
 	c.top_radius = radio
 	c.bottom_radius = radio
 	c.height = largo
-	c.radial_segments = 10
+	c.radial_segments = 18
 	c.rings = 1
 	return c
 
@@ -215,6 +267,12 @@ static func _ruleta(t: Node3D, brillo: Material) -> void:
 		var flecha := PrismMesh.new()
 		flecha.size = Vector3(0.024, 0.018, 0.01)
 		Radiocasete._poner(r, flecha, Croqueta.luz(Color("ff3b2f")), Vector3(0.079 * lado, 0, 0.022)).rotation.z = PI / 2.0 * lado
+	# Bombillas de casino, encendidas a turnos
+	var bombillas: Array[StandardMaterial3D] = [Croqueta.luz(Color.WHITE), Croqueta.luz(Color.WHITE)]
+	t.set_meta("bombillas", bombillas)
+	for lado: float in [-1.0, 1.0]:
+		for i in 8:
+			Gallina._bulto(r, bombillas[(i + int(lado > 0.0)) % 2], Vector3.ONE * 0.0065, Vector3(-0.07 + 0.02 * i, (CASILLA.y / 2.0 + 0.021) * lado, 0.009))
 	Radiocasete._poner(r, _tubo(hondo + 0.012, 0.16), metal, Vector3(0, 0, -hondo - 0.035)).rotation.z = PI / 2.0
 
 
@@ -286,8 +344,16 @@ func _mano(padre: Node3D, m: Array[Material], donde: Vector3, hacia: Vector3) ->
 
 ## Da la coz. Dispara siempre lo que ha elegido la ruleta.
 func disparar() -> float:
-	_culatazo = 1.0
 	_marcha = 6.0
+	if toca == 0:
+		# Ráfaga: una sacudida corta por rata
+		_culatazo = 0.6
+		_rafaga = 1.0
+		_fogo = 0.045
+		_fogonazo.rotation.z = randf() * TAU
+		_fogonazo.scale = Vector3.ONE * randf_range(0.8, 1.25)
+	else:
+		_culatazo = 1.0
 	return 0.0
 
 
@@ -341,12 +407,24 @@ func animar(delta: float) -> void:
 	elif quedan <= 0:
 		color = Color("39434d")
 	_brillo.albedo_color = color.lerp(Color.WHITE, 0.25 + 0.6 * _destello + 0.12 * sin(_reloj * 5.0))
-	_agua.albedo_color = Color(color, 0.7)
+	_agua.albedo_color = Color(color, 0.38)
 	for i in 3:
 		var aro := _aros[i]
 		aro.position = Vector3(0, 0.03, -0.235 - 0.05 * i - 0.006 * sin(_reloj * 3.0 * _marcha + i * 2.0))
 		aro.rotation = Vector3(0.12 * sin(_reloj * 2.0 + i), 0.12 * cos(_reloj * 2.3 + i), (1.0 if i != 1 else -1.0) * _reloj * 1.2)
 		aro.scale = Vector3.ONE * (1.0 + 0.05 * _marcha * 0.3 * sin(_reloj * 6.0 - i))
+	_rafaga = move_toward(_rafaga, 0.0, delta * 1.6)
+	_garra.rotate_z(-(0.7 + 20.0 * minf(_rafaga * 1.4, 1.0) + (5.0 if _gira >= 0.0 else 0.0)) * delta)
+	_fogo -= delta
+	_fogonazo.visible = _fogo > 0.0
+	for i in 3:
+		var hueco := _muestras.get_child(i) as Node3D
+		hueco.visible = i == toca and _gira < 0.0
+		hueco.rotation = Vector3(0.25 * sin(_reloj * 1.7), _reloj * 1.3 + PI / 2.0, 0.2 * sin(_reloj * 2.1))
+	Rata.correr(_muestras.get_child(0).get_child(0), _reloj, 1.5 + 2.0 * _rafaga)
+	var turno := int(_reloj * (12.0 if _gira >= 0.0 or _destello > 0.0 else 2.0)) % 2
+	for i in 2:
+		_bombillas[i].albedo_color = Color("fff6c0") if i == turno or _destello > 0.5 else Color("a8742a")
 	_chispear()
 	var c := _culatazo * _culatazo * (0.45 if toca == 0 else 0.6)
 	var tiembla := 0.0016 * (_marcha - 1.0)

@@ -45,6 +45,8 @@ const CADENCIA_DARDOS := 0.07        ## Automática también
 const CADENCIA_SUPOSITORIO := 0.95
 const GASTA_SUPOSITORIO := 5         ## Lo que cuesta, en dardos
 const CADENCIA_EXPERIMENTO := 0.95
+const CADENCIA_RATAS := 0.11        ## Las ratas salen a ráfagas, mientras se mantenga el clic
+const GASTA_RAYO := 5               ## Una carga por rata; los rayos gastan más
 const ABRE_DARDOS := 4.4           ## Grados; apuntando, la mitad
 const ABRE_CHURROS := 2.6          ## Grados que se abre la ráfaga; apuntando, la mitad
 const ABANICO := 4.0               ## Grados que se abren los dos desatascadores de los lados
@@ -469,10 +471,10 @@ func _disparar() -> void:
 		_espera = CADENCIA_SUPOSITORIO if modos[9] == 1 else CADENCIA_DARDOS
 		_pelota_en = _vista.soltar_dardo()
 		disparo.emit()
-	elif arma == 10 and cargas > 0:
+	elif arma == 10 and cargas >= (1 if modos[10] == 0 else GASTA_RAYO):
 		if _girando:
 			return                      # hasta que no se pare la ruleta, no dispara
-		_espera = CADENCIA_EXPERIMENTO
+		_espera = CADENCIA_RATAS if modos[10] == 0 else CADENCIA_EXPERIMENTO
 		_experimentar()
 		disparo.emit()
 	elif arma == 1 and municion > 0:
@@ -728,29 +730,29 @@ func _experimentar() -> void:
 	var boca := camara.global_transform * _vista.origen_pelota(camara.fov)
 	_vista.experimentar()
 	if cual == "ratas":
-		_soltar_ratas(boca)
-		Sonidos.tocar("soltar_ratas")
-		_temblor = maxf(_temblor, 0.25)
+		_soltar_rata(boca)
+		Sonidos.tocar("rafaga_ratas")
+		_temblor = maxf(_temblor, 0.12)
 	else:
 		_soltar_rayo(cual, boca)
 		Rayo.tenir_aire(get_parent(), Rayo.COLOR[cual])
 		Sonidos.tocar("rayo_" + cual)
 		_temblor = maxf(_temblor, 0.4)
 	if not municion_infinita:
-		cargas -= 1
+		cargas -= 1 if cual == "ratas" else GASTA_RAYO
 	cambio.emit()
 
 
-func _soltar_ratas(boca: Vector3) -> void:
-	for i in 3:
-		var r := Rata.new()
-		get_parent().add_child(r)
-		var frente := (-camara.global_basis.z).rotated(Vector3.UP, 0.11 * (i - 1))
-		r.global_position = camara.global_position + frente * 0.35
-		r.rotation.y = rotation.y
-		r.velocidad = frente * randf_range(12.0, 15.0) + Vector3.UP * randf_range(1.8, 3.2)
-		r.dibujar_desde(boca)
-	Sonidos.tocar("rata")
+## Una por disparo: la ráfaga la hace la cadencia.
+func _soltar_rata(boca: Vector3) -> void:
+	var r := Rata.new()
+	get_parent().add_child(r)
+	var frente := -camara.global_basis.z
+	frente = (frente + camara.global_basis.x * randf_range(-0.045, 0.045) + camara.global_basis.y * randf_range(-0.02, 0.04)).normalized()
+	r.global_position = camara.global_position + frente * 0.35
+	r.rotation.y = rotation.y
+	r.velocidad = frente * randf_range(21.0, 25.0)
+	r.dibujar_desde(boca)
 
 
 func _soltar_rayo(cual: String, boca: Vector3) -> void:
