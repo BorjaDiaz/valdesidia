@@ -72,14 +72,13 @@ func _ready() -> void:
 	for i in Pandilla.NOMBRES.size():
 		if i != Pandilla.quien:
 			_poner_amigo(i, _ante_casa(i, 2.6)).cerca = 9.5          # sale a tu encuentro aunque vayas por el centro de la calle
-	var yo := Pandilla.nombre()
 	var casa := EN_CASA[Pandilla.quien]
 	_avisos_sitio = [
-		[0, 6, 7.0, "whatsapp", [casa + ": ¿Ha pasado ya la guaga?", yo + ": No viene.", casa + ": Como faltes a clase, te enteras."]],
+		[0, 6, 7.0, "whatsapp", [casa + ": ¿Ha pasado ya la guaga?", "{yo}: No viene.", casa + ": Como faltes a clase, te enteras."]],
 		[40, 45, 9.0, "whatsapp", ["Vecina: Los jabalíes se han llevado al alcalde.", "Vecino: ¿Y qué piden?", "Vecina: Que los dejen en paz.", "Vecino: Eso pedimos todos."]],
-		[112, 85, 12.0, "decir", [yo + ": Cerrado. Se han llevado a los profesores.", yo + ": Y si no hay clase, la culpa va a ser mía."]],
+		[112, 85, 12.0, "decir", ["{yo}: Cerrado. Se han llevado a los profesores.", "{yo}: Y si no hay clase, la culpa va a ser mía."]],
 		[150, 176, 9.0, "whatsapp", ["Ayuntamiento: El alcalde está bien.", "Ayuntamiento: Es el primer día que se le ve trabajar."]],
-		[112, 260, 11.0, "decir", ["Cazador: A mí no me mires. Soy vegetariano.", yo + ": ¿Desde cuándo?", "Cazador: Desde las ocho."]],
+		[112, 260, 11.0, "decir", ["Cazador: A mí no me mires. Soy vegetariano.", "{yo}: ¿Desde cuándo?", "Cazador: Desde las ocho."]],
 	]
 
 
@@ -89,18 +88,16 @@ func _process(delta: float) -> void:
 		if _jugador.global_position.distance_to(_p(a[0], a[1])) < a[2]:
 			_avisos_sitio.erase(a)
 			if a[3] == "decir":
-				_ui.decir(a[4])
+				_ui.decir(con_nombre(a[4]))
 			else:
-				_ui.whatsapp("\n".join(PackedStringArray(a[4])))
+				_ui.whatsapp("\n".join(PackedStringArray(con_nombre(a[4]))))
 			break
 
 
 func _al_encontrar(quien: int, a: Amigo) -> void:
 	super(quien, a)
 	_control = a.position + Vector3.UP * 0.1
-	_ui.decir((SALUDOS[quien] as Array).map(func(f: String) -> String: return f.replace("{yo}", Pandilla.nombre())))
-	_ui.modo("%s se apunta" % Pandilla.NOMBRES[quien], 3.0)
-	Sonidos.tocar("recoger")
+	_ui.decir(con_nombre(SALUDOS[quien]))
 
 
 func _llegado() -> bool:

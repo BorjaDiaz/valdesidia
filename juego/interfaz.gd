@@ -9,6 +9,7 @@ const MARGEN := 22.0
 
 var jugador: Jugador
 var _cara: Cara
+var caras: FilaCaras                ## Los amigos que llevas; vacía en los mapas sin amigos
 var _vida: Label
 var _icono: IconoArma
 var _municion: Label
@@ -82,7 +83,9 @@ func _ready() -> void:
 	_puntos = _texto_hud(56, "0")
 	_esquina(Control.PRESET_TOP_RIGHT).add_child(_puntos)
 
-	# Arriba a la izquierda: grupo de WhatsApp, un mensaje cada vez y dos líneas como mucho
+	# Arriba a la izquierda: las caras de la pandilla y, debajo, el grupo de WhatsApp: un mensaje cada vez, de dos líneas
+	caras = FilaCaras.new()
+	_esquina(Control.PRESET_TOP_LEFT).add_child(caras)
 	_aviso = _esquina(Control.PRESET_TOP_LEFT)
 	var retrato := PanelContainer.new()
 	retrato.custom_minimum_size = Vector2(46, 46)
@@ -106,6 +109,8 @@ func _ready() -> void:
 	_aviso_texto.add_theme_constant_override("line_spacing", -4)
 	_aviso.add_child(_aviso_texto)
 	_aviso.visible = false
+	_aviso.offset_top += FilaCaras.LADO + 10.0
+	_aviso.offset_bottom = _aviso.offset_top
 
 	# Subtítulos: entre los dos bloques de abajo, sin llegar a la cruceta
 	_dialogo = _texto_hud(24)

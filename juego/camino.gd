@@ -94,14 +94,13 @@ func _giro(z: float) -> float:
 # Lo que pasa
 # ---------------------------------------------------------------------------
 func _momentos() -> Array:
-	var yo := Pandilla.nombre()
 	var casa := EN_CASA[Pandilla.quien]
 	return [
-		[3.0, "whatsapp", [casa + ": ¿Ha pasado ya la guaga?", yo + ": No viene.", casa + ": Como faltes a clase, te enteras."]],
+		[3.0, "whatsapp", [casa + ": ¿Ha pasado ya la guaga?", "{yo}: No viene.", casa + ": Como faltes a clase, te enteras."]],
 		[-5.0, "whatsapp", ["Vecina: Los jabalíes se han llevado al alcalde.", "Vecino: ¿Y qué piden?", "Vecina: Que los dejen en paz.", "Vecino: Eso pedimos todos."]],
-		[-8.0, "decir", [yo + ": Y al de la guaga. Y a los profesores.", yo + ": Sin profesores no hay clase.", yo + ": Y si no hay clase, la culpa va a ser mía."]],
+		[-8.0, "decir", ["{yo}: Y al de la guaga. Y a los profesores.", "{yo}: Sin profesores no hay clase.", "{yo}: Y si no hay clase, la culpa va a ser mía."]],
 		[-20.0, "aviso", "Cuando embista, quítate de en medio: no sabe frenar"],
-		[-53.0, "decir", ["Cazador: A mí no me mires. Soy vegetariano.", yo + ": ¿Desde cuándo?", "Cazador: Desde las ocho."]],
+		[-53.0, "decir", ["Cazador: A mí no me mires. Soy vegetariano.", "{yo}: ¿Desde cuándo?", "Cazador: Desde las ocho."]],
 		[-88.0, "whatsapp", ["Ayuntamiento: El alcalde está bien.", "Ayuntamiento: Es el primer día que se le ve trabajar."]],
 		[-126.0, "decir", ["Jabalí: Aduana. Diez bellotas por cabeza.", "Álvaro: Es más barato que la autopista."]],
 	]
@@ -111,14 +110,12 @@ func _al_encontrar(quien: int, a: Amigo) -> void:
 	super(quien, a)
 	_control = _en(0, a.position.z + 1.0, 0.1)
 	var trae: String = ENCUENTROS[quien][0]
-	_ui.decir((ENCUENTROS[quien][1] as Array).map(func(f: String) -> String: return f.replace("{yo}", Pandilla.nombre())))
-	_ui.modo("%s se apunta" % Pandilla.NOMBRES[quien], 3.0)
+	_ui.decir(con_nombre(ENCUENTROS[quien][1]))
 	match trae:
 		"balon": _jugador.coger_balones(8)
 		"desatascador": _jugador.coger_desatascadores(12)
 		"dardos": _jugador.coger_dardos(150)
 		"tupper": _jugador.coger_croquetas(8)
-	Sonidos.tocar("recoger")
 
 
 func _al_caer_guardia() -> void:

@@ -172,6 +172,11 @@ func _ready() -> void:
 	_vista.prendida.connect(func() -> void: Sonidos.tocar("prender"))
 
 
+## Cambia de niño: las mismas armas, con las manos del otro.
+func cambiar_de_ropa() -> void:
+	_vista.vestir()
+
+
 func _unhandled_input(evento: InputEvent) -> void:
 	if not vivo:
 		return

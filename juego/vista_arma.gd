@@ -124,6 +124,9 @@ func _ready() -> void:
 	lienzo.add_child(luz)
 	_personaje = Pandilla.modelo()
 	_vm = _personaje.build_viewmodel()
+	var ropa := _ropa(_personaje, _vm)
+	for pieza: String in ropa:
+		(ropa[pieza] as Material).set_meta("pieza", pieza)      # las copias que hace cada arma heredan la marca
 	camara.add_child(_vm)
 	_mano = _vm.get_node("Mano")
 	for pieza: String in ["Manga", "Punno", "Manopla"]:
@@ -131,7 +134,7 @@ func _ready() -> void:
 	_mano.visible = false
 	_patio = PiernaBalon.new()
 	_vm.add_child(_patio)
-	_patio.construir(_material("Manga") if Pandilla.quien == 0 else _personaje._mat.pantalon)
+	_patio.construir(ropa.Pierna)
 	_tubos = LanzaDesatascadores.new()
 	_vm.add_child(_tubos)
 	_tubos.construir(_material("Manopla"), _material("Punno"), _material("Manga"))
@@ -200,6 +203,36 @@ func _ready() -> void:
 	_gota.material_override = _mat_meada
 	_gota.visible = false
 	_vm.add_child(_gota)
+
+
+## Lo que se ve de cada niño en primera persona.
+func _ropa(quien: PersonajeInvierno64, vm: Node3D) -> Dictionary:
+	var r := {}
+	for pieza: String in ["Manopla", "Punno", "Manga"]:
+		r[pieza] = ((vm.get_node("Mano/" + pieza) as MeshInstance3D).mesh as ArrayMesh).surface_get_material(0)
+	r["Pierna"] = (r.Manga if Pandilla.quien == 0 else quien._mat.pantalon).duplicate()
+	return r
+
+
+## Le pone a todas las armas la ropa de quien juega ahora, sin tocar cómo estaban.
+func vestir() -> void:
+	var nuevo := Pandilla.modelo()
+	var vm := nuevo.build_viewmodel()
+	var ropa := _ropa(nuevo, vm)
+	for nodo: MeshInstance3D in _vm.find_children("*", "MeshInstance3D", true, false):
+		var usados: Array[Material] = [nodo.material_override]
+		for i in nodo.mesh.get_surface_count() if nodo.mesh else 0:
+			usados.append(nodo.mesh.surface_get_material(i))
+			usados.append(nodo.get_surface_override_material(i))
+		for m in usados:
+			if m and m.has_meta("pieza"):
+				var de: StandardMaterial3D = ropa[m.get_meta("pieza")]
+				(m as StandardMaterial3D).albedo_texture = de.albedo_texture
+				(m as StandardMaterial3D).albedo_color = de.albedo_color
+	vm.free()
+	_personaje.free()
+	_personaje = nuevo
+	_bajada = 1.0                      # desaparecen las manos de uno y suben las del otro
 
 
 func _material(pieza: String) -> Material:
