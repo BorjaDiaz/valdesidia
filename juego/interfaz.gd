@@ -32,6 +32,7 @@ var _cola: Array[String] = []
 var _dialogo_resta := 0.0
 var _aviso_resta := 0.0
 var terminado := false
+var rotulos: Rotulos               ## Título de la fase, oleadas y el sello de la aduana
 
 
 func _ready() -> void:
@@ -111,6 +112,10 @@ func _ready() -> void:
 	_aviso.visible = false
 	_aviso.offset_top += FilaCaras.LADO + 10.0
 	_aviso.offset_bottom = _aviso.offset_top
+
+	rotulos = Rotulos.new()
+	add_child(rotulos)
+	rotulos.montar(self)
 
 	# Subtítulos: entre los dos bloques de abajo, sin llegar a la cruceta
 	_dialogo = _texto_hud(24)
@@ -231,6 +236,17 @@ func final(titulo: String, texto: String) -> void:
 	_titulo.text = titulo
 	_texto.text = texto
 	_mostrar_panel(true)
+
+
+## Las cuentas de la fase, con su nota.
+func recuento(titulo: String, filas: Array, puntos: int) -> void:
+	terminado = true
+	_mostrar_panel(true)
+	_panel.visible = false
+	var r := Recuento.new()
+	add_child(r)
+	r.montar(self, titulo, filas, puntos)
+	r.seguir.connect(func() -> void: repetir.emit())
 
 
 func actualizar(j: Jugador) -> void:

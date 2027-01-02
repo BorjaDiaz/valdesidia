@@ -7,7 +7,8 @@ extends PavoFurioso64
 ## Reutiliza del pavo solo las herramientas de dibujo (torno, texturas, sombra): no lo cambia.
 ## Lleva de casco el cascabillo de una bellota y un brazalete con la bellota nacional.
 ##
-## Estados: idle, walk, peck (cabezazo), hit, escarbar, embestir y mareado.
+## Estados: idle, walk, peck (cabezazo), hit, escarbar, embestir, mareado,
+## agachar, saltar, rodar y dormir.
 ##
 ## De aquí salen el jabato, el aduanero y el jefe: cambian las medidas en _init() y añaden lo suyo.
 
@@ -26,6 +27,8 @@ const BRAZALETE := Color("3f8a4a")
 
 ## Los que ya se han dibujado, para no repetir las texturas en cada jabalí
 static var _guardados := {}
+## Las mallas ya hechas: el segundo jabalí de cada clase sale casi gratis, y pueden llegar en manada
+static var _mallas := {}
 
 var _largo := 1.16                 ## Lo que se estira el tronco
 var _alza := 0.1                   ## Lo que sube la grupa
@@ -36,6 +39,8 @@ var _colmillo := 0.8               ## Tamaño de los colmillos; 0, sin ellos
 var _cerdas := 0.8                 ## Largo de la crin
 var _tuerto := false
 var _punta: Node3D                 ## El morro, aparte para que se pueda hinchar
+var _pieza := 0                    ## Por qué malla va, para encontrarla entre las guardadas
+var _volteado := false
 var _brazo_i: Node3D
 var _brazo_d: Node3D
 var _pierna_i: Node3D
@@ -74,6 +79,7 @@ func construir() -> void:
 	for viejo in [_raiz, _sombra]:
 		if is_instance_valid(viejo):
 			viejo.free()
+	_pieza = 0
 	_crear_materiales()
 	_sombra = _crear_sombra()
 	_raiz = _pivote(self, "Raiz", Vector3.ZERO)
@@ -117,6 +123,35 @@ func construir() -> void:
 	_cuerpo.position.y = CADERA + _alza
 	_cabeza.position.y = 0.7 * _largo - 0.15
 	animate(desfase, estado)
+
+
+func _malla(padre: Node3D, nombre: String, material: Material, dibujar: Callable) -> MeshInstance3D:
+	_pieza += 1
+	var clave := "%s %d" % [get_script().resource_path, _pieza]
+	if not _mallas.has(clave):
+		var nueva := super(padre, nombre, material, dibujar)
+		_mallas[clave] = nueva.mesh
+		return nueva
+	var mi := MeshInstance3D.new()
+	mi.name = nombre
+	mi.mesh = _mallas[clave]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	padre.add_child(mi)
+	return mi
+
+
+func _crear_sombra() -> MeshInstance3D:
+	if not _mallas.has("sombra"):
+		var nueva := super()
+		_mallas["sombra"] = nueva.mesh
+		return nueva
+	var mi := MeshInstance3D.new()
+	mi.name = "Sombra"
+	mi.mesh = _mallas["sombra"]
+	mi.position.y = 0.015
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 
 func _crear_cabeza() -> void:
@@ -253,6 +288,7 @@ func animate(time: float, state: String) -> void:
 	var pierna_i := 0.0
 	var pierna_d := 0.0
 	var cola := 0.3 * sin(time * 6.0)
+	var voltereta := 0.0
 
 	match state:
 		"walk":
@@ -303,6 +339,53 @@ func animate(time: float, state: String) -> void:
 			pierna_i = 1.35 * sentado
 			pierna_d = 1.35 * sentado
 			atras = lerpf(0.3, 0.15, sentado)
+		"agachar":
+			# Se encoge como un muelle y menea la grupa antes de saltar
+			var k := smoothstep(0.0, 0.14, time)
+			alto = -0.1 * k
+			atras += 0.16 * k
+			cuerpo += Vector3(-0.2 * k, 0.12 * sin(time * 34.0) * k, 0)
+			cabeza.x += 0.28 * k
+			brazo_i.x += 0.55 * k
+			brazo_d.x += 0.55 * k
+			pierna_i = -0.5 * k
+			pierna_d = -0.5 * k
+			estirar = 1.0 - 0.14 * k
+			cola = 0.6 * sin(time * 34.0) * k
+		"saltar":
+			# Cabeza por delante y las cuatro patas estiradas
+			var k := smoothstep(0.0, 0.1, time)
+			cuerpo.x += (0.3 - 0.9 * clampf(time / 0.55, 0.0, 1.0)) * k
+			cabeza.x -= 0.5 * k
+			brazo_i.x += 1.15 * k
+			brazo_d.x += 1.15 * k
+			pierna_i = -1.15 * k
+			pierna_d = -1.15 * k
+			estirar = 1.0 + 0.1 * k
+			cola = 0.0
+		"rodar":
+			# Se hace una bola y da dos vueltas hacia atrás
+			var k := clampf(time / 0.55, 0.0, 1.0)
+			voltereta = TAU * 2.0 * (1.0 - pow(1.0 - k, 1.8))
+			var bola := smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.82, 1.0, k))
+			cabeza.x -= 0.75 * bola
+			brazo_i.x += 1.0 * bola
+			brazo_d.x += 1.0 * bola
+			pierna_i = -0.9 * bola
+			pierna_d = -0.9 * bola
+			alto = 0.16 * absf(sin(k * PI * 2.0))
+		"dormir":
+			# Tirado sobre la tripa, con las patas abiertas
+			var aire := sin(time * 2.2)
+			alto = -0.235 - _alza
+			cuerpo.x += 0.02 * aire - 0.1
+			cabeza += Vector3(-0.28 + 0.05 * aire, 0.3, 0.22)
+			brazo_i += Vector3(1.25, 0, -0.5)
+			brazo_d += Vector3(1.05, 0, 0.55)
+			pierna_i = -1.45
+			pierna_d = -1.3
+			estirar = 1.0 + 0.035 * aire
+			cola = 0.15 * sin(time * 1.1)
 		"peck":
 			# Cabezazo de abajo arriba, enganchando con los colmillos
 			var carga := smoothstep(0.0, 0.14, time)
@@ -341,6 +424,11 @@ func animate(time: float, state: String) -> void:
 	_pierna_d.rotation.x = pierna_d
 	_raiz.position = Vector3(0, alto, atras)
 	_raiz.scale = Vector3(2.0 - estirar, estirar, 2.0 - estirar)
+	if voltereta != 0.0 or _volteado:
+		# Gira alrededor de la tripa, no de los pies
+		_volteado = voltereta != 0.0
+		_raiz.rotation = Vector3(voltereta, 0, 0)
+		_raiz.position += Vector3(0, 0.55, 0) - Basis(Vector3.RIGHT, voltereta) * Vector3(0, 0.55, 0)
 	_sombra.scale = Vector3(1.0, 1.0, 1.07 * _largo) * (1.0 - maxf(alto, 0.0) * 0.8)
 	_cuerpo.rotation.x -= _erguido
 	_cabeza.rotation.x += _erguido
@@ -349,7 +437,7 @@ func animate(time: float, state: String) -> void:
 	_raiz.position.z += 0.35 * (_largo - 1.0)      # para que siga centrado sobre su sombra
 	if state == "mareado":
 		_raiz.position.y -= _alza * smoothstep(0.1, 0.35, time)      # sentado, la grupa toca el suelo
-	_gesto(state == "hit" or state == "mareado")
+	_gesto(state in ["hit", "mareado", "rodar", "dormir"])
 
 
 ## Con los ojos apretados o normal.

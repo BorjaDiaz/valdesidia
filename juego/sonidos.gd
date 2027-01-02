@@ -21,11 +21,13 @@ const NIVEL := {
 	bazucazo = -6, chut = -4, ahogado = -4, lanzar = -4, recoger = -4, churro_da = -4,
 	estallido_vaca = -6, misil_da = -3, golpe_vaca = -3, eructo = -3,
 	chut_fuerte = -2,
+	ambiente = -20, pelea = -19, persiana = -7, persiana_sube = -11, sello = -5, silbato = -14, rodar = -9,
 }
 ## Para bajar o subir todos los efectos y la música a la vez.
 const GENERAL := 0.0
 
 var _pasodoble: AudioStreamPlayer
+var _pelea: AudioStreamPlayer
 var _bajada: Tween
 var _chocolate: AudioStreamPlayer
 var _efectos := {}
@@ -109,6 +111,13 @@ func _ready() -> void:
 	_efectos["muerte_jabali"] = [load("res://sonidos/muerte_jabali_1.wav"), load("res://sonidos/muerte_jabali_2.wav")]
 	_efectos["bufido"] = load("res://sonidos/bufido_1.wav")
 	_efectos["embestida"] = load("res://sonidos/embestida_1.wav")
+	_efectos["sello"] = load("res://sonidos/sello_1.wav")
+	_efectos["persiana"] = load("res://sonidos/persiana_1.wav")
+	_efectos["persiana_sube"] = load("res://sonidos/persiana_2.wav")
+	_efectos["silbato"] = load("res://sonidos/silbato_1.wav")
+	_efectos["ambiente"] = load("res://sonidos/ambiente_1.wav")
+	_efectos["rodar"] = load("res://sonidos/rodar_1.wav")
+	_efectos["pelea"] = load("res://sonidos/pelea_1.wav")
 	_efectos["puf"] = _efectos["romper"]
 	_efectos["sin_balas"] = _crear(0.05, 900.0, 700.0, 0.0, 0.25)
 	_efectos["golpe"] = _crear(0.1, 320.0, 110.0, 0.4, 0.6)
@@ -203,6 +212,41 @@ func pasodoble(segundos: float) -> void:
 	_bajada.tween_interval(segundos - 0.4)
 	_bajada.tween_property(_pasodoble, "volume_db", -40.0, 0.5)
 	_bajada.tween_callback(_pasodoble.queue_free)
+
+
+## Pájaros y brisa de fondo, en bucle, mientras exista `mapa`.
+func ambiente(mapa: Node) -> void:
+	var cinta := _efectos["ambiente"] as AudioStreamWAV
+	cinta.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	cinta.loop_end = roundi(cinta.get_length() * cinta.mix_rate)
+	var a := AudioStreamPlayer.new()
+	a.stream = cinta
+	a.volume_db = nivel("ambiente")
+	mapa.add_child(a)
+	a.play()
+
+
+## La música de las peleas con oleadas. Si pones el radiocasete, se calla hasta que acabe.
+func pelea(si: bool) -> void:
+	if si and not is_instance_valid(_pelea):
+		var cinta := _efectos["pelea"] as AudioStreamWAV
+		cinta.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		cinta.loop_end = roundi(cinta.get_length() * cinta.mix_rate)
+		_pelea = AudioStreamPlayer.new()
+		_pelea.stream = cinta
+		_pelea.volume_db = nivel("pelea")
+		add_child(_pelea)
+		_pelea.play()
+	elif not si and is_instance_valid(_pelea):
+		var t := _pelea.create_tween()
+		t.tween_property(_pelea, "volume_db", -50.0, 1.2)
+		t.tween_callback(_pelea.queue_free)
+		_pelea = null
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_pelea):
+		_pelea.stream_paused = not get_tree().get_nodes_in_group("musica").is_empty()
 
 
 func callar_musica() -> void:

@@ -1,7 +1,7 @@
 class_name Recogible
 extends Area3D
 ## Objeto que se coge al pasar por encima: "croqueta", "balones" (una red), "balon" (el primero),
-## "desatascador", "tupper", "radiocasete", "gallina", "bazuca", "muneco", "churrera" o "dardos".
+## "desatascador", "tupper", "radiocasete", "gallina", "bazuca", "muneco", "churrera", "dardos" o "bellota".
 
 signal recogido(tipo: String)
 
@@ -19,13 +19,24 @@ func _ready() -> void:
 	_malla = MeshInstance3D.new()
 	match tipo:
 		"croqueta":
-			var c := CapsuleMesh.new()
-			c.radius = 0.13
-			c.height = 0.42
-			c.radial_segments = 8
-			c.rings = 3
-			_malla.mesh = c
-			_malla.rotation.z = PI / 2.0
+			# Dos croquetas en su plato de papel
+			Pintura.tubo(_malla, Pintura.mat(Color("f3efe2")), Vector3(0, -0.15, 0), Vector3(0, -0.1, 0), 0.2, 0.34, 14)
+			for i in 3:
+				var c := Croqueta.dibujar()
+				c.scale = Vector3.ONE * 2.0
+				c.position = [Vector3(-0.09, -0.02, 0.05), Vector3(0.1, -0.02, -0.03), Vector3(0, 0.14, 0.02)][i]
+				c.rotation.y = [0.2, 1.1, -0.6][i]
+				_malla.add_child(c)
+		"bellota":
+			var b := Node3D.new()
+			b.rotation.x = -PI / 2.0
+			b.scale = Vector3.ONE * 2.2
+			_malla.add_child(b)
+			var oro := Pintura.mat(Color("ffc22e"))
+			oro.emission_enabled = true
+			oro.emission = Color("7a4a00")
+			Pintura.torno(b, oro, [[-0.1, 0.0], [-0.085, 0.03], [-0.02, 0.062], [0.03, 0.062]], 9)
+			Pintura.torno(b, Pintura.mat(Color("8a5a24")), [[0.02, 0.074], [0.05, 0.07], [0.085, 0.035], [0.09, 0.012], [0.13, 0.01], [0.13, 0.0]], 9)
 		"balones":
 			# Una red con tres
 			for i in 3:
@@ -58,11 +69,7 @@ func _ready() -> void:
 			_malla.add_child(Lanzadardos.suelta())
 		_:
 			_malla.mesh = Balon.esfera(0.26)
-	if tipo == "croqueta":
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color("c98a3a")
-		_malla.material_override = m
-	else:
+	if _malla.mesh:
 		_malla.material_override = Balon.material()
 	add_child(_malla)
 	body_entered.connect(_al_entrar)
@@ -89,6 +96,7 @@ func _al_entrar(cuerpo: Node3D) -> void:
 		"muneco": j.coger_munecos(8)
 		"churrera": j.coger_churrera(150)
 		"dardos": j.coger_dardos(150)
+		"bellota": pass
 	Sonidos.tocar("recoger")
 	recogido.emit(tipo)
 	queue_free()

@@ -39,6 +39,15 @@ func _crear_modelo() -> PavoFurioso64:
 	return Jabali64.new()
 
 
+## Cuando cae uno de los gordos, tiembla el suelo.
+func _aterrizar() -> void:
+	super()
+	if talla >= 1.0:
+		var cerca := 1.0 - objetivo.global_position.distance_to(global_position) / 18.0
+		objetivo._temblor = maxf(objetivo._temblor, 0.55 * cerca)
+		Polvareda.soltar(get_parent(), global_position + Vector3.UP * 0.1, ["d8c9a8", "b8a788"], 12, 0.3)
+
+
 func recibir_dano(cantidad: int, direccion: Vector3, grito := "golpe_pavo") -> void:
 	super(cantidad * 2 if _estado == "mareado" else cantidad, direccion, grito)
 

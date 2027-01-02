@@ -14,6 +14,8 @@ var _giro_control := 0.0
 var _tiempo := 0.0
 var _caidas := 0
 var _pavos_muertos := 0
+var _tiros := 0
+var _aciertos := 0
 var _comentado := {}
 var _carteles := 0
 var _acabado := false
@@ -52,6 +54,8 @@ func _empezar() -> void:
 	_jugador.cambio.connect(func() -> void: _ui.actualizar(_jugador))
 	_jugador.herido.connect(_ui.herida)
 	_jugador.disparo.connect(_ui.disparo)
+	_jugador.sellado.connect(_ui.rotulos.sellar)
+	_jugador.disparo.connect(func() -> void: _tiros += 1)
 	_jugador.cargando.connect(_ui.cargando)
 	_jugador.caido.connect(_al_caer)
 	_jugador.modo_cambiado.connect(_al_cambiar_modo)
@@ -66,6 +70,7 @@ func _poner_enemigo(e: EnemigoPavo, donde: Vector3) -> void:
 	e.position = donde
 	e.rotation.y = PI + randf_range(-0.6, 0.6)
 	e.golpeado.connect(_ui.acierto)
+	e.golpeado.connect(func() -> void: _aciertos += 1)
 	e.muerto.connect(_al_morir_pavo)
 	add_child(e)
 
@@ -170,8 +175,7 @@ func _al_caer() -> void:
 	_caidas += 1
 	_ui.decir(["Se te ha acabado la Paciencia."])
 	await get_tree().create_timer(1.8, false).timeout
-	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
-		p.reiniciar()
+	_recolocar()
 	if _jugador.tiene_balon:
 		_jugador.municion = maxi(_jugador.municion, 5)
 	if _jugador.tiene_desatascador:
@@ -191,6 +195,17 @@ func _al_caer() -> void:
 	if _jugador.tiene_dardos:
 		_jugador.dardos = maxi(_jugador.dardos, 60)
 	_jugador.reaparecer(_control, _giro_control)
+
+
+## Cada enemigo, a su sitio. Los mapas con encuentros repiten solo el último.
+func _recolocar() -> void:
+	for p: EnemigoPavo in get_tree().get_nodes_in_group("pavos"):
+		p.reiniciar()
+
+
+## Lo llaman los encuentros con el que acaba de morir.
+func _al_caer_enemigo(_e: EnemigoPavo) -> void:
+	pass
 
 
 func _repetir() -> void:

@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal cambio
 signal herido
+signal sellado                     ## Le ha dado un sello de la aduana
 signal caido
 signal disparo
 signal cargando(fuerza: float)      ## La presión del Morreo, de 0 a 1

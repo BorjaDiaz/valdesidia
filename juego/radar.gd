@@ -28,8 +28,11 @@ func _draw() -> void:
 			var d := pavo.global_position - jugador.global_position
 			var p := Vector2(d.x, d.z).rotated(jugador.rotation.y) / ALCANCE
 			if p.length() < 0.95:
-				draw_circle(c + p * RADIO, 4.5, Color.BLACK)
-				draw_circle(c + p * RADIO, 3.5, Color("ffd21c"))
+				# Los jabatos, un punto pequeño; los que pegan fuerte, gordo y rojo
+				var gordo := pavo is EnemigoJabali and not pavo is EnemigoJabato
+				var r := 5.0 if gordo else 3.2
+				draw_circle(c + p * RADIO, r + 1.0, Color.BLACK)
+				draw_circle(c + p * RADIO, r, Color("ff5a3c") if gordo else Color("ffd21c"))
 	draw_circle(c, 5.0, Color.BLACK)
 	draw_circle(c, 4.0, Color("4dff5a"))
 	draw_arc(c, RADIO + 1.0, 0, TAU, 48, Color("26292c"), 10.0, true)

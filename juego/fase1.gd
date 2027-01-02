@@ -56,6 +56,17 @@ const SALUDOS := [
 	["Manu: Voy andando. En casa la guaga es para los domingos.", "{yo}: Hoy es jueves.", "Manu: Por eso."],
 ]
 
+const ENEMIGOS := 90
+const BELLOTAS := [[-8.6, 3], [31, 76.5], [98.5, 4], [176, 2], [133, 95.5], [60, 121], [131, 153], [134.5, 214], [180, 244], [150, 345]]
+
+var _encuentros: Array[Encuentro] = []
+var _partido: Partido              ## Los jabatos que juegan al fútbol
+var _portada: Persiana
+var _salida: Persiana
+var _barrera: Node3D
+var _tope: CollisionShape3D        ## Lo que no deja pasar hasta que se levanta la barrera
+var _bellotas := 0
+var _amigos := 0
 var _avisos_sitio: Array = []      ## Lo que se dice al llegar a cada sitio: [u, d, radio, "decir" o "whatsapp", textos]
 
 
@@ -78,8 +89,13 @@ func _ready() -> void:
 		[40, 45, 9.0, "whatsapp", ["Vecina: Los jabalíes se han llevado al alcalde.", "Vecino: ¿Y qué piden?", "Vecina: Que los dejen en paz.", "Vecino: Eso pedimos todos."]],
 		[112, 85, 12.0, "decir", ["{yo}: Cerrado. Se han llevado a los profesores.", "{yo}: Y si no hay clase, la culpa va a ser mía."]],
 		[150, 176, 9.0, "whatsapp", ["Ayuntamiento: El alcalde está bien.", "Ayuntamiento: Es el primer día que se le ve trabajar."]],
+		[66, 274, 7.0, "decir", ["{yo}: Coto privado de personas.", "{yo}: Por lo menos avisan."]],
 		[112, 260, 11.0, "decir", ["Cazador: A mí no me mires. Soy vegetariano.", "{yo}: ¿Desde cuándo?", "Cazador: Desde las ocho."]],
 	]
+	_poner_objetos()
+	_poner_encuentros()
+	Sonidos.ambiente(self)
+	_ui.rotulos.titulo("LA GUAGA NO VIENE", "Valdesidia, las ocho menos diez")
 
 
 func _process(delta: float) -> void:
@@ -96,17 +112,253 @@ func _process(delta: float) -> void:
 
 func _al_encontrar(quien: int, a: Amigo) -> void:
 	super(quien, a)
+	_amigos += 1
 	_control = a.position + Vector3.UP * 0.1
 	_ui.decir(con_nombre(SALUDOS[quien]))
 
 
 func _llegado() -> bool:
-	return _jugador.global_position.distance_to(_p(SENDA[-1][0], SENDA[-1][1])) < 9.0
+	return _encuentros[-1].estado == Encuentro.HECHO and _jugador.global_position.distance_to(_p(SENDA[-1][0], SENDA[-1][1])) < 3.2
 
 
 func _terminar() -> void:
 	super()
-	_ui.final("La aduana", "Los jabalíes piden pasaporte.\nTú no tienes ni la autorización del colegio.\n\nTiempo: %d:%02d" % [int(_tiempo) / 60, int(_tiempo) % 60])
+	var punteria := mini(100, roundi(100.0 * _aciertos / maxi(_tiros, 1)))
+	var puntos := 25.0 * minf(1.0, _pavos_muertos / float(ENEMIGOS)) + 25.0 * minf(punteria / 60.0, 1.0) + 10.0 * _amigos / 3.0 \
+			+ 2.0 * _bellotas + 20.0 * clampf((900.0 - _tiempo) / 420.0, 0.0, 1.0) - 6.0 * _caidas
+	var numero := func(n: int) -> String: return str(n)
+	_ui.recuento("FRONTERA CRUZADA", [
+		["Tiempo", int(_tiempo), func(n: int) -> String: return "%d:%02d" % [n / 60, n % 60]],
+		["Enemigos", _pavos_muertos, func(n: int) -> String: return "%d de %d" % [n, ENEMIGOS]],
+		["Puntería", punteria, func(n: int) -> String: return "%d %%" % n],
+		["Pandilla", _amigos, func(n: int) -> String: return "%d de 3" % n],
+		["Bellotas", _bellotas, func(n: int) -> String: return "%d de 10" % n],
+		["Veces sin Paciencia", _caidas, numero],
+	], roundi(puntos))
+
+
+# ---------------------------------------------------------------------------
+# Enemigos, armas y oleadas
+# ---------------------------------------------------------------------------
+func _poner_objetos() -> void:
+	for o: Array in [["croqueta", 42, 38], ["croqueta", 82, 110], ["croqueta", 144, 170], ["croqueta", 182, 364], ["balones", 158, 170],
+			["desatascador", 52, 262], ["desatascador", 78, 294]]:
+		_poner_objeto(o[0], _p(o[1], o[2], 0.75))
+	for b: Array in BELLOTAS:
+		_poner_objeto("bellota", _p(b[0], b[1], 0.7))
+
+
+func _al_recoger(tipo: String) -> void:
+	super(tipo)
+	if tipo == "bellota":
+		_bellotas += 1
+		_ui.modo("Bellota %d de 10" % _bellotas, 2.5)
+		_ui.sumar(50)
+	elif tipo == "balon":
+		_ui.modo("Balón: clic para chutar\nQ: pepinazo, que rebota", 5.0)
+	elif tipo == "desatascador":
+		_ui.modo("Lanzadesatascadores\nQ: cargar varios", 5.0)
+
+
+## Al que va justo de Paciencia, alguno le deja una croqueta.
+func _al_caer_enemigo(e: EnemigoPavo) -> void:
+	if _jugador.paciencia < 45 and randf() < 0.3:
+		_poner_objeto.call_deferred("croqueta", e.global_position + Vector3.UP * 0.6)
+
+
+func _recolocar() -> void:
+	var ultimo := -1
+	for i in _encuentros.size():
+		if _encuentros[i].activo():
+			ultimo = i
+	for i in _encuentros.size():
+		_encuentros[i].reiniciar(i < ultimo)
+	for r in get_tree().get_nodes_in_group("rulos"):
+		r.queue_free()
+
+
+func _encuentro(nombre: String, centro: Vector3, radio: float, control: Vector3, oleadas: Array) -> Encuentro:
+	var e := Encuentro.new()
+	e.mapa = self
+	e.nombre = nombre
+	e.centro = centro
+	e.radio = radio
+	e.control = control + Vector3.UP * 0.1
+	e.oleadas = oleadas
+	add_child(e)
+	_encuentros.append(e)
+	return e
+
+
+## Un grupo de jabatos en fila india, dando vueltas a los mismos puntos.
+func _fila(cuantos: int, puntos: Array) -> Array:
+	var r := []
+	var ruta := puntos.map(func(c: Array) -> Vector3: return _p(c[0], c[1]))
+	var va: Vector3 = (ruta[0] - ruta[1]).normalized()
+	for i in cuantos:
+		r.append({que = "jabato", en = ruta[0] + va * (i * 1.25) + Vector3.UP * 0.1, ocio = "fila", ruta = ruta})
+	return r
+
+
+func _uno(que: String, u: float, d: float, ocio := "", y := 0.1) -> Dictionary:
+	return {que = que, en = _p(u, d, y), ocio = ocio}
+
+
+## Llega de un salto desde `de` hasta `a`, en coordenadas del plano.
+func _salto(que: String, de: Array, a: Array, tras := 0.0, alto := 3.0, dura := 0.9) -> Dictionary:
+	return {que = que, de = _p(de[0], de[1], de[2] if de.size() > 2 else 0.0), en = _p(a[0], a[1], 0.1), tras = tras, alto = alto, dura = dura}
+
+
+func _poner_encuentros() -> void:
+	# 1. El paso a nivel: una patrulla que se cree un ejército
+	_encuentro("Paso a nivel", _p(28, 45), 12.0, _p(3, 42), [_fila(4, [[22, 43], [36, 43], [36, 47.5], [22, 47.5]])])
+	# 2. La ferretería: saltan por encima de los setos
+	var f := _encuentro("Ferretería", _p(90, 24), 13.0, _p(88, 43), [[
+		_salto("jabato", [77, 25], [86.5, 24], 0.0), _salto("jabato", [103, 20], [93.5, 19], 0.35), _salto("jabato", [77, 28], [87, 28], 0.7),
+		_salto("jabato", [103, 17], [92.5, 15], 1.1), _salto("jabato", [77, 22], [87.5, 18], 1.5)]])
+	f.empezado.connect(func() -> void: _ui.decir(con_nombre(["{yo}: ¿Por qué se mueve el seto?"])))
+	# 3. La Peña El Cartucho, desvalijada
+	var pena := _encuentro("Peña El Cartucho", _p(151, 62), 15.0, _p(150, 38), [[
+		_uno("jabato", 155.5, 58, "cavar"), _uno("jabato", 156, 66, "cavar"), _uno("jabato", 154.5, 60, "brincar", 1.7), _uno("jabato", 145, 64, "brincar"),
+		_uno("jabato", 147, 69, "cavar"), _uno("jabato", 152, 72, "brincar"), _uno("jabali", 150, 70)]])
+	pena.empezado.connect(func() -> void: _ui.decir(con_nombre(["{yo}: Se han quedado con la peña de los cazadores.", "{yo}: Ahora cazan ellos. Con carné."])))
+	# 4. El colegio: recreo
+	var cole := _encuentro("Colegio", _p(114, 87), 15.0, _p(140, 84), [
+		_fila(3, [[102, 83], [122, 83], [122, 88], [102, 88]]) + [
+		_uno("jabato", 129, 91.8, "brincar", 2.9), _uno("jabato", 131, 91.8, "brincar", 2.9), _uno("jabato", 133.4, 91.8, "brincar", 2.9),
+		_uno("jabato", 108, 91, "cavar"), _uno("jabato", 116, 91, "brincar"), _uno("jabali", 106, 86), _uno("jabali", 97, 84)]])
+	cole.acabado.connect(func() -> void: _ui.decir(con_nombre(["{yo}: Se acabó el recreo."])))
+	# 5. Fútbol en mitad de la calle. El balón es el arma
+	_partido = Partido.new()
+	_partido.mapa = self
+	_partido.campo = Rect2(99, 125.5, 26, 9)
+	_partido.position = _p(112, 130, 0.3)
+	add_child(_partido)
+	var futbol := [_uno("jabali", 97, 130)]
+	for i in 8:
+		futbol.append({que = "jabato", en = _p(103 + i * 2.6, 127 + (i % 3) * 3.0, 0.1), ocio = "pelota", juguete = _partido})
+	var fut := _encuentro("Fútbol", _p(112, 130), 14.0, _p(77, 124), [futbol])
+	fut.empezado.connect(func() -> void:
+		_partido.parar()
+		Sonidos.tocar("silbato", _p(112, 130, 1.0), 14.0))
+	fut.acabado.connect(func() -> void: _ui.decir(con_nombre(["{yo}: Catorce a cero. Y eran ocho contra uno."])))
+	_poner_feria()
+	_poner_campo()
+	_poner_barranco()
+	_poner_aduana()
+
+
+func _poner_feria() -> void:
+	_portada = Persiana.new()
+	_portada.ancho = 13.6
+	_portada.alto = 4.5
+	_portada.position = _p(150, 178)
+	add_child(_portada)
+	_salida = Persiana.new()
+	_salida.ancho = 13.8
+	_salida.alto = 4.2
+	_salida.texto = "CERRADO\npor jabalíes"
+	_salida.position = _p(150, 217)
+	add_child(_salida)
+	var uno := []
+	for i in 8:
+		var izq := i % 2 == 0
+		var d: float = [187, 187, 198, 198, 209, 209, 192.5, 203.5][i]
+		uno.append(_salto("jabato", [125 if izq else 175, d], [135.5 if izq else 163, d - 1.5 + (i % 3)], 0.5 + i * 0.45, 5.0, 1.0))
+	var pavos := []
+	for i in 6:
+		pavos.append(_salto("pavo", [129.5, 195.5 + i, 1.3], [134.5 + (i % 3) * 1.2, 194.0 + i * 1.3], 0.5 + i * 0.35, 1.7, 0.65))
+	var tres := [_salto("jabali", [150, 224], [152, 210], 0.3, 4.0, 1.1), _salto("jabali", [125, 187], [137, 188], 2.2, 4.8, 1.1), _salto("jabali", [175, 204], [161, 203], 4.2, 4.8, 1.1)]
+	for i in 6:
+		tres.append(_salto("jabato", [175 if i % 2 else 125, 189 + i * 4], [163 if i % 2 else 135, 189 + i * 3.4], 1.0 + i * 0.7, 5.0, 1.0))
+	var e := _encuentro("La feria", _p(150, 196), 11.5, _p(150, 170), [uno, pavos, tres])
+	e.cerrado = true
+	e.persianas.assign([_portada, _salida])
+	e.oleada.connect(func(n: int) -> void:
+		_ui.whatsapp("Megafonía: " + ["Se ha perdido un niño. No lo busquen.", "Se han escapado los premios del Tiro al pavo.", "La organización no se hace cargo. De nada."][n]))
+	e.acabado.connect(func() -> void: _ui.whatsapp("Megafonía: La feria cierra.\nMegafonía: Como desde 2009."))
+
+
+func _poner_campo() -> void:
+	_encuentro("Los del huerto", _p(130, 244), 14.0, _p(149, 222), [[
+		_uno("jabato", 131, 241, "cavar"), _uno("jabato", 127, 244, "cavar"), _uno("jabato", 133, 248, "cavar"), _uno("jabato", 125.5, 240, "cavar"), _uno("jabali", 134, 244, "cavar")]])
+	# Estos duermen: se les puede dejar en paz
+	_encuentro("La siesta", _p(162, 256), 6.0, _p(147, 228), [[
+		_uno("jabato", 160.5, 254.5, "dormir"), _uno("jabato", 163.5, 253.5, "dormir"), _uno("jabato", 162.5, 257.5, "dormir"), _uno("jabali", 164.5, 256, "dormir")]])
+	_encuentro("La ronda", _p(82, 266), 15.0, _p(108, 259), [
+		_fila(3, [[92, 262], [74, 264], [74, 270], [92, 268]]) + [_uno("jabali", 80, 271), _uno("jabali", 70, 272)]])
+
+
+func _poner_barranco() -> void:
+	var a := _encuentro("El barranco", _p(98, 335), 15.0, _p(80, 300), [[
+		_salto("jabato", [84, 342, 8], [95, 333], 0.0, 1.5), _salto("jabato", [114, 328, 8], [101, 335], 0.5, 1.5), _salto("jabato", [88, 346, 8], [98, 337], 1.0, 1.5),
+		_salto("jabali", [120, 334, 8], [105, 339], 1.8, 1.0, 1.0)]])
+	a.empezado.connect(func() -> void:
+		_ui.decir(con_nombre(["{yo}: Eso no lo han traído los Reyes."]))
+		_soltar_rulo(1.0, -2.0))
+	var b := _encuentro("El barranco, arriba", _p(140, 350), 15.0, _p(113, 345), [[
+		_salto("jabato", [136, 364, 8], [138, 351], 0.0, 1.5), _salto("jabato", [146, 337, 8], [143, 349], 0.5, 1.5), _salto("jabato", [150, 366, 8], [147, 353], 1.0, 1.5),
+		_salto("jabali", [158, 342, 8], [150, 352], 2.0, 1.0, 1.0)]])
+	b.empezado.connect(func() -> void:
+		_soltar_rulo(0.5, 2.0)
+		_soltar_rulo(4.5, -1.6))
+
+
+## Una paca redonda que baja por el barranco desde más arriba, tapada por la niebla al principio.
+func _soltar_rulo(tras: float, aparte: float) -> void:
+	await get_tree().create_timer(tras, false).timeout
+	if not _jugador.vivo:
+		return
+	var r := Rulo.new()
+	r.jugador = _jugador
+	r.aparte = aparte
+	var puntos: Array[Vector3] = []
+	for i in range(SENDA.size() - 2, BARRANCO - 2, -1):
+		puntos.append(_p(SENDA[i][0], SENDA[i][1]))
+	# Empieza en el primer punto que quede a más de 30 metros por delante
+	while puntos.size() > 3 and puntos[1].distance_to(_jugador.global_position) > 30.0 and puntos[1].z < _jugador.global_position.z:
+		puntos.pop_front()
+	r.camino = puntos
+	r.add_to_group("rulos")
+	add_child(r)
+
+
+func _poner_aduana() -> void:
+	var fin := _p(SENDA[-1][0], SENDA[-1][1])
+	var va := (fin - _p(SENDA[-2][0], SENDA[-2][1])).normalized()
+	var giro := atan2(-va.x, -va.z)
+	var b := Basis(Vector3.UP, giro)
+	var sitio := func(x: float, z: float, y := 0.1) -> Vector3: return fin + b * Vector3(x, y, z)
+	var uno := []
+	for i in 6:
+		var s := 1.0 if i % 2 else -1.0
+		uno.append({que = "jabato", de = sitio.call(s * 11.0, 4.0 + i * 1.6, 7.0), en = sitio.call(s * 3.2, 5.0 + i * 1.5), tras = 0.6 + i * 0.5, alto = 1.5, dura = 0.95})
+	var dos := []
+	for s: float in [-1.0, 1.0]:
+		var mesa := Aduanero64.mesa()
+		mesa.position = sitio.call(s * 3.4, 4.5, 0.0)
+		mesa.rotation.y = giro + PI
+		add_child(mesa)
+		dos.append({que = "aduanero", en = sitio.call(s * 3.4, 3.1), giro = giro + PI, espera = true})
+		dos.append({que = "jabali", de = sitio.call(s * 3.0, -7.0, 1.0), en = sitio.call(s * 1.2, 2.6), tras = 1.5 + s, alto = 3.2, dura = 1.0})
+	var e := _encuentro("La aduana", sitio.call(0.0, 7.0), 12.0, _p(178, 363), [uno, dos])
+	e.cerrado = true
+	e.empezado.connect(func() -> void:
+		var tasa: String = "Aduanero: Falta el IVA." if _bellotas >= 10 else "Aduanero: %s. Y el IVA." % ("Te falta una" if _bellotas == 9 else "Te faltan %d" % (10 - _bellotas))
+		_ui.decir(con_nombre(["Aduanero: Diez bellotas por cabeza.", tasa])))
+	e.oleada.connect(func(n: int) -> void:
+		if n == 1:
+			Sonidos.tocar("silbato", sitio.call(0.0, 3.0, 1.0), 16.0)
+			_ui.decir(["Aduanero: ¡Ventanilla cerrada!"]))
+	e.acabado.connect(_subir_barrera)
+
+
+func _subir_barrera() -> void:
+	_tope.set_deferred("disabled", true)
+	Sonidos.tocar("persiana_sube", _barrera.global_position, 16.0)
+	var t := create_tween()
+	t.tween_property(_barrera, "rotation:z", 1.35, 1.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_ui.decir(con_nombre(["{yo}: ¿Algo que declarar?", "{yo}: Nada."]))
 
 
 ## Del plano al mundo. La primera calle va hacia -Z.
@@ -661,10 +913,41 @@ func _barranco() -> void:
 		for i in 2:
 			for piso in 3:
 				o.alpaca(fin + b * Vector3(s * (3.5 + i * 1.6), 0.36 + piso * 0.72, 0), giro + 0.05 * piso * s)
-	o.choque(fin + Vector3.UP * 2.0, Vector3(16, 4, 0.8), giro)
+	for s: float in [-1.0, 1.0]:
+		o.choque(fin + b * Vector3(s * 5.4, 2.0, 0), Vector3(5.6, 4, 0.9), giro)
+	# La barrera va aparte, porque se levanta: gira por la punta izquierda
+	_barrera = Node3D.new()
+	_barrera.position = fin + b * Vector3(-2.7, 1.15, 0)
+	_barrera.rotation.y = giro
+	add_child(_barrera)
+	var palo := Obra.new(62)
 	for i in 9:
-		o.caja(fin + b * Vector3(-2.4 + i * 0.6, 1.15, 0), Vector3(0.6, 0.16, 0.1), Color("f0eadc") if i % 2 else Color("c8382e"), Vector3(0, giro, 0))
-	o.tablon(fin + b * Vector3(-3.0, 0, 2.6), giro + 0.3, "ADUANA\nDiez bellotas\npor cabeza")
+		palo.caja(Vector3(0.35 + i * 0.6, 0, 0), Vector3(0.6, 0.17, 0.12), Color("f0eadc") if i % 2 else Color("c8382e"))
+	palo.caja(Vector3(-0.3, 0, 0), Vector3(0.7, 0.45, 0.4), Color("5d666b"), Vector3.ZERO, "metal")
+	palo.poner(_barrera)
+	o.caja(fin + b * Vector3(-2.7, 0.55, 0), Vector3(0.45, 1.1, 0.45), Color("2f6b45"), Vector3(0, giro, 0))
+	var cuerpo := StaticBody3D.new()
+	_tope = CollisionShape3D.new()
+	var forma := BoxShape3D.new()
+	forma.size = Vector3(5.4, 4.0, 0.6)
+	_tope.shape = forma
+	_tope.position = Vector3(2.7, 0.85, 0)
+	cuerpo.add_child(_tope)
+	cuerpo.position = _barrera.position
+	cuerpo.rotation.y = giro
+	add_child(cuerpo)
+	o.tablon(fin + b * Vector3(-4.9, 0, 8.5), giro + 0.45, "ADUANA\nDiez bellotas\npor cabeza")
+	# Lo que hay al otro lado: el camino sigue hacia el monte
+	for i in 8:
+		var a := fin + b * Vector3(1.5 * sin(i * 0.7), 0.03, -i * 5.0)
+		var c := fin + b * Vector3(1.5 * sin((i + 1) * 0.7), 0.03, -(i + 1) * 5.0)
+		var w := b * Vector3(3.4, 0, 0)
+		o.cara([a - w, a + w, c + w, c - w], [Color("c99a62")], Vector3.UP, "barro")
+	for m: Array in [[-24, -34, 15, 13], [20, -38, 17, 16], [-4, -58, 24, 24], [-44, -48, 19, 15], [44, -56, 22, 21]]:
+		o.cono(fin + b * Vector3(m[0], -0.5, m[1]), fin + b * Vector3(m[0], m[3], m[1]), m[2], m[2] * 0.12, Color("7f9468"), 9, "migas")
+	for q: Array in [[-7, -8], [8, -11], [-9, -17], [11, -20], [-13, -12], [6, -27], [-6, -28], [15, -13], [-16, -24], [9, -33]]:
+		_abeto(o, fin + b * Vector3(q[0], 0, q[1]))
+	o.tablon(fin + b * Vector3(1.9, 0, -9.0), giro - 0.2, "JABALANDIA\nBienvenidos,\ndentro de lo que cabe")
 	o.poner(self)
 
 
